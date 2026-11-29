@@ -279,10 +279,55 @@ export function sowDays(season: Pick<Season, "from" | "to">, start: IsoDate, hor
 }
 
 /**
- * This function gives the sowings of the converters with a season that can operate in a case, up to the horizon. The
- * order is the order of their sow days, then of the layer. Each sowing takes its inputs from `stock`, and it changes `stock`.
+ * A lot of a resource in the ledger of a season (M2-grow-seed): a store before the event, or a harvest. A harvest is
+ * ready from `day`, and its rest spoils on `spoils`. A store has the day -Infinity and no spoil day (Infinity).
  */
-function sowings(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, stock: Map<string, number>, makers: Makers, start: IsoDate, horizon: number): Harvest[] {
+interface Lot {
+  readonly resource: string;
+  readonly day: number;
+  readonly spoils: number;
+  /** The amount that is not taken and not spoiled. */
+  left: number;
+  /** The amount that spoiled. */
+  lost: number;
+}
+
+/** This function gives a lot of a store: it is ready before the event, and it does not spoil. */
+function storeLot(resource: string, amount: number): Lot {
+  return { resource, day: -Infinity, spoils: Infinity, left: amount, lost: 0 };
+}
+
+/** This function compares two numbers for a sort, also two that are Infinity. */
+function compare(a: number, b: number): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * This function takes the use of each resource from `from` to `to` from the lots, first expiring first out. It takes
+ * the lot that spoils first, then the lot of the earliest day. A store comes after each lot with a spoil day, and before each
+ * harvest with no spoil day. With no spoil day, the order is thus the stores, then each harvest in the order of its day.
+ */
+function useLots(lots: readonly Lot[], from: ReadonlyMap<string, number>, to: ReadonlyMap<string, number>): void {
+  for (const [resource, had] of from) {
+    let rest = had - (to.get(resource) ?? 0);
+    if (!(rest > 0)) continue;
+    const order = lots.filter((lot) => lot.resource === resource && lot.left > 0).sort((a, b) => compare(a.spoils, b.spoils) || compare(a.day, b.day));
+    for (const lot of order) {
+      if (!(rest > 0)) break;
+      const taken = Math.min(lot.left, rest);
+      lot.left -= taken;
+      rest -= taken;
+    }
+  }
+}
+
+/**
+ * This function gives the sowings of the converters with a season that can operate in a case, up to the horizon. It
+ * also gives the lot of each harvest. The order is the order of their sow days, then of the layer. Each sowing takes its inputs
+ * from `stock`, and from each harvest that is ready and not spoiled on its sow day (M2-grow-seed). It changes `stock`,
+ * and the `left` of each lot is the rest of its harvest after the later sowings.
+ */
+function sowings(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, stock: Map<string, number>, makers: Makers, start: IsoDate, horizon: number): { readonly harvests: Harvest[]; readonly lots: Lot[] } {
   const plan: { readonly converter: Converter; readonly season: Season; readonly sow: number; readonly order: number }[] = [];
   (layer.converters ?? []).forEach((converter, order) => {
     const season = converter.season;
@@ -290,14 +335,26 @@ function sowings(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, stock
     for (const sow of sowDays(season, start, horizon)) plan.push({ converter, season, sow, order });
   });
   plan.sort((a, b) => a.sow - b.sow || a.order - b.order);
+  const stores = [...stock].map(([resource, amount]) => storeLot(resource, amount));
+  const lots: Lot[] = [];
   const out: Harvest[] = [];
   for (const { converter, season, sow } of plan) {
-    const runs = run(stock, makers, converter, season.runs, NO_PATH);
+    const ready = [...stores, ...lots.filter((lot) => lot.day <= sow && lot.spoils > sow)];
+    const pool = new Map<string, number>();
+    for (const lot of ready) pool.set(lot.resource, (pool.get(lot.resource) ?? 0) + lot.left);
+    const had = new Map(pool);
+    const runs = run(pool, makers, converter, season.runs, NO_PATH);
+    useLots(ready, had, pool);
     const resource = giftResource(converter);
     if (resource === undefined) continue;
-    out.push({ converter: converter.id, sow, day: sow + season.delayDays, runs, resource, amount: runs * converter.gives.amount });
+    const day = sow + season.delayDays;
+    const amount = runs * converter.gives.amount;
+    const spoils = season.shelfDays === undefined ? Infinity : day + season.shelfDays;
+    out.push({ converter: converter.id, sow, day, runs, resource, amount, ...(season.shelfDays === undefined ? {} : { spoils }) });
+    lots.push({ resource, day, spoils, left: amount, lost: 0 });
   }
-  return out;
+  for (const store of stores) stock.set(store.resource, store.left);
+  return { harvests: out, lots };
 }
 
 /** This function tells if a layer has a converter with a season that can run in a case. */
@@ -357,8 +414,14 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
   // from its day. `later` holds the amount of each harvest that the higher draws leave.
   const seasonal = hasSeason(layer, stoppedParts);
   const horizon = seasonal ? seasonHorizon(options.horizon) : Infinity;
-  const harvests = seasonal ? sowings(layer, stoppedParts, before, makers, options.start ?? options.at, horizon): [];
-  const later = harvests.filter((harvest) => harvest.day < horizon && harvest.amount > 0).map((harvest) => ({ day: harvest.day, resource: harvest.resource, amount: harvest.amount }));
+  const sown = seasonal ? sowings(layer, stoppedParts, before, makers, options.start ?? options.at, horizon) : { harvests: [], lots: [] };
+  const harvests = sown.harvests;
+  // The rest of each harvest after the sowings, in the order of its day. Two crops with different delays give their
+  // harvests in a different order from their sowings.
+  const later = sown.lots
+    .filter((lot) => lot.day < horizon && lot.left > 0)
+    .sort((a, b) => a.day - b.day)
+    .map((lot) => ({ day: lot.day, spoils: lot.spoils, resource: lot.resource, amount: lot.left }));
   const needs: Record<string, DrawEndurance> = {};
   for (const draw of caseDraws(layer, caseCuts, stoppedParts)) {
     const ways = waysOf(layer, draw.need, stoppedParts, makers);
@@ -392,6 +455,11 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
     // The stocks at the end of the sweep, and the stocks that came in it: the stocks before the draw and the harvests.
     let final: Map<string, number>;
     const came = new Map(before);
+    // The amount of each resource that spoils in the sweep of the draw (M2-grow-seed).
+    const lost = new Map<string, number>();
+    // The ledger of the sweep of a season (M2-grow-seed): a lot for each stock before the draw, then each harvest that arrives.
+    const pool = [...before].map(([resource, amount]) => storeLot(resource, amount));
+    const arrived: { readonly lot: Lot; readonly harvest: (typeof later)[number] }[] = [];
     const again: { from: number; to: number }[] = [];
     let atHorizon = false;
     // The device-days of each day that the draw uses, the most of each span, by the key of the device.
@@ -419,27 +487,43 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
       final = left;
       count(left, low);
     } else {
-      // The sweep from harvest to harvest (M2-grow). In each span, the draw takes from the stocks of the span, and the
-      // next harvest adds to the stocks. After a stop, the draw holds again from the next harvest that feeds it.
+      // The sweep from harvest to harvest (M2-grow). In each span, the draw takes from the stocks of the span, first
+      // expiring first out. A span ends at the next harvest, at the next spoil day of a lot (M2-grow-seed) or at the
+      // horizon. After a stop, the draw holds again from the next harvest that feeds it.
       let stock: Map<string, number> = new Map(before);
       let next = 0;
       let at = 0;
       let first: { days: number; left: Map<string, number>; spanDays: number } | undefined;
       let resumed = 0;
-      const arrive = (): void => {
+      // The harvests arrive on their days, and then the rest of each lot spoils on its spoil day. During a stop, the
+      // draw takes nothing, thus a lot that arrives and spoils in the stop is lost in full.
+      const advance = (): void => {
         while (next < later.length && later[next]!.day <= at) {
-          const { resource, amount } = later[next]!;
-          stock.set(resource, (stock.get(resource) ?? 0) + amount);
-          came.set(resource, (came.get(resource) ?? 0) + amount);
+          const harvest = later[next]!;
+          const lot: Lot = { resource: harvest.resource, day: harvest.day, spoils: harvest.spoils, left: harvest.amount, lost: 0 };
+          pool.push(lot);
+          arrived.push({ lot, harvest });
+          stock.set(lot.resource, (stock.get(lot.resource) ?? 0) + lot.left);
+          came.set(lot.resource, (came.get(lot.resource) ?? 0) + lot.left);
           next += 1;
         }
+        for (const lot of pool) {
+          if (!(lot.left > 0) || lot.spoils > at) continue;
+          stock.set(lot.resource, Math.max(0, (stock.get(lot.resource) ?? 0) - lot.left));
+          lost.set(lot.resource, (lost.get(lot.resource) ?? 0) + lot.left);
+          lot.lost += lot.left;
+          lot.left = 0;
+        }
       };
-      arrive();
+      advance();
       for (;;) {
-        const end = next < later.length ? later[next]!.day : horizon;
+        const spoil = Math.min(...pool.filter((lot) => lot.left > 0).map((lot) => lot.spoils));
+        const end = Math.min(next < later.length ? later[next]!.day : Infinity, spoil, horizon);
         const part = span(stock, end - at, capacity(stock, ways));
         count(part.left, part.days);
-        stock = resourcesOnly(part.left);
+        const rest = resourcesOnly(part.left);
+        useLots(pool, stock, rest);
+        stock = rest;
         const stop = at + part.days;
         if (part.days < end - at) {
           if (first === undefined) first = { days: stop, left: part.left, spanDays: part.days };
@@ -449,13 +533,13 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
           resumed = at;
         } else {
           at = end;
-          if (next >= later.length) {
+          if (at >= horizon) {
             if (first === undefined) atHorizon = true;
             else again.push({ from: resumed, to: horizon });
             break;
           }
         }
-        arrive();
+        advance();
       }
       low = first?.days ?? horizon;
       left = first?.left ?? stock;
@@ -472,9 +556,10 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
           .sort();
     const takes: Record<string, number> = {};
     for (const [resource, amount] of came) {
-      const taken = amount - (final.get(resource) ?? 0);
+      const taken = amount - (final.get(resource) ?? 0) - (lost.get(resource) ?? 0);
       if (taken > 0) takes[resource] = taken;
     }
+    const spoiled = Object.fromEntries([...lost].filter(([, amount]) => amount > 0));
     // A limit stops the draw when its limit gives the converter no runs left, and its inputs give more runs.
     // The runs left are the device-days left times `perDay`. Thus a limit of 0 stops the draw, also with its device-days left.
     const runsLeft = (converter: Converter): number => (daysLeft(left, converter) ?? 0) * (converter.perDay ?? 0);
@@ -494,6 +579,7 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
       ...(capped.length === 0 ? {} : { capped }),
       ...(atHorizon ? { atHorizon: true as const } : {}),
       ...(again.length === 0 ? {} : { again }),
+      ...(Object.keys(spoiled).length === 0 ? {} : { spoiled }),
     };
     // The device-days of each day of this draw count against each lower draw, for all of its days.
     for (const [key, each] of perDay) used.set(key, (used.get(key) ?? 0) + each);
@@ -501,19 +587,11 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
       before = resourcesOnly(final);
       continue;
     }
-    // The takes of the draw come from the earliest stocks: the stocks before the draw, then each harvest in its order.
-    // This is the safe side for the lower draws.
-    const rest = new Map(Object.entries(takes));
-    for (const [resource, amount] of before) {
-      const taken = Math.min(amount, rest.get(resource) ?? 0);
-      before.set(resource, amount - taken);
-      rest.set(resource, (rest.get(resource) ?? 0) - taken);
-    }
-    for (const harvest of later) {
-      const taken = Math.min(harvest.amount, rest.get(harvest.resource) ?? 0);
-      harvest.amount -= taken;
-      rest.set(harvest.resource, (rest.get(harvest.resource) ?? 0) - taken);
-    }
+    // The lower draws get the rest of each lot after the takes of this draw. A lower draw reads the spoil of each lot
+    // again, thus the spoiled rest of a lot is a part of its rest. With no spoil day, the takes come from the earliest
+    // stocks: the stocks before the draw, then each harvest in the order of its day.
+    for (const lot of pool) if (lot.day === -Infinity) before.set(lot.resource, lot.left);
+    for (const { lot, harvest } of arrived) harvest.amount = lot.left + lot.lost;
   }
   return { case: caseCuts.case, at: options.at, needs, ...(harvests.length === 0 ? {} : { harvests }) };
 }

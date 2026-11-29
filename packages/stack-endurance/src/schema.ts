@@ -37,7 +37,7 @@ const converter = z.strictObject({
   perDay: amount.optional(),
   devices: amount.optional(),
   // The gate examines the days of the window and the ranges, as the other amounts.
-  season: z.strictObject({ from: z.string(), to: z.string(), delayDays: z.number(), runs: z.number() }).optional(),
+  season: z.strictObject({ from: z.string(), to: z.string(), delayDays: z.number(), runs: z.number(), shelfDays: z.number().optional() }).optional(),
 });
 
 const point = z.tuple([z.number(), z.number()]).readonly();
