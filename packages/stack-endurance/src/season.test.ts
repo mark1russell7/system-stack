@@ -131,6 +131,83 @@ describe("enduranceOf with a season", () => {
   });
 });
 
+describe("seed from a harvest, and a harvest that spoils (M2-grow-seed)", () => {
+  it("sows year 2 with seed from the harvest of year 1", () => {
+    // The bed takes its own harvest as seed. The store of 2.5 kg gives the 10 runs of year 1 only.
+    const own: Converter = { ...grow, takes: [{ resource: "food.potato", amount: 0.25 }] };
+    const base = garden(0, own);
+    const layer: EnduranceLayer = { ...base, stores: [...base.stores, { id: "seed-potatoes", resource: "food.potato", amount: 2.5 }] };
+    const result = enduranceOf(layer, closed(layer), { at: AT });
+    expect(result.harvests?.map((harvest) => harvest.runs)).toEqual([10, 10]);
+    // The draw gets the 27.5 kg that the sowing of year 2 leaves: 22000 kcal, 11 days.
+    const again = result.needs["food.energy"]?.again;
+    expect(again?.[0]?.from).toBe(235);
+    expect(again?.[0]?.to).toBeCloseTo(246, 6);
+    expect(again?.[1]?.to).toBeCloseTo(613, 6);
+  });
+
+  it("spoils the rest of a harvest on its spoil day", () => {
+    const keeps: Converter = { ...grow, season: { ...grow.season!, shelfDays: 5 } };
+    const layer = garden(10, keeps);
+    const result = enduranceOf(layer, closed(layer), { at: AT });
+    const held = result.needs["food.energy"];
+    // The draw eats 2.5 kg a day for 5 days of each harvest: 12.5 kg. The other 17.5 kg spoil.
+    expect(held?.again?.[0]).toEqual({ from: 235, to: 240 });
+    expect(held?.again?.[1]).toEqual({ from: 601, to: 606 });
+    expect(held?.takes["food.potato"]).toBeCloseTo(25, 6);
+    expect(held?.spoiled?.["food.potato"]).toBeCloseTo(35, 6);
+    expect(result.harvests?.map((harvest) => harvest.spoils)).toEqual([240, 606]);
+  });
+
+  it("takes the lot that spoils first before a store", () => {
+    // From 2027-04-15, the bed sows on day 0, and the harvest of 30 kg comes on day 10 and spoils on day 15.
+    const quick: Converter = { ...grow, season: { from: "04-15", to: "05-31", delayDays: 10, runs: 10, shelfDays: 5 } };
+    const base = garden(10, quick);
+    const layer: EnduranceLayer = { ...base, stores: [{ id: "sacks", resource: "food.potato", amount: 100 }, { id: "seed", resource: "seed.potato", amount: 10 }] };
+    const result = enduranceOf(layer, closed(layer), { at: "2027-04-15", horizon: 100 });
+    const held = result.needs["food.energy"];
+    // Days 0 to 10 take 25 kg of the sacks. Days 10 to 15 take 12.5 kg of the harvest, and 17.5 kg spoil. The 75 kg of
+    // the sacks then give 30 days. A store first would give 40 days, and the full harvest would spoil.
+    expect(held?.days).toBeCloseTo(45, 6);
+    expect(held?.spoiled?.["food.potato"]).toBeCloseTo(17.5, 6);
+    expect(held?.takes["food.potato"]).toBeCloseTo(112.5, 6);
+  });
+
+  it("feeds the draw from each harvest in the order of its day, also when two delays change the order", () => {
+    // The early bed sows on day 151, after the potato bed (day 135), but its harvest comes on day 181, before day 235.
+    const early: Converter = { ...grow, id: "early-bed", season: { from: "05-01", to: "05-31", delayDays: 30, runs: 10 } };
+    const base = garden(10);
+    const layer: EnduranceLayer = { ...base, converters: [grow, early] };
+    const again = enduranceOf(layer, closed(layer), { at: AT }).needs["food.energy"]?.again;
+    expect(again?.length).toBe(4);
+    expect(again?.[0]?.from).toBe(181);
+    expect(again?.[0]?.to).toBeCloseTo(193, 6);
+    expect(again?.[1]?.from).toBe(235);
+    expect(again?.[1]?.to).toBeCloseTo(247, 6);
+  });
+
+  it("gives the lower draw the rest of each lot after the higher draw", () => {
+    // A second draw of food at the level life, after the first one. The first draw eats 12.5 kg of each harvest before
+    // it spoils, so the second draw gets nothing of the harvests.
+    const keeps: Converter = { ...grow, season: { ...grow.season!, shelfDays: 5 } };
+    const base = garden(10, keeps);
+    const layer: EnduranceLayer = {
+      ...base,
+      resources: [...base.resources, { code: "pet.food", unit: "kcal" }],
+      draws: [...base.draws, { need: "pet.food", level: "life", perDay: 500, supply: "road" }],
+      direct: [...(base.direct ?? []), { resource: "food.potato", need: "pet.food", amount: 800 }],
+    };
+    const result = enduranceOf(layer, closed(layer), { at: AT });
+    // The pet draw has no store, and the higher draw leaves 17.5 kg of each harvest that spoils 5 days later. The pet
+    // draw eats 0.625 kg a day of that rest: 5 days, then the rest spoils.
+    const pet = result.needs["pet.food"];
+    expect(pet?.days).toBe(0);
+    expect(pet?.again?.[0]).toEqual({ from: 235, to: 240 });
+    expect(pet?.takes["food.potato"]).toBeCloseTo(6.25, 6);
+    expect(pet?.spoiled?.["food.potato"]).toBeCloseTo(2 * (17.5 - 3.125), 6);
+  });
+});
+
 describe("the shortfall with a season", () => {
   it("leaves out the days that a harvest feeds", () => {
     const held = { days: 30, again: [{ from: 235, to: 247 }] };
@@ -180,10 +257,13 @@ describe("the gate of a season", () => {
     expect(codes({ ...grow, season: { ...season, runs: -1 } })).toEqual(["endurance-season"]);
     expect(codes({ ...grow, gives: { need: "food.energy", amount: 2400 } })).toEqual(["endurance-season"]);
     expect(codes({ ...grow, perDay: 1 })).toEqual(["endurance-season"]);
+    expect(codes({ ...grow, season: { ...season, shelfDays: 0 } })).toEqual(["endurance-season"]);
+    expect(codes({ ...grow, season: { ...season, shelfDays: 5 } })).toEqual([]);
   });
 
   it("reads a season from JSON, and refuses a field that it does not know", () => {
     expect(parseEndurance(garden()).ok).toBe(true);
+    expect(parseEndurance(garden(10, { ...grow, season: { ...grow.season!, shelfDays: 5 } })).ok).toBe(true);
     const extra = { ...garden(), converters: [{ ...grow, season: { ...grow.season, water: 1 } }] };
     expect(parseEndurance(extra).ok).toBe(false);
   });

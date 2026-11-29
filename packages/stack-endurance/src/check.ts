@@ -26,7 +26,7 @@ import type { Converter, EnduranceLayer } from "./layer.ts";
  *   converter with no limit uses no device-days, so its runs do not reduce the runs of the limited converter.
  * - `endurance-no-way` (warning): a draw has no direct use and no converter, so it holds 0 days when its supply stops.
  * - `endurance-cut-no-curve` (warning): a cut has no curve of its duration. The draws whose stop it can be part of are no read in the shortfall.
- * - `endurance-season`: the season of a converter has a day that is not `MM-DD`, or a delay that is not more than 0.
+ * - `endurance-season`: the season of a converter has a day that is not `MM-DD`. Or its delay or its shelf life is not more than 0.
  *   Or its count of sowings is not a finite number of 0 or more. Or the converter with a season gives a need, or it has
  *   `perDay` or `devices`. Since 0.8.16 (M2-grow).
  */
@@ -230,6 +230,7 @@ function seasonFaults(converter: Converter): string[] {
   const out: string[] = [];
   for (const day of [season.from, season.to]) if (!isMonthDay(day)) out.push(`The season of "${converter.id}" has the day "${day}". It is not a day MM-DD.`);
   if (!(Number.isFinite(season.delayDays) && season.delayDays > 0)) out.push(`The delay of the season of "${converter.id}" is ${String(season.delayDays)}. It must be a finite number of days more than 0.`);
+  if (season.shelfDays !== undefined && !(Number.isFinite(season.shelfDays) && season.shelfDays > 0)) out.push(`The shelf life of the season of "${converter.id}" is ${String(season.shelfDays)}. It must be a finite number of days more than 0.`);
   if (!(Number.isFinite(season.runs) && season.runs >= 0)) out.push(`The runs of the season of "${converter.id}" are ${String(season.runs)}. They must be a finite number of 0 or more.`);
   if (giftResource(converter) === undefined) out.push(`The converter "${converter.id}" has a season and gives a need. A converter with a season gives a resource.`);
   if (converter.perDay !== undefined || converter.devices !== undefined) out.push(`The converter "${converter.id}" has a season and a limit perDay or devices. A converter with a season has no such limit.`);

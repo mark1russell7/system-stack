@@ -413,6 +413,7 @@ interface DrawEndurance {
     readonly from: number;
     readonly to: number;
   }[] | undefined;
+  readonly spoiled?: Readonly<Record<string, number>> | undefined;
 }
 
 ### build/layer.chunk.d.ts#ENDURANCE_SCHEMA
@@ -458,6 +459,7 @@ interface Harvest {
   readonly runs: number;
   readonly resource: string;
   readonly amount: number;
+  readonly spoils?: number | undefined;
 }
 
 ### build/layer.chunk.d.ts#IsoDate
@@ -478,6 +480,7 @@ interface Season {
   readonly to: MonthDay;
   readonly delayDays: number;
   readonly runs: number;
+  readonly shelfDays?: number | undefined;
 }
 
 ### build/layer.chunk.d.ts#Store

@@ -68,10 +68,14 @@ export type MonthDay = string;
  * - The sow day of a year is the first day of the window `from` to `to` on the start of the event or after it. When
  *   the event starts in the window, the sow day is the first day of the event. A window with `from` after `to` goes
  *   across the end of the year.
- * - Each sowing takes the inputs of `runs` runs from the stores at the start of the event, before each draw. This is
- *   the safe side for the draws: a plan sets the seed aside. When the stores give fewer runs, the sowing has fewer runs.
+ * - Each sowing takes the inputs of `runs` runs before each draw. This is the safe side for the draws: a plan sets
+ *   the seed aside. A sowing takes from the stores, and from each harvest that is ready on its sow day (M2-grow-seed).
+ *   Thus a sowing of year 2 can take seed from the harvest of year 1. When they give fewer runs, the sowing has fewer runs.
  * - The harvest of a sowing comes `delayDays` after its sow day. It adds the amount of the gift of each run to the
- *   stock of the resource of the gift. A harvest does not expire.
+ *   stock of the resource of the gift. With `shelfDays`, the rest of the harvest spoils `shelfDays` after its day.
+ * - Each sowing and each draw takes first expiring first out: first the lot that spoils first, then the lot of the
+ *   earliest day. A store has no spoil day. Thus it comes after each harvest with a shelf life, and before each
+ *   harvest with no shelf life.
  * - The query reads the sowings up to its horizon (`horizon` of `CaseOptions`).
  */
 export interface Season {
@@ -83,6 +87,11 @@ export interface Season {
   readonly delayDays: number;
   /** The runs of each sowing, 0 or more, for example the square metres of a bed. */
   readonly runs: number;
+  /**
+   * The days that a harvest keeps, more than 0 (M2-grow-seed). The rest of the harvest spoils `shelfDays` after the day
+   * of the harvest. With no `shelfDays`, a harvest does not spoil.
+   */
+  readonly shelfDays?: number | undefined;
 }
 
 /**
@@ -156,6 +165,12 @@ export interface DrawEndurance {
    * horizon has `to` at the horizon. The record has no field `again` when no harvest feeds the draw after `days`.
    */
   readonly again?: readonly { readonly from: number; readonly to: number }[] | undefined;
+  /**
+   * The amount of each resource that spoils before the draw takes it (M2-grow-seed), by the code of the resource. It is
+   * the rest of each harvest with `shelfDays` on its spoil day. The higher draws take first, thus the spoil of the lowest
+   * draw of a resource is the spoil of the layer. The record has no field `spoiled` when nothing spoils.
+   */
+  readonly spoiled?: Readonly<Record<string, number>> | undefined;
 }
 
 /** One sowing of a converter with a season, and its harvest (M2-grow). The days are from the start of the event. */
@@ -172,6 +187,8 @@ export interface Harvest {
   readonly resource: string;
   /** The amount of the harvest: the runs times the amount of the gift. */
   readonly amount: number;
+  /** The day on which the rest of the harvest spoils: its day and `shelfDays`. The record has no field `spoils` with no `shelfDays`. */
+  readonly spoils?: number | undefined;
 }
 
 /** The days that each draw holds when a case stops its supply. A draw whose supply works is not in `needs`. */

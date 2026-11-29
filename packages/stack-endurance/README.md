@@ -43,12 +43,14 @@ With a base stack, a cut also stops each part that cannot work without the cut p
 A converter can have a `season`. It has a window of sow days in each year (`from` and `to` as `MM-DD`). It also has a delay to the harvest (`delayDays`) and the runs of each sowing (`runs`). For example, a bed of potatoes takes seed, and gives potatoes 100 days after its sow day. Since 0.8.16.
 
 - The sow day of a year is the first day of its window on the start of the event or after it. A window can go across the end of the year.
-- Each sowing takes the inputs of its runs from the stores before the first draw. When the seed is short, the sowing has fewer runs.
-- The harvest adds the runs times the gift to the stock of its resource on its day. A converter with a season is not a maker of a take, and it has no `perDay` or `devices`.
+- Each sowing takes the inputs of its runs before the first draw. It takes from the stores, and from each harvest that is ready on its sow day. Thus a sowing of year 2 can take seed from the harvest of year 1 (since 0.8.17). When the seed is short, the sowing has fewer runs.
+- The harvest adds the runs times the gift to the stock of its resource on its day. With `shelfDays`, the rest of the harvest spoils `shelfDays` after its day (since 0.8.17). The field `spoiled` of a draw gives the amount that spoils before the draw takes it.
+- Each sowing and each draw takes first expiring first out: first the harvest that spoils first, then the oldest lot. A store has no spoil day. With no `shelfDays`, a draw thus takes the stores first, then each harvest in the order of its day.
+- A converter with a season is not a maker of a take, and it has no `perDay` or `devices`.
 - The query reads the sowings up to the horizon (`horizon` of `enduranceOf`, default `SEASON_HORIZON_DAYS` = 730). `start` moves the event in the year, and the stores stay the stores at `at`.
 - `days` is the first stop of a draw. `again` gives the spans after it in which a harvest feeds the draw. `harvests` lists each sowing with its runs and its amount.
 - The shortfall leaves out the fed spans (`heldTail`). For a layer with a season, `yearShortfall` gives the mean over `starts` start dates in the year (default `YEAR_STARTS` = 12). An event can start on any day.
-- `bestEndurance` and `jointDays` refuse a layer with a season. A draw with a shared device and a season gets the same refusal. The seed of a sowing does not come from an earlier harvest, and a harvest does not spoil.
+- `bestEndurance` and `jointDays` refuse a layer with a season. A draw with a shared device and a season gets the same refusal.
 
 ## The rule of shortfall
 
