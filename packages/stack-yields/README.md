@@ -62,7 +62,7 @@ const bed = bedOf({
   device: "garden",
 });
 
-// bed.converter: takes 0.25 kg of seed for each m^2, gives about 5.09 kg for each m^2.
+// bed.converter: takes 0.25 kg of seed for each m^2, gives approximately 5.09 kg for each m^2.
 // Its season sows from 04-28 to 05-19, and harvests 147 days later. It has 10 runs.
 // bed.energy: 1 kg of potatoes gives 770 kcal of the need food.energy.
 ```

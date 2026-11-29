@@ -7,7 +7,9 @@
 ## . (build/index.d.ts): names
 
 type Bed: build/index.d.ts#Bed
+type BedConverter: build/index.d.ts#BedConverter
 type BedInput: build/index.d.ts#BedInput
+type BedSeason: build/index.d.ts#BedSeason
 type CitedRate: build/index.d.ts#CitedRate
 type CropYield: build/index.d.ts#CropYield
 DATE_HANDBOOKS: build/index.d.ts#DATE_HANDBOOKS
@@ -15,6 +17,7 @@ type DateHandbook: build/index.d.ts#DateHandbook
 type DatedRow: build/index.d.ts#DatedRow
 FOOD_ENERGY_NEED: build/index.d.ts#FOOD_ENERGY_NEED
 HARVEST_UNIT: build/index.d.ts#HARVEST_UNIT
+type HarvestUse: build/index.d.ts#HarvestUse
 type MonthDay: build/index.d.ts#MonthDay
 type NoRead: build/index.d.ts#NoRead
 STATE_NAMES: build/index.d.ts#STATE_NAMES
@@ -42,10 +45,23 @@ seasonOf: build/index.d.ts#seasonOf
 
 ### build/index.d.ts#Bed
 interface Bed {
-  readonly converter: Converter & {
-    readonly season: Season;
+  readonly converter: BedConverter;
+  readonly energy: HarvestUse;
+}
+
+### build/index.d.ts#BedConverter
+interface BedConverter {
+  readonly id: string;
+  readonly device?: string | undefined;
+  readonly takes: readonly {
+    readonly resource: string;
+    readonly amount: number;
+  }[];
+  readonly gives: {
+    readonly resource: string;
+    readonly amount: number;
   };
-  readonly energy: DirectUse;
+  readonly season: BedSeason;
 }
 
 ### build/index.d.ts#BedInput
@@ -59,6 +75,14 @@ interface BedInput {
     readonly amount: number;
   };
   readonly device?: string | undefined;
+}
+
+### build/index.d.ts#BedSeason
+interface BedSeason {
+  readonly from: MonthDay;
+  readonly to: MonthDay;
+  readonly delayDays: number;
+  readonly runs: number;
 }
 
 ### build/index.d.ts#CitedRate
@@ -101,6 +125,13 @@ export declare const FOOD_ENERGY_NEED = "food.energy";
 
 ### build/index.d.ts#HARVEST_UNIT
 export declare const HARVEST_UNIT = "kg/m^2";
+
+### build/index.d.ts#HarvestUse
+interface HarvestUse {
+  readonly resource: string;
+  readonly need: string;
+  readonly amount: number;
+}
 
 ### build/index.d.ts#MonthDay
 type MonthDay = string;
@@ -194,4 +225,4 @@ export declare function parseUsualDates(text: string, crops?: readonly string[])
 export declare function parseVegetableDates(text: string, crops?: readonly string[]): UsualRow[];
 
 ### build/index.d.ts#seasonOf
-export declare function seasonOf(row: UsualRow, runs: number): Season;
+export declare function seasonOf(row: UsualRow, runs: number): BedSeason;

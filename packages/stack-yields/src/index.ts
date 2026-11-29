@@ -26,7 +26,10 @@ export {
   harvestPerArea,
   seasonOf,
   type Bed,
+  type BedConverter,
   type BedInput,
+  type BedSeason,
+  type HarvestUse,
   type YieldFinding,
 } from "./garden.ts";
 export { STATE_NAMES, parseUsualDates, parseVegetableDates, type MonthDay, type UsualRow, type UsualWindow } from "./usual.ts";

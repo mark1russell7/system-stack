@@ -1,10 +1,40 @@
 import { gate } from "@mark1russell7/guidebook";
 import { SUPPLY_CATALOG, foodEnergyPerMass, type SupplyResource } from "@mark1russell7/market/supplies";
 import { divide, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
-import type { Converter, DirectUse, Season } from "@mark1russell7/stack-endurance";
 import { DATE_HANDBOOKS, YIELD_CROPS, YIELD_FACTS, YIELD_FORMAT, YIELD_SOURCES, type CitedRate, type CropYield, type DatedRow, type YieldCatalog } from "./catalog.ts";
 import { USUAL_DATES } from "./dates.ts";
 import type { MonthDay, UsualRow, UsualWindow } from "./usual.ts";
+
+// The records of a bed have the form of the records of `@mark1russell7/stack-endurance`. An add-on does not import a
+// different add-on, so the form is a copy. The tests give the records to stack-endurance, so its types check the copy.
+
+/** A season of a converter, with the form of `Season` of stack-endurance: the sow window, the delay and the runs. */
+export interface BedSeason {
+  /** The first sow day of the window of each year, as `MM-DD`. */
+  readonly from: MonthDay;
+  /** The last sow day of the window of each year, as `MM-DD`. */
+  readonly to: MonthDay;
+  /** The days from the sow day to the harvest, more than 0. */
+  readonly delayDays: number;
+  /** The runs of each sowing, 0 or more. */
+  readonly runs: number;
+}
+
+/** A converter with a season, with the form of `Converter` of stack-endurance. One run takes `takes` and gives `gives`. */
+export interface BedConverter {
+  readonly id: string;
+  readonly device?: string | undefined;
+  readonly takes: readonly { readonly resource: string; readonly amount: number }[];
+  readonly gives: { readonly resource: string; readonly amount: number };
+  readonly season: BedSeason;
+}
+
+/** A direct use, with the form of `DirectUse` of stack-endurance: 1 unit of the resource gives `amount` of the need. */
+export interface HarvestUse {
+  readonly resource: string;
+  readonly need: string;
+  readonly amount: number;
+}
 
 /** The reference catalog of yields: USDA sources, crops and usual dates. */
 export const YIELD_CATALOG: YieldCatalog = { format: YIELD_FORMAT, sources: YIELD_SOURCES, facts: YIELD_FACTS, crops: YIELD_CROPS, dates: USUAL_DATES };
@@ -49,7 +79,7 @@ function middleOf(span: { from: MonthDay; to: MonthDay }): number {
  *
  * @throws RangeError when the row gives no span of planting or of harvest, or when `runs` is less than 0
  */
-export function seasonOf(row: UsualRow, runs: number): Season {
+export function seasonOf(row: UsualRow, runs: number): BedSeason {
   const planting = spanOf(row.planting);
   const harvest = spanOf(row.harvest);
   if (planting === undefined || harvest === undefined) throw new RangeError(`The row of ${row.crop} in ${row.state} gives no span of planting or of harvest.`);
@@ -86,12 +116,12 @@ export interface BedInput {
 
 /** A bed as the records of an endurance layer: its converter and the food energy of its harvest. */
 export interface Bed {
-  readonly converter: Converter & { readonly season: Season };
+  readonly converter: BedConverter;
   /**
    * The food energy of 1 kg of the harvest, for a direct use of the harvest. The layer uses it only for a food that a
    * person eats with no cooking: the catalog does not tell which foods that is. A food to cook goes to a cook converter.
    */
-  readonly energy: DirectUse;
+  readonly energy: HarvestUse;
 }
 
 /** This function finds a crop of a catalog by its `id`. @throws RangeError when the catalog has no such crop */

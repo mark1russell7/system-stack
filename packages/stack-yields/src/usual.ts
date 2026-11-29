@@ -31,10 +31,36 @@ export interface UsualRow {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const TITLE = /^Usual Planting and Harvesting Dates/;
-const STATE_TITLE = /^Usual Planting and Harvesting Dates by Crop - (.+?)\s*$/;
+const TITLE = "Usual Planting and Harvesting Dates";
+const STATE_TITLE = "Usual Planting and Harvesting Dates by Crop - ";
 // The acres are a number, (NA), (D) or a footnote mark such as `1/`.
-const ROW = /^(\S.*?)\s*\.*:\s+(\(NA\)|\(D\)|\d+\/|[\d,]+(?:\.\d+)?)\s+(.*)$/;
+const ACRES = /^(?:\(NA\)|\(D\)|\d+\/|[\d,]+(?:\.\d+)?)$/;
+
+// The parsers use string steps, and no regular expression with two ways to read one run of characters. Thus the time
+// of each line is linear in its length.
+
+/** This function gives the count of the spaces at the start of a line. */
+function leadingSpaces(line: string): number {
+  let count = 0;
+  while (line[count] === " ") count += 1;
+  return count;
+}
+
+/** This function removes the dots and the spaces at the end of a text, for example the leader dots of a row name. */
+function trimLeaders(text: string): string {
+  let end = text.length;
+  while (end > 0 && (text[end - 1] === "." || text[end - 1] === " ")) end -= 1;
+  return text.slice(0, end);
+}
+
+/** This function gives the first word of a text and the text after it, or undefined for a text with no word. */
+function firstWord(text: string): { word: string; rest: string } | undefined {
+  const start = leadingSpaces(text);
+  if (start === text.length) return undefined;
+  let end = start;
+  while (end < text.length && text[end] !== " ") end += 1;
+  return { word: text.slice(start, end), rest: text.slice(end) };
+}
 // The source writes September as `Sep` and, in some rows, as `Sept`.
 const TOKEN = /\(NA\)|[A-Z][a-z]{2}t? \d{1,2}|-/g;
 
@@ -88,17 +114,19 @@ export function parseUsualDates(text: string, crops?: readonly string[]): UsualR
   let state: string | undefined;
   for (const line of text.split(/\r?\n/)) {
     // Only the title of a table by state names a state. A title with no state starts rows with no state, which the parser skips.
-    if (TITLE.test(line)) {
-      state = STATE_TITLE.exec(line)?.[1];
+    if (line.startsWith(TITLE)) {
+      state = line.startsWith(STATE_TITLE) ? line.slice(STATE_TITLE.length).trim() || undefined : undefined;
       continue;
     }
-    const row = ROW.exec(line);
-    if (row === null || state === undefined) continue;
-    const crop = (row[1] ?? "").trim();
+    const colon = line.indexOf(":");
+    if (state === undefined || colon < 1 || line[0] === " ") continue;
+    const crop = trimLeaders(line.slice(0, colon)).trim();
+    const first = firstWord(line.slice(colon + 1));
+    if (crop === "" || first === undefined || !ACRES.test(first.word)) continue;
     if (crops !== undefined && !crops.includes(crop)) continue;
-    const dates = windows(row[3] ?? "");
+    const dates = windows(first.rest);
     if (dates === undefined) continue;
-    const acres = row[2] === "(NA)" || row[2] === "(D)" || (row[2] ?? "").endsWith("/") ? undefined : Number((row[2] ?? "").replaceAll(",", ""));
+    const acres = first.word === "(NA)" || first.word === "(D)" || first.word.endsWith("/") ? undefined : Number(first.word.replaceAll(",", ""));
     rows.push({ state, crop, ...(acres === undefined ? {} : { acres }), ...dates });
   }
   return rows;
@@ -115,10 +143,32 @@ export const STATE_NAMES: Readonly<Record<string, string>> = {
   VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
 };
 
-const TABLE_TITLE = /^\s{10,}([^:\s][^:]*?)\s*$/;
-const RULE = /^-{20,}/;
-const SEASON = /^(\S[^:]*?)\s*:\s*$/;
-const VEGETABLE_ROW = /^\s{1,3}([A-Z]{2})\b[^:]*:\s+(.*)$/;
+const RULE = "-".repeat(20);
+const CONTINUED = " (continued)";
+
+/** This function gives the title of a table: a line with 10 spaces or more at its start and no colon. */
+function tableTitle(line: string): string | undefined {
+  const title = line.trim();
+  return leadingSpaces(line) >= 10 && title !== "" && !title.includes(":") ? title : undefined;
+}
+
+/** This function gives the season of a season line, for example `Summer    :`: a name at the start and one colon at the end. */
+function seasonName(line: string): string | undefined {
+  const text = line.trimEnd();
+  if (line[0] === undefined || line[0] === " " || !text.endsWith(":") || text.indexOf(":") !== text.length - 1) return undefined;
+  const name = text.slice(0, -1).trimEnd();
+  return name === "" ? undefined : name;
+}
+
+/** This function gives the postal code and the dates of a row, for example `  NC  :  Mar 20 ...`: 1 to 3 spaces, then the code. */
+function vegetableRow(line: string): { code: string; dates: string } | undefined {
+  const indent = leadingSpaces(line);
+  const code = line.slice(indent, indent + 2);
+  const next = line[indent + 2];
+  const colon = line.indexOf(":");
+  if (indent < 1 || indent > 3 || !/^[A-Z]{2}$/.test(code) || (next !== undefined && /\w/.test(next)) || colon < indent + 2) return undefined;
+  return { code, dates: line.slice(colon + 1) };
+}
 
 /**
  * This function reads the date tables of the text file of the handbook "Vegetables: Usual Planting and Harvesting
@@ -137,29 +187,29 @@ export function parseVegetableDates(text: string, crops?: readonly string[]): Us
   let dates = false;
   let season: string | undefined;
   for (const [index, line] of lines.entries()) {
-    const title = TABLE_TITLE.exec(line);
-    if (title !== null && RULE.test(lines[index + 1] ?? "")) {
-      crop = (title[1] ?? "").replace(/ \(continued\)$/, "");
+    const title = tableTitle(line);
+    if (title !== undefined && (lines[index + 1] ?? "").startsWith(RULE)) {
+      crop = title.endsWith(CONTINUED) ? title.slice(0, -CONTINUED.length) : title;
       dates = false;
       season = undefined;
       continue;
     }
-    if (/Usual Planting Dates/.test(line)) {
+    if (line.includes("Usual Planting Dates")) {
       dates = true;
       continue;
     }
-    const named = SEASON.exec(line);
-    if (named !== null) {
-      season = named[1];
+    const named = seasonName(line);
+    if (named !== undefined) {
+      season = named;
       continue;
     }
-    const row = VEGETABLE_ROW.exec(line);
-    if (row === null || !dates || crop === undefined) continue;
+    const row = vegetableRow(line);
+    if (row === undefined || !dates || crop === undefined) continue;
     if (crops !== undefined && !crops.includes(crop)) continue;
-    const tokens = (row[2] ?? "").match(TOKEN) ?? [];
+    const tokens = row.dates.match(TOKEN) ?? [];
     // The seven tokens are: planting begin and end, then harvest begin, the most active span (from - to) and end.
     if (tokens.length !== 7 || tokens[4] !== "-") continue;
-    const code = row[1] ?? "";
+    const { code } = row;
     const state = STATE_NAMES[code];
     if (state === undefined) throw new RangeError(`The postal code "${code}" is not a state.`);
     const [plantBegin, plantEnd, begin, from, , to, end] = tokens.map((token) => (token === "-" ? undefined : monthDay(token)));
