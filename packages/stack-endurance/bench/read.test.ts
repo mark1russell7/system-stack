@@ -60,6 +60,18 @@ function jobRecord(job: string, scale: number, aa: (round: number) => number = (
 }
 
 const IDS = BENCH_CASES;
+
+/**
+ * This function gives the runs of a frozen file that keep all their jobs: the runs with the most jobs in the file.
+ * The window keeps the last runs of each CPU model, so an old run can lose some of its jobs. A part of a run is not a run of CI.
+ * In the freeze of 2026-11-29, the window cut 2 jobs of run 46253402869. The rest of the run had a lone job and no group in its margin.
+ */
+function wholeRuns(file: Pick<FrozenLimits, "jobs">): string[] {
+  const count = new Map<string, number>();
+  for (const job of file.jobs) count.set(job.run, (count.get(job.run) ?? 0) + 1);
+  const most = Math.max(...count.values());
+  return [...count].filter(([, jobs]) => jobs === most).map(([run]) => run);
+}
 const JOBS = [1, 1.05, 0.98, 1.1, 1.02].map((scale, index) => jobRecord(`job-${String(index + 1)}`, scale, (round) => (round % 2 === 0 ? 1.01 : 0.99)));
 const frozen = (): FrozenLimits => freezeLimits(JOBS.map(jobRead), STAMP);
 
@@ -319,10 +331,16 @@ describe("the groups of a run", () => {
     expect(runGate(run).outcome).toBe("block");
   });
 
+  it("replay only the runs that keep all their jobs in the file", () => {
+    const jobs = (run: string, n: number) => Array.from({ length: n }, () => ({ run }));
+    expect(wholeRuns({ jobs: [...jobs("cut", 4), ...jobs("a", 6), ...jobs("b", 6)] } as unknown as Pick<FrozenLimits, "jobs">)).toEqual(["a", "b"]);
+  });
+
   it("in a replay of the runs of bench/limits.json at 1.01 to 1.05 times, block the same runs with and without the cover", () => {
     // The cover must not lose a real slowdown. A code change makes each job of a run slower by one factor.
     const file = JSON.parse(readFileSync(new URL("./limits.json", import.meta.url), "utf8")) as FrozenLimits;
-    const runs = [...new Set(file.jobs.map((job) => job.run))];
+    const runs = wholeRuns(file);
+    expect(runs.length).toBeGreaterThanOrEqual(5);
     for (const scale of [1.01, 1.02, 1.03, 1.05]) {
       const blocked = (rule: "cover" | "groups"): string[] =>
         runs.filter((run) => {
