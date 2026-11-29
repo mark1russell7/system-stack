@@ -212,6 +212,39 @@ describe("the linear programs of the share with a season (M2-grow-share)", () =>
     expect(inFirst).toBeCloseTo(5, 6);
   });
 
+  describe("a draw with a shared device in the take order (M2-grow-share-sweep)", () => {
+    // Two cooks on one stove: a boil of 4 runs a day and a bake of 2 runs a day with a better yield. The potatoes need a cook.
+    const stove = (id: string, perDay: number, amount: number, need = "food.energy"): Converter => ({ id, device: "stove", perDay, takes: [{ resource: "food.potato", amount: 1 }], gives: { need, amount } });
+    const cooked = (draws: EnduranceLayer["draws"], levels: readonly string[], converters: readonly Converter[]): EnduranceLayer => {
+      const base = garden();
+      return { ...base, levels: [...levels], draws, direct: (base.direct ?? []).filter((use) => use.resource === "food.ready"), converters: [grow, ...converters] };
+    };
+
+    it("gives one draw the days and the spans of bestEndurance", () => {
+      const layer = cooked(garden().draws, ["life"], [stove("boil", 4, 800), stove("bake", 2, 900)]);
+      const sweep = enduranceOf(layer, closed(layer), { at: AT }).needs["food.energy"];
+      const best = bestEndurance(layer, closed(layer), { at: AT }).needs["food.energy"];
+      expect(sweep?.days).toBeCloseTo(30, 6);
+      expect(sweep?.days).toBeCloseTo(best!.days, 6);
+      expect(spans(sweep?.again)).toEqual(spans(best?.again));
+      expect(spans(sweep?.again).length).toBeGreaterThan(0);
+      expect(sweep?.takes["food.potato"]).toBeCloseTo(best!.takes["food.potato"]!, 6);
+    });
+
+    it("gives the higher draw the days of bestEndurance, and the lower draw no more days than bestEndurance", () => {
+      const draws: EnduranceLayer["draws"] = [...garden().draws, { need: "pet.food", level: "comfort", perDay: 500, supply: "road" }];
+      const base = cooked(draws, ["life", "comfort"], [stove("boil", 4, 800), stove("bake", 2, 900), stove("pet-boil", 4, 800, "pet.food")]);
+      const layer: EnduranceLayer = { ...base, resources: [...base.resources, { code: "pet.food", unit: "kcal" }], direct: [...(base.direct ?? []), { resource: "food.ready", need: "pet.food", amount: 1 }] };
+      const sweep = enduranceOf(layer, closed(layer), { at: AT }).needs;
+      const best = bestEndurance(layer, closed(layer), { at: AT }).needs;
+      expect(sweep["food.energy"]?.days).toBeCloseTo(best["food.energy"]!.days, 6);
+      expect(spans(sweep["food.energy"]?.again)).toEqual(spans(best["food.energy"]?.again));
+      expect(sweep["pet.food"]?.days).toBeLessThanOrEqual(best["pet.food"]!.days + 1e-9);
+      const fed = (again: readonly { from: number; to: number }[] | undefined): number => (again ?? []).reduce((sum, span) => sum + span.to - span.from, 0);
+      expect(fed(sweep["pet.food"]?.again)).toBeLessThanOrEqual(fed(best["pet.food"]?.again) + 1e-9);
+    });
+  });
+
   it("holds the horizon at most", () => {
     const base = garden();
     const layer: EnduranceLayer = { ...base, stores: [{ id: "cans", resource: "food.ready", amount: 6_000_000 }, { id: "seed", resource: "seed.potato", amount: 10 }] };
