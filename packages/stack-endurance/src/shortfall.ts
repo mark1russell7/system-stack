@@ -1,8 +1,8 @@
 import { type OrderedRing, pathSetReliability, stronglyConnectedComponents } from "@mark1russell7/collections/graph";
-import { DEFAULT_MAX_SETS, neededParts, survivalAt, weakestBound, type CutBound, type PathOptions } from "@mark1russell7/system-stack";
+import { dateOfDay, dayNumber, DEFAULT_MAX_SETS, neededParts, survivalAt, weakestBound, type CutBound, type PathOptions } from "@mark1russell7/system-stack";
 import { bestEndurance } from "./best.ts";
 import { caseDraws, caseStopped, enduranceOf, type CaseOptions } from "./endurance.ts";
-import type { CaseCuts, Draw, Endurance, EnduranceLayer, Prior, Survival } from "./layer.ts";
+import type { CaseCuts, Draw, DrawEndurance, Endurance, EnduranceLayer, IsoDate, Prior, Survival } from "./layer.ts";
 import { stackStops } from "./stops.ts";
 
 // The shortfall: the user-days in which a draw does not get its need, for one case and for one year.
@@ -25,6 +25,20 @@ export function tailDays(curve: Survival, from: number, to: number = Infinity): 
     if (start < end) area += ((survivalAt(curve, start) + survivalAt(curve, end)) / 2) * (end - start);
   }
   return area;
+}
+
+/**
+ * This function gives the days of a cut with the survival `curve` that a draw does not hold, up to the horizon (M2-grow).
+ * It is `tailDays` from the days of the draw, less `tailDays` over each span in which a harvest feeds the draw again.
+ *
+ * @param curve - The survival of the stop of the draw
+ * @param held - The days and the fed spans of the draw, from `enduranceOf`
+ * @param horizon - The horizon in days. The default is no horizon.
+ */
+export function heldTail(curve: Survival, held: Pick<DrawEndurance, "days" | "again">, horizon: number = Infinity): number {
+  let short = tailDays(curve, held.days, horizon);
+  for (const span of held.again ?? []) short -= tailDays(curve, span.from, Math.min(span.to, horizon));
+  return Math.max(0, short);
 }
 
 /**
@@ -565,9 +579,9 @@ export function caseShortfall(layer: EnduranceLayer, caseCuts: CaseCuts, enduran
     if (curves.independentUpper) independentUpper.push(draw.need);
     bounds.push(curves.bound);
     const users = draw.users ?? 1;
-    levels[draw.level] = (levels[draw.level] ?? 0) + tailDays(curves.event, held.days, horizon) * users;
-    independent[draw.level] = (independent[draw.level] ?? 0) + tailDays(curves.independent, held.days, horizon) * users;
-    upper[draw.level] = (upper[draw.level] ?? 0) + tailDays(curves.upper, held.days, horizon) * users;
+    levels[draw.level] = (levels[draw.level] ?? 0) + heldTail(curves.event, held, horizon) * users;
+    independent[draw.level] = (independent[draw.level] ?? 0) + heldTail(curves.independent, held, horizon) * users;
+    upper[draw.level] = (upper[draw.level] ?? 0) + heldTail(curves.upper, held, horizon) * users;
   }
   return { levels, independent, upper, unread, coarse, independentUpper, bound: weakestBound(bounds) };
 }
@@ -601,7 +615,17 @@ export interface YearShortfallOptions extends CaseOptions, ShortfallOptions {
    * draw at the horizon keeps back only the horizon times its demand, and the lower levels get the rest.
    */
   readonly share?: Share | undefined;
+  /**
+   * The count of the start dates of the events of each case, for a layer with a converter with a season (M2-grow). A
+   * whole number from 1. The default is `YEAR_STARTS`. The start dates are at equal steps over one year from `at`. The
+   * shortfall of a case is the mean of its shortfalls at these dates, because an event can start on each day of the
+   * year. A layer with no season does not use it.
+   */
+  readonly starts?: number | undefined;
 }
+
+/** The default count of the start dates of the events of a year, for a layer with a season: one in each month. */
+export const YEAR_STARTS = 12;
 
 /** The user-days of each level for each curve of the stop: the three sums of a shortfall. Since 0.8.15. */
 export type ShortfallDays = Pick<Shortfall, "levels" | "independent" | "upper">;
@@ -628,8 +652,18 @@ export interface YearCase {
   readonly rate: number;
   /** The interval of `rate` from the interval of the prior, times its reach. A prior with no interval gives none. Since 0.8.15. */
   readonly rateInterval?: readonly [low: number, high: number] | undefined;
+  /** The endurance of the case. With a season, it is the endurance at the first start date, `at`. */
   readonly endurance: Endurance;
+  /** The shortfall of the case. With a season, it is the mean of the shortfalls at the start dates. */
   readonly shortfall: Shortfall;
+  /** The shortfall at each start date, for a layer with a converter with a season (M2-grow). */
+  readonly starts?: readonly YearStart[] | undefined;
+}
+
+/** The shortfall of a case for one start date of its event (M2-grow). */
+export interface YearStart {
+  readonly start: IsoDate;
+  readonly shortfall: ShortfallDays;
 }
 
 /** The shortfall of one year at one place, with the part of each case. */
@@ -662,6 +696,7 @@ export function yearShortfall(layer: EnduranceLayer, place: string, options: Yea
   horizonOf(options);
   budgetsOf(options);
   const share = shareOf(options);
+  const dates = startDates(layer, options);
   const levels = zeroLevels(layer);
   const independent = zeroLevels(layer);
   const upper = zeroLevels(layer);
@@ -678,8 +713,14 @@ export function yearShortfall(layer: EnduranceLayer, place: string, options: Yea
     const prior = (layer.priors ?? []).find((item) => item.case === caseCuts.case && item.place === place);
     if (prior === undefined) continue;
     const rate = yearRate(prior);
-    const endurance = shareEndurance(layer, caseCuts, options, share);
-    const shortfall = caseShortfall(layer, caseCuts, endurance, options);
+    // With a season, the case has one endurance and one shortfall for each start date, and its shortfall is their mean.
+    const each = dates.map((start) => {
+      const endurance = shareEndurance(layer, caseCuts, dates.length === 1 ? options : { ...options, start }, share);
+      return { start, endurance, shortfall: caseShortfall(layer, caseCuts, endurance, options) };
+    });
+    const endurance = each[0]!.endurance;
+    const shortfall = each.length === 1 ? each[0]!.shortfall : meanShortfall(layer, each.map((item) => item.shortfall));
+    const starts = each.length === 1 ? {} : { starts: each.map((item) => ({ start: item.start, shortfall: { levels: item.shortfall.levels, independent: item.shortfall.independent, upper: item.shortfall.upper } })) };
     addDays({ levels, independent, upper }, shortfall, rate);
     const rateInterval = prior.interval === undefined ? undefined : ([prior.interval.low * prior.reach, prior.interval.high * prior.reach] as const);
     if (rateInterval === undefined) without.push(caseCuts.case);
@@ -690,10 +731,31 @@ export function yearShortfall(layer: EnduranceLayer, place: string, options: Yea
     for (const need of shortfall.coarse) if (!coarse.includes(need)) coarse.push(need);
     for (const need of shortfall.independentUpper) if (!independentUpper.includes(need)) independentUpper.push(need);
     if (rate > 0) bounds.push(shortfall.bound);
-    cases.push({ case: caseCuts.case, rate, ...(rateInterval === undefined ? {} : { rateInterval }), endurance, shortfall });
+    cases.push({ case: caseCuts.case, rate, ...(rateInterval === undefined ? {} : { rateInterval }), endurance, shortfall, ...starts });
   }
   const range = Number.isFinite(level) ? { range: { level, low, high, without } } : {};
   return { place, levels, independent, upper, unread, coarse, independentUpper, bound: weakestBound(bounds), cases, ...range };
+}
+
+/**
+ * This function gives the start dates of the events of a year: `at` alone for a layer with no converter with a season.
+ * Otherwise `starts` dates at equal steps over 365 days from `at`.
+ */
+function startDates(layer: EnduranceLayer, options: YearShortfallOptions): IsoDate[] {
+  if (!(layer.converters ?? []).some((converter) => converter.season !== undefined)) return [options.at];
+  const count = options.starts ?? YEAR_STARTS;
+  if (!Number.isSafeInteger(count) || count < 1) throw new RangeError(`The option starts is ${String(options.starts)}: it is not a whole number from 1.`);
+  const first = dayNumber(options.at);
+  if (first === undefined) throw new RangeError(`The date "${options.at}" is not a date YYYY-MM-DD.`);
+  return Array.from({ length: count }, (_, index) => dateOfDay(first + Math.floor((index * 365) / count)));
+}
+
+/** This function gives the mean of the shortfalls of one case at its start dates. The lists are unions, and the bound is the weakest. */
+function meanShortfall(layer: EnduranceLayer, list: readonly Shortfall[]): Shortfall {
+  const days = { levels: zeroLevels(layer), independent: zeroLevels(layer), upper: zeroLevels(layer) };
+  for (const shortfall of list) addDays(days, shortfall, 1 / list.length);
+  const union = (pick: (shortfall: Shortfall) => readonly string[]): string[] => [...new Set(list.flatMap(pick))];
+  return { ...days, unread: union((item) => item.unread), coarse: union((item) => item.coarse), independentUpper: union((item) => item.independentUpper), bound: weakestBound(list.map((item) => item.bound)) };
 }
 
 /** This function adds the user-days of a shortfall times a count of events to each sum of the days. */
@@ -817,7 +879,7 @@ export function caseOutlook(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
     }
     const users = draw.users ?? 1;
     const lasts = (curve: Survival): number => (held.days >= horizon ? 1 : 1 - survivalAt(curve, held.days));
-    const short = (curve: Survival): number => tailDays(curve, held.days, horizon) * users;
+    const short = (curve: Survival): number => heldTail(curve, held, horizon) * users;
     const values = (stop: StopCurves): BandValues => ({
       lasts: { event: lasts(stop.event), independent: lasts(stop.independent), upper: lasts(stop.upper) },
       shortfall: { event: short(stop.event), independent: short(stop.independent), upper: short(stop.upper) },

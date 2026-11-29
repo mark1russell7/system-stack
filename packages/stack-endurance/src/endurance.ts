@@ -1,7 +1,7 @@
 import { dayNumber, stopped, type Stack } from "@mark1russell7/system-stack";
 import { canRun, deviceKey, inputsOf } from "./converter.ts";
 import { largestFit, type Try } from "./fit.ts";
-import type { CaseCuts, Converter, DirectUse, Draw, Endurance, EnduranceLayer, IsoDate } from "./layer.ts";
+import type { CaseCuts, Converter, DirectUse, Draw, DrawEndurance, Endurance, EnduranceLayer, Harvest, IsoDate, Season } from "./layer.ts";
 import { inputClosure as closureOf } from "./program.ts";
 import { bestShare } from "./share.ts";
 
@@ -15,7 +15,21 @@ export interface CaseOptions {
   readonly stack?: Stack | undefined;
   /** The `id` of more parts that are down, with the cuts of the case. */
   readonly down?: readonly string[] | undefined;
+  /**
+   * The first day of the event, for the sow days of each converter with a season (M2-grow). The default is `at`. The
+   * stores are the stores at `at`. Thus a query can move the event in the year and keep the stores.
+   */
+  readonly start?: IsoDate | undefined;
+  /**
+   * The horizon in days, more than 0. A layer with no converter with a season does not use it in `enduranceOf`. With
+   * such a converter, the query reads the sowings up to the horizon, and a draw holds the horizon at most. The default
+   * is `SEASON_HORIZON_DAYS`.
+   */
+  readonly horizon?: number | undefined;
 }
+
+/** The default horizon of a layer with a converter with a season: 730 days, thus two seasons of each year. */
+export const SEASON_HORIZON_DAYS = 730;
 
 /**
  * This function gives the `id` of each part that does not work in a case: the cut parts and the parts of `down`.
@@ -88,7 +102,8 @@ function makersOf(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>): Mak
   const out = new Map<string, Converter[]>();
   for (const converter of layer.converters ?? []) {
     const resource = giftResource(converter);
-    if (resource === undefined || !canRun(converter, stoppedParts)) continue;
+    // A converter with a season gives its resource only at its harvests, thus it is not a maker of a take.
+    if (resource === undefined || converter.season !== undefined || !canRun(converter, stoppedParts)) continue;
     out.set(resource, [...(out.get(resource) ?? []), converter]);
   }
   return out;
@@ -233,6 +248,63 @@ function inputClosure(ways: Ways): Set<string> {
 /** The relative tolerance of a used-up resource. */
 const USED_UP = 1e-9;
 
+/** This function gives the day number of a day `MM-DD` of a year. A day that the year does not have gives undefined. */
+function yearDay(year: number, monthDay: string): number | undefined {
+  return dayNumber(`${String(year).padStart(4, "0")}-${monthDay}`);
+}
+
+/**
+ * This function gives the sow days of a season, in days from the start of the event, before the horizon, in increasing
+ * order (M2-grow). The sow day of a year is the first day of its window on the start or after it. A window with `from`
+ * after `to` goes across the end of the year. A year that does not have a day of the window (`02-29`) has no sowing.
+ *
+ * @throws RangeError when the start is not `YYYY-MM-DD`, or the horizon is not more than 0.
+ */
+export function sowDays(season: Pick<Season, "from" | "to">, start: IsoDate, horizon: number): number[] {
+  if (!(horizon > 0)) throw new RangeError(`The horizon ${String(horizon)} is not a number of days more than 0.`);
+  const first = dayOf(start);
+  const out: number[] = [];
+  // The window of the year before the start can go across the end of the year into the start.
+  for (let year = Number(start.slice(0, 4)) - 1; ; year += 1) {
+    const from = yearDay(year, season.from);
+    const sameYear = yearDay(year, season.to);
+    const to = from !== undefined && sameYear !== undefined && sameYear < from ? yearDay(year + 1, season.to) : sameYear;
+    const opens = from ?? yearDay(year, "01-01")!;
+    if (opens - first >= horizon) break;
+    if (from === undefined || to === undefined || to < first) continue;
+    const day = Math.max(from, first) - first;
+    if (day < horizon) out.push(day);
+  }
+  return out;
+}
+
+/**
+ * This function gives the sowings of the converters with a season that can operate in a case, up to the horizon. The
+ * order is the order of their sow days, then of the layer. Each sowing takes its inputs from `stock`, and it changes `stock`.
+ */
+function sowings(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, stock: Map<string, number>, makers: Makers, start: IsoDate, horizon: number): Harvest[] {
+  const plan: { readonly converter: Converter; readonly season: Season; readonly sow: number; readonly order: number }[] = [];
+  (layer.converters ?? []).forEach((converter, order) => {
+    const season = converter.season;
+    if (season === undefined || !(season.runs > 0) || !canRun(converter, stoppedParts)) return;
+    for (const sow of sowDays(season, start, horizon)) plan.push({ converter, season, sow, order });
+  });
+  plan.sort((a, b) => a.sow - b.sow || a.order - b.order);
+  const out: Harvest[] = [];
+  for (const { converter, season, sow } of plan) {
+    const runs = run(stock, makers, converter, season.runs, NO_PATH);
+    const resource = giftResource(converter);
+    if (resource === undefined) continue;
+    out.push({ converter: converter.id, sow, day: sow + season.delayDays, runs, resource, amount: runs * converter.gives.amount });
+  }
+  return out;
+}
+
+/** This function tells if a layer has a converter with a season that can run in a case. */
+export function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>): boolean {
+  return (layer.converters ?? []).some((converter) => converter.season !== undefined && canRun(converter, stoppedParts));
+}
+
 /**
  * This function gives the days that each draw holds when a case stops its supply, and the resources that are used up then.
  *
@@ -252,6 +324,14 @@ const USED_UP = 1e-9;
  *   Thus a draw whose ways reach two converters of one device, each with a limit `perDay` more than 0, does not use the take order.
  *   A linear program with exact rationals gives its days: the largest `T` with the best share of its stocks and of the device-days.
  *   At this `T`, the draw takes the smallest sum of its takes of the stocks, each over its stock, then the fewest device-days.
+
+ * - A converter with a season (M2-grow) is not a maker of a take. Its sowings take their inputs from the stores before
+ *   the first draw, and each harvest adds to the stocks on its day. Refer to `Season`. The query reads the sowings
+ *   and the harvests up to the horizon (`horizon`, default `SEASON_HORIZON_DAYS`), and a draw holds the horizon at most.
+ * - With a season, each draw takes its stocks over spans from harvest to harvest. `days` is the first stop of the
+ *   draw. A later harvest can feed the draw again: `again` gives these spans, and `takes` is the sum to the horizon.
+ *   A lower draw gets the stocks that the higher draws leave, the earliest stocks first taken. This is the safe side.
+ * - A draw with a shared device and a season gets a `RangeError` (M2-grow-share).
  *
  * The function is pure, but for an internal count of the tries of its fits for the tests. It throws a `RangeError` for a date that is not `YYYY-MM-DD`. The gate `checkEndurance` examines the layer before.
  *
@@ -273,7 +353,13 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
   const used = new Map<string, number>();
   // The stocks that the higher draws leave after their own days.
   let before = new Map(start);
-  const needs: Record<string, { days: number; binding: string[]; takes: Record<string, number>; capped?: string[] }> = {};
+  // The sowings take their inputs from the stocks before each draw (M2-grow). Each harvest is a part of the stocks
+  // from its day. `later` holds the amount of each harvest that the higher draws leave.
+  const seasonal = hasSeason(layer, stoppedParts);
+  const horizon = seasonal ? seasonHorizon(options.horizon) : Infinity;
+  const harvests = seasonal ? sowings(layer, stoppedParts, before, makers, options.start ?? options.at, horizon): [];
+  const later = harvests.filter((harvest) => harvest.day < horizon && harvest.amount > 0).map((harvest) => ({ day: harvest.day, resource: harvest.resource, amount: harvest.amount }));
+  const needs: Record<string, DrawEndurance> = {};
   for (const draw of caseDraws(layer, caseCuts, stoppedParts)) {
     const ways = waysOf(layer, draw.need, stoppedParts, makers);
     const demand = drawDemand(draw, caseCuts);
@@ -282,57 +368,161 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
     const closure = inputClosure(ways);
     // The converters that the draw can use: the converters that give its need, and the makers of its inputs through each chain.
     const reach = new Set([...ways.converters, ...[...closure].flatMap((resource) => makers.get(resource) ?? [])]);
+    // The take of `days` days of the need from `stock`, with the device-days of those days.
+    const after = (stock: ReadonlyMap<string, number>, days: number): { left: Map<string, number>; short: number } => {
+      const tried = new Map(stock);
+      for (const [key, free] of room) tried.set(RUNS + key, free * days);
+      return { left: tried, short: take(tried, ways, days * demand) };
+    };
+    // The days of one span from `stock`, `limit` days or less. `bound` is an upper limit of the need that the stock gives.
+    const span = (stock: ReadonlyMap<string, number>, limit: number, bound: number): { days: number; left: Map<string, number> } => {
+      const fit = largestFit(Math.min(limit, bound / demand), (days) => {
+        const tried = after(stock, days);
+        return { short: tried.short, need: days * demand, value: tried.left };
+      });
+      return { days: fit.x, left: fit.value ?? after(stock, fit.x).left };
+    };
     // With two limited converters of one device, the shortfall of the take order can decrease when the days increase.
     // For such a draw, a linear program gives the best share of the device-days and of the stocks.
-    const share = sharesDevice(reach) ? bestShare({ draw, stock: before, room, direct: ways.direct, converters: ways.converters, makers: [...reach].filter((converter) => !ways.converters.includes(converter)), demand }) : undefined;
+    const shares = sharesDevice(reach);
+    if (shares && seasonal) throw new RangeError(`The draw "${draw.need}" reaches two limited converters of one device, and the layer has a converter with a season. The query does not give their share (M2-grow-share).`);
+    const share = shares ? bestShare({ draw, stock: before, room, direct: ways.direct, converters: ways.converters, makers: [...reach].filter((converter) => !ways.converters.includes(converter)), demand }) : undefined;
     let low: number;
     let left: Map<string, number>;
+    // The stocks at the end of the sweep, and the stocks that came in it: the stocks before the draw and the harvests.
+    let final: Map<string, number>;
+    const came = new Map(before);
+    const again: { from: number; to: number }[] = [];
+    let atHorizon = false;
+    // The device-days of each day that the draw uses, the most of each span, by the key of the device.
+    const perDay = new Map<string, number>();
+    const count = (spanLeft: ReadonlyMap<string, number>, days: number): void => {
+      if (days > 0) for (const [key, free] of room) {
+        const each = (free * days - (spanLeft.get(RUNS + key) ?? 0)) / days;
+        perDay.set(key, perDay.has(key) ? Math.max(perDay.get(key)!, each) : each);
+      }
+    };
+    // The length of the span of the first stop, for the limits of the runs.
+    let spanDays: number;
     if (share !== undefined) {
       low = share.days;
+      spanDays = low;
       left = new Map(before);
       for (const [resource, amount] of share.taken) left.set(resource, Math.max(0, (left.get(resource) ?? 0) - amount));
       for (const [key, free] of room) left.set(RUNS + key, Math.max(0, free * low - (share.used.get(key) ?? 0)));
-    } else {
-      const after = (days: number): { left: Map<string, number>; short: number } => {
-        const tried = new Map(before);
-        for (const [key, free] of room) tried.set(RUNS + key, free * days);
-        return { left: tried, short: take(tried, ways, days * demand) };
-      };
+      final = left;
+      count(left, low);
+    } else if (later.length === 0 && !seasonal) {
       // The upper limit: the days that the draw holds when it takes all the stores itself. `largestFit` finds the days below it.
-      const fit = largestFit(capacity(start, ways) / demand, (days) => {
-        const tried = after(days);
-        return { short: tried.short, need: days * demand, value: tried.left };
-      });
-      low = fit.x;
-      left = fit.value ?? after(low).left;
+      ({ days: low, left } = span(before, Infinity, capacity(start, ways)));
+      spanDays = low;
+      final = left;
+      count(left, low);
+    } else {
+      // The sweep from harvest to harvest (M2-grow). In each span, the draw takes from the stocks of the span, and the
+      // next harvest adds to the stocks. After a stop, the draw holds again from the next harvest that feeds it.
+      let stock: Map<string, number> = new Map(before);
+      let next = 0;
+      let at = 0;
+      let first: { days: number; left: Map<string, number>; spanDays: number } | undefined;
+      let resumed = 0;
+      const arrive = (): void => {
+        while (next < later.length && later[next]!.day <= at) {
+          const { resource, amount } = later[next]!;
+          stock.set(resource, (stock.get(resource) ?? 0) + amount);
+          came.set(resource, (came.get(resource) ?? 0) + amount);
+          next += 1;
+        }
+      };
+      arrive();
+      for (;;) {
+        const end = next < later.length ? later[next]!.day : horizon;
+        const part = span(stock, end - at, capacity(stock, ways));
+        count(part.left, part.days);
+        stock = resourcesOnly(part.left);
+        const stop = at + part.days;
+        if (part.days < end - at) {
+          if (first === undefined) first = { days: stop, left: part.left, spanDays: part.days };
+          else if (stop > resumed) again.push({ from: resumed, to: stop });
+          if (next >= later.length) break;
+          at = later[next]!.day;
+          resumed = at;
+        } else {
+          at = end;
+          if (next >= later.length) {
+            if (first === undefined) atHorizon = true;
+            else again.push({ from: resumed, to: horizon });
+            break;
+          }
+        }
+        arrive();
+      }
+      low = first?.days ?? horizon;
+      left = first?.left ?? stock;
+      spanDays = first?.spanDays ?? horizon;
+      final = stock;
     }
     // The binding resources are of the stores only: a used-up limit of runs is in `capped`, not here.
     const stores = resourcesOnly(left);
-    const binding = [...closure]
-      .filter((resource) => !makers.has(resource) || stocked.has(resource))
-      .filter((resource) => mostResource(stores, makers, resource, NO_PATH) <= USED_UP * Math.max(1, start.get(resource) ?? 0))
-      .sort();
+    const binding = atHorizon
+      ? []
+      : [...closure]
+          .filter((resource) => !makers.has(resource) || stocked.has(resource))
+          .filter((resource) => mostResource(stores, makers, resource, NO_PATH) <= USED_UP * Math.max(1, start.get(resource) ?? 0))
+          .sort();
     const takes: Record<string, number> = {};
-    for (const [resource, amount] of before) {
-      const taken = amount - (left.get(resource) ?? 0);
+    for (const [resource, amount] of came) {
+      const taken = amount - (final.get(resource) ?? 0);
       if (taken > 0) takes[resource] = taken;
     }
     // A limit stops the draw when its limit gives the converter no runs left, and its inputs give more runs.
     // The runs left are the device-days left times `perDay`. Thus a limit of 0 stops the draw, also with its device-days left.
     const runsLeft = (converter: Converter): number => (daysLeft(left, converter) ?? 0) * (converter.perDay ?? 0);
-    const runsGiven = (converter: Converter): number => (devices.get(deviceKey(converter)) ?? 1) * (converter.perDay ?? 0) * low;
-    const capped = limited
-      .filter((converter) => reach.has(converter))
-      .filter((converter) => runsLeft(converter) <= USED_UP * Math.max(1, runsGiven(converter)))
-      .filter((converter) => mostRuns(stores, makers, converter, NO_PATH) > USED_UP)
-      .map((converter) => converter.id)
-      .sort();
-    needs[draw.need] = capped.length === 0 ? { days: low, binding, takes } : { days: low, binding, takes, capped };
+    const runsGiven = (converter: Converter): number => (devices.get(deviceKey(converter)) ?? 1) * (converter.perDay ?? 0) * spanDays;
+    const capped = atHorizon
+      ? []
+      : limited
+          .filter((converter) => reach.has(converter))
+          .filter((converter) => runsLeft(converter) <= USED_UP * Math.max(1, runsGiven(converter)))
+          .filter((converter) => mostRuns(stores, makers, converter, NO_PATH) > USED_UP)
+          .map((converter) => converter.id)
+          .sort();
+    needs[draw.need] = {
+      days: low,
+      binding,
+      takes,
+      ...(capped.length === 0 ? {} : { capped }),
+      ...(atHorizon ? { atHorizon: true as const } : {}),
+      ...(again.length === 0 ? {} : { again }),
+    };
     // The device-days of each day of this draw count against each lower draw, for all of its days.
-    if (low > 0) for (const [key, free] of room) used.set(key, (used.get(key) ?? 0) + (free * low - (left.get(RUNS + key) ?? 0)) / low);
-    before = stores;
+    for (const [key, each] of perDay) used.set(key, (used.get(key) ?? 0) + each);
+    if (later.length === 0 && !seasonal) {
+      before = resourcesOnly(final);
+      continue;
+    }
+    // The takes of the draw come from the earliest stocks: the stocks before the draw, then each harvest in its order.
+    // This is the safe side for the lower draws.
+    const rest = new Map(Object.entries(takes));
+    for (const [resource, amount] of before) {
+      const taken = Math.min(amount, rest.get(resource) ?? 0);
+      before.set(resource, amount - taken);
+      rest.set(resource, (rest.get(resource) ?? 0) - taken);
+    }
+    for (const harvest of later) {
+      const taken = Math.min(harvest.amount, rest.get(harvest.resource) ?? 0);
+      harvest.amount -= taken;
+      rest.set(harvest.resource, (rest.get(harvest.resource) ?? 0) - taken);
+    }
   }
-  return { case: caseCuts.case, at: options.at, needs };
+  return { case: caseCuts.case, at: options.at, needs, ...(harvests.length === 0 ? {} : { harvests }) };
+}
+
+/** This function gives the horizon of a layer with a season, or throws a `RangeError` for a horizon that is not more than 0. */
+function seasonHorizon(horizon: number | undefined): number {
+  const value = horizon ?? SEASON_HORIZON_DAYS;
+  if (!(value > 0) || !Number.isFinite(value)) throw new RangeError(`The horizon ${String(horizon)} is not a number of days more than 0.`);
+  return value;
 }
 
 /** This function tells if two converters of `reach` with a limit `perDay` more than 0 share one device. */

@@ -26,6 +26,9 @@ import type { Converter, EnduranceLayer } from "./layer.ts";
  *   converter with no limit uses no device-days, so its runs do not reduce the runs of the limited converter.
  * - `endurance-no-way` (warning): a draw has no direct use and no converter, so it holds 0 days when its supply stops.
  * - `endurance-cut-no-curve` (warning): a cut has no curve of its duration. The draws whose stop it can be part of are no read in the shortfall.
+ * - `endurance-season`: the season of a converter has a day that is not `MM-DD`, or a delay that is not more than 0.
+ *   Or its count of sowings is not a finite number of 0 or more. Or the converter with a season gives a need, or it has
+ *   `perDay` or `devices`. Since 0.8.16 (M2-grow).
  */
 export const ENDURANCE_CODES: readonly [
   "endurance-twice",
@@ -43,6 +46,7 @@ export const ENDURANCE_CODES: readonly [
   "endurance-device-mix",
   "endurance-no-way",
   "endurance-cut-no-curve",
+  "endurance-season",
 ] = [
   "endurance-twice",
   "endurance-level-unknown",
@@ -59,6 +63,7 @@ export const ENDURANCE_CODES: readonly [
   "endurance-device-mix",
   "endurance-no-way",
   "endurance-cut-no-curve",
+  "endurance-season",
 ];
 
 /** A code of `ENDURANCE_CODES`. */
@@ -153,6 +158,7 @@ export function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceF
     if (converter.perDay !== undefined) range(converter.id, "rate perDay", converter.perDay);
     if (converter.devices !== undefined && !(Number.isSafeInteger(converter.devices) && converter.devices >= 1))
       add("error", "endurance-range", converter.id, `The count of devices of "${converter.id}" is ${String(converter.devices)}. It must be a whole number of 1 or more.`);
+    if (converter.season !== undefined) for (const message of seasonFaults(converter)) add("error", "endurance-season", converter.id, message);
   }
   const counts = new Map<string, number>();
   for (const converter of converters) {
@@ -212,12 +218,33 @@ export function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceF
   return faults;
 }
 
-/** This function gives each cycle of resources: a resource is made from a resource that a converter makes from it. Each cycle is a list of codes. */
+/** This function tells if a text is a day `MM-DD` of a leap year. */
+function isMonthDay(value: string): boolean {
+  return /^\d{2}-\d{2}$/.test(value) && dayNumber(`2000-${value}`) !== undefined;
+}
+
+/** This function gives the messages of the faults of the season of a converter. */
+function seasonFaults(converter: Converter): string[] {
+  const season = converter.season;
+  if (season === undefined) return [];
+  const out: string[] = [];
+  for (const day of [season.from, season.to]) if (!isMonthDay(day)) out.push(`The season of "${converter.id}" has the day "${day}". It is not a day MM-DD.`);
+  if (!(Number.isFinite(season.delayDays) && season.delayDays > 0)) out.push(`The delay of the season of "${converter.id}" is ${String(season.delayDays)}. It must be a finite number of days more than 0.`);
+  if (!(Number.isFinite(season.runs) && season.runs >= 0)) out.push(`The runs of the season of "${converter.id}" are ${String(season.runs)}. They must be a finite number of 0 or more.`);
+  if (giftResource(converter) === undefined) out.push(`The converter "${converter.id}" has a season and gives a need. A converter with a season gives a resource.`);
+  if (converter.perDay !== undefined || converter.devices !== undefined) out.push(`The converter "${converter.id}" has a season and a limit perDay or devices. A converter with a season has no such limit.`);
+  return out;
+}
+
+/**
+ * This function gives each cycle of resources: a resource is made from a resource that a converter makes from it. Each cycle is a list of codes.
+ * A converter with a season is not part of a cycle: its harvest comes after its sowing, thus a chain of it ends.
+ */
 function resourceCycles(converters: readonly Converter[]): string[][] {
   const from = new Map<string, Set<string>>();
   for (const converter of converters) {
     const made = giftResource(converter);
-    if (made === undefined) continue;
+    if (made === undefined || converter.season !== undefined) continue;
     const inputs = from.get(made) ?? new Set<string>();
     for (const input of converter.takes) if (input.amount > 0) inputs.add(input.resource);
     from.set(made, inputs);

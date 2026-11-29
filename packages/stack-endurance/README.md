@@ -38,6 +38,18 @@ Each function is a plain function with no clock, no network and no file. The uni
 
 With a base stack, a cut also stops each part that cannot work without the cut part. Thus a pump that needs the grid stops with the grid.
 
+## Food that grows: a converter with a season
+
+A converter can have a `season`. It has a window of sow days in each year (`from` and `to` as `MM-DD`). It also has a delay to the harvest (`delayDays`) and the runs of each sowing (`runs`). For example, a bed of potatoes takes seed, and gives potatoes 100 days after its sow day. Since 0.8.16.
+
+- The sow day of a year is the first day of its window on the start of the event or after it. A window can go across the end of the year.
+- Each sowing takes the inputs of its runs from the stores before the first draw. When the seed is short, the sowing has fewer runs.
+- The harvest adds the runs times the gift to the stock of its resource on its day. A converter with a season is not a maker of a take, and it has no `perDay` or `devices`.
+- The query reads the sowings up to the horizon (`horizon` of `enduranceOf`, default `SEASON_HORIZON_DAYS` = 730). `start` moves the event in the year, and the stores stay the stores at `at`.
+- `days` is the first stop of a draw. `again` gives the spans after it in which a harvest feeds the draw. `harvests` lists each sowing with its runs and its amount.
+- The shortfall leaves out the fed spans (`heldTail`). For a layer with a season, `yearShortfall` gives the mean over `starts` start dates in the year (default `YEAR_STARTS` = 12). An event can start on any day.
+- `bestEndurance` and `jointDays` refuse a layer with a season. A draw with a shared device and a season gets the same refusal. The seed of a sowing does not come from an earlier harvest, and a harvest does not spoil.
+
 ## The rule of shortfall
 
 - For one draw in one case, the shortfall is `E[max(0, D - T)] * users`. `T` is the endurance of the draw. `D` is the duration of the stop of its supply.
@@ -215,4 +227,4 @@ In the sample, the rice needs 2 L of water for each kg. The drinking water holds
 
 ## The gate
 
-`checkEndurance(layer, stack)` gives the faults of a layer. `ENDURANCE_CODES` lists the codes. The gate finds two records with one key, and an unknown level, resource or part. It also finds a value out of range, a bad date, an empty converter and a bad survival curve. Converters that make a resource from itself are a cycle, and the gate refuses them. Two counts of devices for one device are a fault (`endurance-devices`). A device with a limited converter and a converter with no limit is a warning (`endurance-device-mix`), because the converter with no limit uses no device-days. A draw with no way to get its need is a warning, and a cut with no curve is a warning.
+`checkEndurance(layer, stack)` gives the faults of a layer. `ENDURANCE_CODES` lists the codes. The gate finds two records with one key, and an unknown level, resource or part. It also finds a value out of range, a bad date, an empty converter and a bad survival curve. Converters that make a resource from itself are a cycle, and the gate refuses them. Two counts of devices for one device are a fault (`endurance-devices`). A device with a limited converter and a converter with no limit is a warning (`endurance-device-mix`), because the converter with no limit uses no device-days. A draw with no way to get its need is a warning, and a cut with no curve is a warning. A bad season is a fault (`endurance-season`). A converter with a season is not part of a cycle, because its harvest comes after its sowing.

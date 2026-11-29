@@ -64,6 +64,7 @@ checkStack: build/known.chunk.d.ts#checkStack
 checkStackLayers: build/index.d.ts#checkStackLayers
 curveFault: build/index.d.ts#curveFault
 cutBound: build/index.d.ts#cutBound
+dateOfDay: build/index.d.ts#dateOfDay
 dayNumber: build/index.d.ts#dayNumber
 holdKnown: build/known.chunk.d.ts#holdKnown
 intervalFault: build/index.d.ts#intervalFault
@@ -254,6 +255,9 @@ export declare function curveFault(curve: Survival): string | undefined;
 
 ### build/index.d.ts#cutBound
 export declare function cutBound(cut: Cut): CutBound | undefined;
+
+### build/index.d.ts#dateOfDay
+export declare function dateOfDay(day: number): string;
 
 ### build/index.d.ts#dayNumber
 export declare function dayNumber(date: string): number | undefined;
