@@ -187,13 +187,13 @@ importers:
     devDependencies:
       '@mark1russell7/api-report':
         specifier: ^0.5.8
-        version: 0.5.25
+        version: 0.5.26
       '@mark1russell7/boundaries':
         specifier: ^0.3.0
         version: 0.3.3(@swc/core@1.16.22)(dependency-cruiser@18.9.0)
       '@mark1russell7/conventions':
-        specifier: ^0.56.0
-        version: 0.56.0
+        specifier: ^0.57.0
+        version: 0.57.0
       '@mark1russell7/cue':
         specifier: ^2.0.0
         version: 2.1.4
@@ -346,7 +346,7 @@ importers:
     dependencies:
       '@mark1russell7/geo':
         specifier: ^0.5.13
-        version: 0.5.20
+        version: 0.5.21
       '@mark1russell7/guidebook':
         specifier: ^0.4.0
         version: 0.4.0
@@ -404,7 +404,7 @@ importers:
         version: 0.9.11(zod@4.6.7)
       '@mark1russell7/geo':
         specifier: ^0.5.13
-        version: 0.5.20
+        version: 0.5.21
       '@mark1russell7/guidebook':
         specifier: ^0.4.0
         version: 0.4.0
@@ -904,8 +904,8 @@ packages:
       zod:
         optional: true
 
-  '@mark1russell7/api-report@0.5.25':
-    resolution: {integrity: sha512-CCcG9TD0eIglTCH1BTPYZZGxBWs9MHpjv9C8S5m8u7nvnmcO0+Zu0tspV4K1HCqyNmsuP8MLDVn2ISMJ86uoaQ==}
+  '@mark1russell7/api-report@0.5.26':
+    resolution: {integrity: sha512-PEHMCVg8gfaB8mB+PwMrGXAJnvra4n4m2C9b6EqjI08u4FA0pDh13CanHwXZQAOL3L8LLrCNA9bOR9fJaTvlnA==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -921,9 +921,9 @@ packages:
       dependency-cruiser:
         optional: true
 
-  '@mark1russell7/code-shape@0.0.1':
-    resolution: {integrity: sha512-qunnV1QThYsI0rXeOFRgaXpZFFw+ZLLnIG0jYioql5WiYrqCPe+eROgLn4l/cRegXU3Y1t4OEnUfW6izovteFA==}
-    engines: {node: '>=22.13'}
+  '@mark1russell7/code-shape@0.0.2':
+    resolution: {integrity: sha512-gUZF7TJ4cQRvh4V3jQNSIzRNzMpGcI8u9MdfGbrR7rE7pkiOB+xbM45b3EWwK0YXu2FQpDEHUx/JjIQIMDOIXg==}
+    engines: {node: '>=22'}
 
   '@mark1russell7/coeval@0.34.0':
     resolution: {integrity: sha512-RBffEYCcXuHYuEWUzQw6ebrT86aCsfp3SGvUiKlZ/cfZE7RVNbWLITtUtnPDorD+radOYxDZNSo3kS1LsqBfkg==}
@@ -939,8 +939,8 @@ packages:
     resolution: {integrity: sha512-6JXrfvg2vMGITbc11C3POvDwbbCU7PMkFWSYdYjshJj5o0LSAMnpPsVSQySfA5G4mdYeAdJ/VfN5Yc3foJkdCQ==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/conventions@0.56.0':
-    resolution: {integrity: sha512-GXx6q5GEGo8VmXrSo1vpraLT6Qbed+J9RzW1ezEOWVs/V09g+1oJ+VpwNHXBbri5h8FErg1/pdi3GRSyFMAw6w==}
+  '@mark1russell7/conventions@0.57.0':
+    resolution: {integrity: sha512-fhromWe1teUEXQLmWQzHFh4vDc5GgbrkkOW2J5z9OjmhoP7cZOYWawWnAValNLSHNVcqtO2rZ1WLbZiDQ8uiTg==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -953,8 +953,8 @@ packages:
     resolution: {integrity: sha512-buuW544CdVJxxWQUb3fsTC7SxgbxGR9z8yw+KofMWm8x8Rms4bT003bOpk95Ue8wzGvzQfp9vDhuJ/cbzzfaBw==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/geo@0.5.20':
-    resolution: {integrity: sha512-uTIYLJ7/u5G1RdFwV799vd6aPYQKrzs+8wKI5KyHe09vwcsgP5T7Zplk2eZfNZo9pw4GFSNL6yU/YMyeF+/ojA==}
+  '@mark1russell7/geo@0.5.21':
+    resolution: {integrity: sha512-VmuCv5U6SuJcC1s4SbUAPWl41M6jtfrI1XHW5POe4DLDsvbcjVBrwkQJTWZC++WjZPKO4T3iaPPjFZ6lZ7I5Xg==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/guidebook@0.4.0':
@@ -2510,7 +2510,7 @@ snapshots:
     dependencies:
       '@mark1russell7/algebra': 0.9.11(zod@4.6.7)
       '@mark1russell7/collections': 0.11.2(zod@4.6.7)
-      '@mark1russell7/geo': 0.5.20
+      '@mark1russell7/geo': 0.5.21
       '@mark1russell7/interval': 0.1.0
       '@mark1russell7/optional': 1.5.1
       '@mark1russell7/quantity': 0.4.8(zod@4.6.7)
@@ -2532,16 +2532,16 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
-  '@mark1russell7/api-report@0.5.25':
+  '@mark1russell7/api-report@0.5.26':
     dependencies:
-      '@mark1russell7/conventions': 0.56.0
+      '@mark1russell7/conventions': 0.57.0
 
   '@mark1russell7/boundaries@0.3.3(@swc/core@1.16.22)(dependency-cruiser@18.9.0)':
     optionalDependencies:
       '@swc/core': 1.16.22
       dependency-cruiser: 18.9.0
 
-  '@mark1russell7/code-shape@0.0.1': {}
+  '@mark1russell7/code-shape@0.0.2': {}
 
   '@mark1russell7/coeval@0.34.0(zod@4.6.7)':
     dependencies:
@@ -2573,9 +2573,9 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/conventions@0.56.0':
+  '@mark1russell7/conventions@0.57.0':
     dependencies:
-      '@mark1russell7/code-shape': 0.0.1
+      '@mark1russell7/code-shape': 0.0.2
       '@mark1russell7/text': 0.0.21
       yaml: 2.9.1
 
@@ -2583,7 +2583,7 @@ snapshots:
 
   '@mark1russell7/files@0.0.8': {}
 
-  '@mark1russell7/geo@0.5.20':
+  '@mark1russell7/geo@0.5.21':
     dependencies:
       '@mark1russell7/optional': 1.5.1
       '@mark1russell7/predicates': 0.1.5
