@@ -27,18 +27,22 @@ EnduranceCode: build/index.d.ts#EnduranceCode
 EnduranceFault: build/index.d.ts#EnduranceFault
 EnduranceLayer: build/layer.chunk.d.ts#EnduranceLayer
 Gift: build/layer.chunk.d.ts#Gift
+Harvest: build/layer.chunk.d.ts#Harvest
 INDEPENDENT_MAX_WORK: build/index.d.ts#INDEPENDENT_MAX_WORK
 INDEPENDENT_TOLERANCE: build/index.d.ts#INDEPENDENT_TOLERANCE
 IsoDate: build/layer.chunk.d.ts#IsoDate
 JointDays: build/index.d.ts#JointDays
 MINIMAL_STOP_CUTS: build/index.d.ts#MINIMAL_STOP_CUTS
+MonthDay: build/layer.chunk.d.ts#MonthDay
 OutlookOptions: build/index.d.ts#OutlookOptions
 type Prior: @mark1russell7/system-stack#Prior (external)
 RateRange: build/index.d.ts#RateRange
 Resource: build/layer.chunk.d.ts#Resource
 SAMPLE_ENDURANCE: build/index.d.ts#SAMPLE_ENDURANCE
 SAMPLE_ENDURANCE_STACK: build/index.d.ts#SAMPLE_ENDURANCE_STACK
+SEASON_HORIZON_DAYS: build/index.d.ts#SEASON_HORIZON_DAYS
 SHARES: build/index.d.ts#SHARES
+Season: build/layer.chunk.d.ts#Season
 Share: build/index.d.ts#Share
 Shortfall: build/index.d.ts#Shortfall
 ShortfallDays: build/index.d.ts#ShortfallDays
@@ -47,9 +51,11 @@ StopCurveOptions: build/index.d.ts#StopCurveOptions
 StopCurves: build/index.d.ts#StopCurves
 Store: build/layer.chunk.d.ts#Store
 type Survival: @mark1russell7/system-stack#Survival (external)
+YEAR_STARTS: build/index.d.ts#YEAR_STARTS
 YearCase: build/index.d.ts#YearCase
 YearShortfall: build/index.d.ts#YearShortfall
 YearShortfallOptions: build/index.d.ts#YearShortfallOptions
+YearStart: build/index.d.ts#YearStart
 bestEndurance: build/index.d.ts#bestEndurance
 caseDraws: build/index.d.ts#caseDraws
 caseOutlook: build/index.d.ts#caseOutlook
@@ -63,11 +69,14 @@ eventStop: build/index.d.ts#eventStop
 giftNeed: build/index.d.ts#giftNeed
 giftResource: build/index.d.ts#giftResource
 hasEnduranceError: build/index.d.ts#hasEnduranceError
+hasSeason: build/index.d.ts#hasSeason
+heldTail: build/index.d.ts#heldTail
 independentStop: build/index.d.ts#independentStop
 joinEndurance: build/index.d.ts#joinEndurance
 jointDays: build/index.d.ts#jointDays
 longestStop: build/index.d.ts#longestStop
 minimalStops: build/index.d.ts#minimalStops
+sowDays: build/index.d.ts#sowDays
 stopCurves: build/index.d.ts#stopCurves
 storeAmounts: build/index.d.ts#storeAmounts
 survivalAt: @mark1russell7/system-stack#survivalAt (external)
@@ -109,6 +118,8 @@ export interface CaseOptions {
   readonly at: IsoDate;
   readonly stack?: Stack | undefined;
   readonly down?: readonly string[] | undefined;
+  readonly start?: IsoDate | undefined;
+  readonly horizon?: number | undefined;
 }
 
 ### build/index.d.ts#CaseOutlook
@@ -153,7 +164,7 @@ export interface DrawOutlook {
 }
 
 ### build/index.d.ts#ENDURANCE_CODES
-export declare const ENDURANCE_CODES: readonly ["endurance-twice", "endurance-level-unknown", "endurance-resource-unknown", "endurance-part-unknown", "endurance-range", "endurance-date", "endurance-converter-empty", "endurance-curve", "endurance-bound", "endurance-prior-case", "endurance-cycle", "endurance-devices", "endurance-device-mix", "endurance-no-way", "endurance-cut-no-curve"];
+export declare const ENDURANCE_CODES: readonly ["endurance-twice", "endurance-level-unknown", "endurance-resource-unknown", "endurance-part-unknown", "endurance-range", "endurance-date", "endurance-converter-empty", "endurance-curve", "endurance-bound", "endurance-prior-case", "endurance-cycle", "endurance-devices", "endurance-device-mix", "endurance-no-way", "endurance-cut-no-curve", "endurance-season"];
 
 ### build/index.d.ts#EnduranceCode
 export type EnduranceCode = (typeof ENDURANCE_CODES)[number];
@@ -202,6 +213,9 @@ export declare const SAMPLE_ENDURANCE: EnduranceLayer;
 ### build/index.d.ts#SAMPLE_ENDURANCE_STACK
 export declare const SAMPLE_ENDURANCE_STACK: Stack;
 
+### build/index.d.ts#SEASON_HORIZON_DAYS
+export declare const SEASON_HORIZON_DAYS = 730;
+
 ### build/index.d.ts#SHARES
 export declare const SHARES: readonly Share[];
 
@@ -242,6 +256,9 @@ export interface StopCurves {
   readonly bound: CutBound$1;
 }
 
+### build/index.d.ts#YEAR_STARTS
+export declare const YEAR_STARTS = 12;
+
 ### build/index.d.ts#YearCase
 export interface YearCase {
   readonly case: string;
@@ -249,6 +266,7 @@ export interface YearCase {
   readonly rateInterval?: readonly [low: number, high: number] | undefined;
   readonly endurance: Endurance;
   readonly shortfall: Shortfall;
+  readonly starts?: readonly YearStart[] | undefined;
 }
 
 ### build/index.d.ts#YearShortfall
@@ -261,6 +279,13 @@ export interface YearShortfall extends Shortfall {
 ### build/index.d.ts#YearShortfallOptions
 export interface YearShortfallOptions extends CaseOptions, ShortfallOptions {
   readonly share?: Share | undefined;
+  readonly starts?: number | undefined;
+}
+
+### build/index.d.ts#YearStart
+export interface YearStart {
+  readonly start: IsoDate;
+  readonly shortfall: ShortfallDays;
 }
 
 ### build/index.d.ts#bestEndurance
@@ -299,6 +324,12 @@ export declare function giftResource(converter: Converter): string | undefined;
 ### build/index.d.ts#hasEnduranceError
 export declare function hasEnduranceError(faults: readonly EnduranceFault[]): boolean;
 
+### build/index.d.ts#hasSeason
+export declare function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>): boolean;
+
+### build/index.d.ts#heldTail
+export declare function heldTail(curve: Survival, held: Pick<DrawEndurance, "days" | "again">, horizon?: number): number;
+
 ### build/index.d.ts#independentStop
 export declare function independentStop(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined, maxWork?: number): Survival | undefined;
 
@@ -313,6 +344,9 @@ export declare function longestStop(curves: readonly Survival[]): Survival;
 
 ### build/index.d.ts#minimalStops
 export declare function minimalStops(count: number, stops: (cuts: readonly number[]) => boolean): number[][] | undefined;
+
+### build/index.d.ts#sowDays
+export declare function sowDays(season: Pick<Season, "from" | "to">, start: IsoDate, horizon: number): number[];
 
 ### build/index.d.ts#stopCurves
 export declare function stopCurves(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): StopCurves | undefined;
@@ -349,6 +383,7 @@ interface Converter {
   readonly gives: Gift;
   readonly perDay?: number | undefined;
   readonly devices?: number | undefined;
+  readonly season?: Season | undefined;
 }
 
 ### build/layer.chunk.d.ts#DirectUse
@@ -374,6 +409,10 @@ interface DrawEndurance {
   readonly takes: Readonly<Record<string, number>>;
   readonly capped?: readonly string[] | undefined;
   readonly atHorizon?: true | undefined;
+  readonly again?: readonly {
+    readonly from: number;
+    readonly to: number;
+  }[] | undefined;
 }
 
 ### build/layer.chunk.d.ts#ENDURANCE_SCHEMA
@@ -384,6 +423,7 @@ interface Endurance {
   readonly case: string;
   readonly at: IsoDate;
   readonly needs: Readonly<Record<string, DrawEndurance>>;
+  readonly harvests?: readonly Harvest[] | undefined;
 }
 
 ### build/layer.chunk.d.ts#EnduranceLayer
@@ -410,13 +450,34 @@ type Gift = {
   readonly amount: number;
 };
 
+### build/layer.chunk.d.ts#Harvest
+interface Harvest {
+  readonly converter: string;
+  readonly sow: number;
+  readonly day: number;
+  readonly runs: number;
+  readonly resource: string;
+  readonly amount: number;
+}
+
 ### build/layer.chunk.d.ts#IsoDate
 type IsoDate = string;
+
+### build/layer.chunk.d.ts#MonthDay
+type MonthDay = string;
 
 ### build/layer.chunk.d.ts#Resource
 interface Resource {
   readonly code: string;
   readonly unit: string;
+}
+
+### build/layer.chunk.d.ts#Season
+interface Season {
+  readonly from: MonthDay;
+  readonly to: MonthDay;
+  readonly delayDays: number;
+  readonly runs: number;
 }
 
 ### build/layer.chunk.d.ts#Store

@@ -1,6 +1,6 @@
 import { type Objective, solveLexicographic } from "@mark1russell7/linear";
 import { add, div, equals, mul, neg, ONE, type Rational, sign, toNumber, ZERO } from "@mark1russell7/rational";
-import { type CaseOptions, caseDraws, caseStopped, drawDemand, storeAmounts } from "./endurance.ts";
+import { type CaseOptions, caseDraws, caseStopped, drawDemand, hasSeason, storeAmounts } from "./endurance.ts";
 import type { CaseCuts, Converter, EnduranceLayer, IsoDate } from "./layer.ts";
 import { caseParts, deviceUse, drawBlock, fewestRow, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
@@ -68,13 +68,14 @@ export interface JointDays {
  * @param options - The date, and the stack or the parts that are also down
  * @param needs - The codes of the needs of the draws of the set
  * @returns The joint days, the takes of each draw, the binding resources and the runs of each converter
- * @throws {RangeError} A code of `needs` is not the need of a draw of the layer, or a date is not `YYYY-MM-DD`.
+ * @throws {RangeError} A code of `needs` is not the need of a draw of the layer, or a date is not `YYYY-MM-DD`. Or a converter with a season can run in the case (M2-grow-share).
  */
 export function jointDays(layer: EnduranceLayer, caseCuts: CaseCuts, options: CaseOptions, needs: readonly string[]): JointDays {
   const known = new Set(layer.draws.map((draw) => draw.need));
   const unknown = needs.filter((need) => !known.has(need));
   if (unknown.length > 0) throw new RangeError(`The needs ${unknown.map((need) => `"${need}"`).join(", ")} are not the needs of draws of the layer.`);
   const stoppedParts = caseStopped(caseCuts, options);
+  if (hasSeason(layer, stoppedParts)) throw new RangeError(`The layer has a converter with a season. jointDays does not read harvests yet (M2-grow-share): use enduranceOf.`);
   const stock = storeAmounts(layer, options.at, stoppedParts);
   const wanted = new Set(needs);
   const plan = caseDraws(layer, caseCuts, stoppedParts).filter((draw) => wanted.has(draw.need));

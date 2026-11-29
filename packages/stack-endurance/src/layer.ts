@@ -58,6 +58,33 @@ export interface DirectUse {
 /** The gift of one run of a converter: an amount of a need, or an amount of a resource, in its unit. */
 export type Gift = { readonly need: string; readonly resource?: never; readonly amount: number } | { readonly resource: string; readonly need?: never; readonly amount: number };
 
+/** A day of each year as `MM-DD`, for example `04-15`. */
+export type MonthDay = string;
+
+/**
+ * The season of a converter that grows (M2-grow): one sowing in each year, and its harvest after a delay.
+ * Example: a bed of 1 square metre of potatoes takes 0.25 kg of seed potatoes, and gives 3 kg of potatoes 100 days later.
+ *
+ * - The sow day of a year is the first day of the window `from` to `to` on the start of the event or after it. When
+ *   the event starts in the window, the sow day is the first day of the event. A window with `from` after `to` goes
+ *   across the end of the year.
+ * - Each sowing takes the inputs of `runs` runs from the stores at the start of the event, before each draw. This is
+ *   the safe side for the draws: a plan sets the seed aside. When the stores give fewer runs, the sowing has fewer runs.
+ * - The harvest of a sowing comes `delayDays` after its sow day. It adds the amount of the gift of each run to the
+ *   stock of the resource of the gift. A harvest does not expire.
+ * - The query reads the sowings up to its horizon (`horizon` of `CaseOptions`).
+ */
+export interface Season {
+  /** The first sow day of the window of each year. */
+  readonly from: MonthDay;
+  /** The last sow day of the window of each year. */
+  readonly to: MonthDay;
+  /** The days from the sow day to the harvest, more than 0. */
+  readonly delayDays: number;
+  /** The runs of each sowing, 0 or more, for example the square metres of a bed. */
+  readonly runs: number;
+}
+
 /**
  * A converter: a device or an action that changes resources into a need or into a resource.
  * Example: a stove cooks 1 kg of dry rice with 2 L of water and 0.05 kg of fuel, and gives 3600 kcal.
@@ -89,6 +116,12 @@ export interface Converter {
    * `perDay`. The converters of one `device` give one count. When the part `device` stops, all the devices stop.
    */
   readonly devices?: number | undefined;
+  /**
+   * The season of a converter that grows (M2-grow). With a season, the converter gives a resource, and it has no
+   * `perDay` and no `devices`: the gate `checkEndurance` refuses them. When the part `device` stops, the converter
+   * does not sow and gives no harvest.
+   */
+  readonly season?: Season | undefined;
 }
 
 // The core holds the records of the cuts of a case, so that each add-on shares them. This entry gives them again.
@@ -117,6 +150,28 @@ export interface DrawEndurance {
    * the draw can hold more days. The record has no field `atHorizon` for a draw that stops before the horizon.
    */
   readonly atHorizon?: true | undefined;
+  /**
+   * The spans after `days` in which a harvest feeds the draw again (M2-grow), in days from the start of the event, in
+   * increasing order. Each span starts at a harvest, and the draw holds its need from `from` to `to`. A span to the
+   * horizon has `to` at the horizon. The record has no field `again` when no harvest feeds the draw after `days`.
+   */
+  readonly again?: readonly { readonly from: number; readonly to: number }[] | undefined;
+}
+
+/** One sowing of a converter with a season, and its harvest (M2-grow). The days are from the start of the event. */
+export interface Harvest {
+  /** The `id` of the converter. */
+  readonly converter: string;
+  /** The sow day. */
+  readonly sow: number;
+  /** The day of the harvest: the sow day and the delay of the season. */
+  readonly day: number;
+  /** The runs that the stores gave to the sowing, from 0 to the runs of the season. */
+  readonly runs: number;
+  /** The resource of the harvest. */
+  readonly resource: string;
+  /** The amount of the harvest: the runs times the amount of the gift. */
+  readonly amount: number;
 }
 
 /** The days that each draw holds when a case stops its supply. A draw whose supply works is not in `needs`. */
@@ -125,6 +180,11 @@ export interface Endurance {
   readonly at: IsoDate;
   /** The result of each draw, by the code of its need. */
   readonly needs: Readonly<Record<string, DrawEndurance>>;
+  /**
+   * The sowings of the converters with a season, up to the horizon, in the order of their sow days (M2-grow). The record
+   * has no field `harvests` when the case has no sowing.
+   */
+  readonly harvests?: readonly Harvest[] | undefined;
 }
 
 /** An endurance layer: the levels, the resources, the stores, the draws, the uses and the converters, the cases and their priors. */

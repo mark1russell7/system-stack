@@ -1,6 +1,6 @@
 import { type Objective, solveLexicographic } from "@mark1russell7/linear";
 import { add, div, equals, mul, neg, ONE, type Rational, sign, sub, toNumber, ZERO } from "@mark1russell7/rational";
-import { type CaseOptions, caseDraws, caseStopped, drawDemand, storeAmounts } from "./endurance.ts";
+import { type CaseOptions, caseDraws, caseStopped, drawDemand, hasSeason, storeAmounts } from "./endurance.ts";
 import type { CaseCuts, Converter, Draw, DrawEndurance, Endurance, EnduranceLayer } from "./layer.ts";
 import { type CaseParts, caseParts, deviceUse, drawBlock, type DrawBlock, fewestRow, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
@@ -84,11 +84,12 @@ interface Step {
  * @param caseCuts - The case
  * @param options - The date, the stack or the parts that are also down, and the horizon
  * @returns The endurance of each draw whose supply stops
- * @throws {RangeError} A date is not `YYYY-MM-DD`, or the horizon is not more than 0.
+ * @throws {RangeError} A date is not `YYYY-MM-DD`, or the horizon is not more than 0. Or a converter with a season can run in the case (M2-grow-share).
  */
 export function bestEndurance(layer: EnduranceLayer, caseCuts: CaseCuts, options: BestOptions): Endurance {
   const horizon = horizonOf(options.horizon);
   const stoppedParts = caseStopped(caseCuts, options);
+  if (hasSeason(layer, stoppedParts)) throw new RangeError(`The layer has a converter with a season. bestEndurance does not read harvests yet (M2-grow-share): use enduranceOf.`);
   const stock = storeAmounts(layer, options.at, stoppedParts);
   const draws = caseDraws(layer, caseCuts, stoppedParts);
   const parts = caseParts(layer, stoppedParts, stock, new Set(draws.map((draw) => draw.need)));
