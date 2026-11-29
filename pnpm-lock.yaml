@@ -346,7 +346,7 @@ importers:
     dependencies:
       '@mark1russell7/geo':
         specifier: ^0.5.13
-        version: 0.5.21
+        version: 0.5.22
       '@mark1russell7/guidebook':
         specifier: ^0.4.0
         version: 0.4.0
@@ -404,7 +404,7 @@ importers:
         version: 0.9.11(zod@4.6.7)
       '@mark1russell7/geo':
         specifier: ^0.5.13
-        version: 0.5.21
+        version: 0.5.22
       '@mark1russell7/guidebook':
         specifier: ^0.4.0
         version: 0.4.0
@@ -953,8 +953,8 @@ packages:
     resolution: {integrity: sha512-buuW544CdVJxxWQUb3fsTC7SxgbxGR9z8yw+KofMWm8x8Rms4bT003bOpk95Ue8wzGvzQfp9vDhuJ/cbzzfaBw==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/geo@0.5.21':
-    resolution: {integrity: sha512-VmuCv5U6SuJcC1s4SbUAPWl41M6jtfrI1XHW5POe4DLDsvbcjVBrwkQJTWZC++WjZPKO4T3iaPPjFZ6lZ7I5Xg==}
+  '@mark1russell7/geo@0.5.22':
+    resolution: {integrity: sha512-p5seW+mf/9uz5PJqhSI+nY1jRedpxoSvXrMNpLmw+zXpSkzJfYdZR9SAHqOZ/VRwE0Ak/zQCdyuaDolRJWa9ng==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/guidebook@0.4.0':
@@ -2510,7 +2510,7 @@ snapshots:
     dependencies:
       '@mark1russell7/algebra': 0.9.11(zod@4.6.7)
       '@mark1russell7/collections': 0.11.2(zod@4.6.7)
-      '@mark1russell7/geo': 0.5.21
+      '@mark1russell7/geo': 0.5.22
       '@mark1russell7/interval': 0.1.0
       '@mark1russell7/optional': 1.5.1
       '@mark1russell7/quantity': 0.4.8(zod@4.6.7)
@@ -2583,7 +2583,7 @@ snapshots:
 
   '@mark1russell7/files@0.0.8': {}
 
-  '@mark1russell7/geo@0.5.21':
+  '@mark1russell7/geo@0.5.22':
     dependencies:
       '@mark1russell7/optional': 1.5.1
       '@mark1russell7/predicates': 0.1.5
