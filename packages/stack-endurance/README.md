@@ -53,7 +53,7 @@ A converter can have a `season`. It has a window of sow days in each year (`from
 - Since 0.8.18, `bestEndurance` and `jointDays` read the harvests. The days go in segments that end at each harvest day, at each spoil day and at the horizon. A segment takes only the lots that are ready and not spoiled in all of it.
 - In `bestEndurance`, `days` is the first stop of each draw, with the same share by level and leximin. A last program gives the most fed days after the stops to each level (`again`). Two draws that use one limited device after their stops take turns on it. This is the safe side.
 - `jointDays` gives the largest common first stop. With `atHorizon`, the plan holds the horizon.
-- `enduranceOf` still refuses a draw with a shared device and a season (M2-grow-share-sweep).
+- Since 0.8.19, a draw of `enduranceOf` with a shared device and a season gets the programs of `bestEndurance` for itself alone (M2-grow-share-sweep). Its stocks, harvest lots and device-days are those that the higher draws leave. It has no field `spoiled`.
 
 ## The rule of shortfall
 

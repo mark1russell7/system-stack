@@ -1,8 +1,8 @@
 import { type Objective, solveLexicographic } from "@mark1russell7/linear";
 import { add, div, equals, mul, neg, ONE, type Rational, sign, sub, toNumber, ZERO } from "@mark1russell7/rational";
-import { drawDemand, type SeasonSupply } from "./endurance.ts";
-import type { CaseCuts, Converter, Draw, DrawEndurance } from "./layer.ts";
-import { type CaseParts, deviceUse, drawBlock, type DrawBlock, fewestRow, partsOf, Program, reachOf, valueAt } from "./program.ts";
+import { drawDemand, type HarvestLot, type SeasonSupply } from "./endurance.ts";
+import type { CaseCuts, Converter, Draw, DrawEndurance, EnduranceLayer } from "./layer.ts";
+import { type CaseParts, caseParts, deviceUse, drawBlock, type DrawBlock, fewestRow, partsOf, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
 
 // The linear programs of a case with a season (M2-grow-share): the best endurance and the joint days with harvests.
@@ -10,11 +10,13 @@ import { addTo, dense, exact, type Row } from "./rows.ts";
 // no lot comes and no lot spoils, so the programs over the totals of a segment are exact. The root entry does not give them.
 
 /** A lot of the programs: a store (day 0, no spoil day) or the rest of a harvest after the sowings. */
-interface PlanLot {
+export interface PlanLot {
   readonly resource: string;
   readonly day: number;
   readonly spoils: number;
   readonly amount: Rational;
+  /** The index of a harvest lot in the lots of the supply (`SeasonSupply.lots`). A store lot has none. */
+  readonly origin?: number;
 }
 
 /** The parts of the programs of a case with a season. */
@@ -37,12 +39,12 @@ export interface SeasonPlan {
  */
 export function seasonPlan(supply: SeasonSupply, parts: CaseParts, caseCuts: CaseCuts, draws: readonly Draw[], devices: ReadonlyMap<string, number>): SeasonPlan {
   const total = new Map(supply.stock);
-  const harvests = supply.lots.filter((lot) => parts.resources.has(lot.resource));
+  const harvests = supply.lots.map((lot, origin) => ({ ...lot, origin })).filter((lot) => parts.resources.has(lot.resource));
   for (const lot of harvests) total.set(lot.resource, (total.get(lot.resource) ?? 0) + lot.amount);
   const all = partsOf(total, parts.direct, parts.cooks, parts.makers);
   const lots: PlanLot[] = [
     ...all.stocked.filter((resource) => (supply.stock.get(resource) ?? 0) > 0).map((resource) => ({ resource, day: 0, spoils: Infinity, amount: exact(supply.stock.get(resource) ?? 0) })),
-    ...harvests.map((lot) => ({ resource: lot.resource, day: Math.max(0, lot.day), spoils: lot.spoils, amount: exact(lot.amount) })),
+    ...harvests.map((lot) => ({ resource: lot.resource, day: Math.max(0, lot.day), spoils: lot.spoils, amount: exact(lot.amount), origin: lot.origin })),
   ];
   const inside = (day: number): boolean => day > 0 && day < supply.horizon;
   const edges = [...new Set([0, supply.horizon, ...lots.flatMap((lot) => [lot.day, lot.spoils]).filter(inside)])].sort((a, b) => a - b);
@@ -287,7 +289,7 @@ export function fixStops(plan: SeasonPlan, stop: Stop, done: readonly Draw[], fi
       }
     }
     const { reach } = reachOf(plan.parts, new Set([draw.need]));
-    const capped = sign(days) > 0
+    const capped = sign(days) > 0 && !stop.atHorizon
       ? [...reach].filter((converter) => converter.perDay !== undefined && (!(converter.perDay > 0) || used.has(converter))).map((converter) => converter.id).sort()
       : [];
     fixed.set(draw.need, { stop: days, segment: step.segment, keep, atHorizon: stop.atHorizon, capped });
@@ -331,6 +333,10 @@ function sharedKey(cells: readonly Cell[], key: string): boolean {
 /** The result of the last program of the best endurance with a season. */
 export interface SeasonBest {
   readonly needs: Record<string, DrawEndurance>;
+  /** The take of each lot by all the draws. */
+  readonly taken: ReadonlyMap<PlanLot, number>;
+  /** The most device-days of one day that each draw uses while it is fed, by the code of its need, then the key of the device. */
+  readonly perDay: ReadonlyMap<string, ReadonlyMap<string, number>>;
 }
 
 /**
@@ -428,14 +434,28 @@ export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedSto
     const { closure } = reachOf(plan.parts, new Set([draw.need]));
     needs[draw.need] = {
       days: toNumber(fix.stop),
-      binding: usedUp(plan, cells, x, closure, stored),
+      binding: fix.atHorizon ? [] : usedUp(plan, cells, x, closure, stored),
       takes: takesOf(cells, draw.need, x),
       ...(fix.capped.length === 0 ? {} : { capped: fix.capped }),
       ...(fix.atHorizon ? { atHorizon: true as const } : {}),
       ...(spans.length === 0 ? {} : { again: spans }),
     };
   }
-  return { needs };
+  const taken = new Map<PlanLot, number>();
+  for (const lot of plan.lots) {
+    let sum = ZERO;
+    for (const cell of cells) sum = add(sum, x[cell.takes.get(lot) ?? -1] ?? ZERO);
+    taken.set(lot, toNumber(sum));
+  }
+  const perDay = new Map<string, Map<string, number>>();
+  for (const cell of cells) {
+    const fed = typeof cell.fed === "number" ? (x[cell.fed] ?? ZERO) : cell.fed;
+    if (sign(fed) <= 0) continue;
+    const into = perDay.get(cell.draw.need) ?? new Map<string, number>();
+    perDay.set(cell.draw.need, into);
+    for (const [key, limit] of deviceUse(cell.block.runs).limits) into.set(key, Math.max(into.get(key) ?? 0, toNumber(div(valueAt(limit.row, x), fed))));
+  }
+  return { needs, taken, perDay };
 }
 
 /** The joint days of a set of draws with a season, before the change to the record of `jointDays`. */
@@ -468,4 +488,40 @@ export function seasonJoint(plan: SeasonPlan, stored: ReadonlySet<string>): Seas
   fixStops(plan, stop, plan.draws, fixed);
   const capped = [...new Set([...fixed.values()].flatMap((fix) => fix.capped))].sort();
   return { days: toNumber(stop.days), atHorizon: stop.atHorizon, takes, binding: usedUp(plan, step.cells, x, reachOf(plan.parts, open).closure, stored), runs, capped };
+}
+
+/** The endurance of one draw with a season and a shared device, and the supply that it leaves to the lower draws. */
+export interface SeasonDraw {
+  readonly need: DrawEndurance;
+  /** The stocks that the draw leaves, by the code of the resource. */
+  readonly stock: Map<string, number>;
+  /** The rest of each harvest lot of the input, in the same order. */
+  readonly lots: number[];
+  /** The most device-days of one day that the draw uses while it is fed, by the key of the device. */
+  readonly perDay: ReadonlyMap<string, number>;
+}
+
+/**
+ * This function gives the endurance of one draw of `enduranceOf` that reaches two limited converters of one device in a layer
+ * with a season (M2-grow-share-sweep). The take order cannot give the share of the device-days.
+ * Thus the programs of `bestEndurance` give it for this one draw: the first stop, then the most fed days after it (`again`).
+ *
+ * @param stock - The stocks that the higher draws leave.
+ * @param lots - The rest of each harvest lot that the higher draws leave.
+ * @param room - The device-days of each day that the higher draws leave, by the key of the device.
+ */
+export function seasonDraw(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, caseCuts: CaseCuts, draw: Draw, stock: ReadonlyMap<string, number>, lots: readonly HarvestLot[], horizon: number, room: ReadonlyMap<string, number>): SeasonDraw {
+  const supply: SeasonSupply = { stock: new Map(stock), harvests: [], lots, horizon };
+  const plan = seasonPlan(supply, caseParts(layer, stoppedParts, supply.stock, new Set([draw.need])), caseCuts, [draw], room);
+  const fixed = new Map<string, FixedStop>();
+  const open = new Set([draw.need]);
+  fixStops(plan, firstStop(plan, fixed, [draw], (step) => [fewestOpen(step, open)]), [draw], fixed);
+  const best = seasonBest(plan, fixed, [[draw]], new Set(layer.stores.map((store) => store.resource)));
+  const left = new Map(stock);
+  const rest = lots.map((lot) => lot.amount);
+  for (const [lot, amount] of best.taken) {
+    if (lot.origin === undefined) left.set(lot.resource, Math.max(0, (left.get(lot.resource) ?? 0) - amount));
+    else rest[lot.origin] = Math.max(0, (rest[lot.origin] ?? 0) - amount);
+  }
+  return { need: best.needs[draw.need] as DrawEndurance, stock: left, lots: rest, perDay: best.perDay.get(draw.need) ?? new Map() };
 }

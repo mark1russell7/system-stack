@@ -3,6 +3,7 @@ import { canRun, deviceKey, inputsOf } from "./converter.ts";
 import { largestFit, type Try } from "./fit.ts";
 import type { CaseCuts, Converter, DirectUse, Draw, DrawEndurance, Endurance, EnduranceLayer, Harvest, IsoDate, Season } from "./layer.ts";
 import { inputClosure as closureOf } from "./program.ts";
+import { seasonDraw } from "./seasonal.ts";
 import { bestShare } from "./share.ts";
 
 // The endurance query: the days that each draw holds when a case stops its supply.
@@ -423,7 +424,8 @@ export function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<strin
  * - With a season, each draw takes its stocks over spans from harvest to harvest. `days` is the first stop of the
  *   draw. A later harvest can feed the draw again: `again` gives these spans, and `takes` is the sum to the horizon.
  *   A lower draw gets the stocks that the higher draws leave, the earliest stocks first taken. This is the safe side.
- * - A draw with a shared device and a season gets a `RangeError` (M2-grow-share).
+ * - A draw with a shared device and a season gets the programs of `bestEndurance` for itself alone (M2-grow-share-sweep). Its stocks,
+ *   its harvest lots and its device-days are those that the higher draws leave. It has no field `spoiled`.
  *
  * The function is pure, but for an internal count of the tries of its fits for the tests. It throws a `RangeError` for a date that is not `YYYY-MM-DD`. The gate `checkEndurance` examines the layer before.
  *
@@ -479,7 +481,15 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
     // With two limited converters of one device, the shortfall of the take order can decrease when the days increase.
     // For such a draw, a linear program gives the best share of the device-days and of the stocks.
     const shares = sharesDevice(reach);
-    if (shares && seasonal) throw new RangeError(`The draw "${draw.need}" reaches two limited converters of one device, and the layer has a converter with a season. The query does not give their share (M2-grow-share).`);
+    if (shares && seasonal) {
+      const lots = later.map((lot) => ({ resource: lot.resource, day: lot.day, spoils: lot.spoils, amount: lot.amount }));
+      const held = seasonDraw(layer, stoppedParts, caseCuts, draw, resourcesOnly(before), lots, horizon, room);
+      needs[draw.need] = held.need;
+      for (const [key, each] of held.perDay) used.set(key, (used.get(key) ?? 0) + each);
+      before = held.stock;
+      for (const [index, amount] of held.lots.entries()) (later[index] as { amount: number }).amount = amount;
+      continue;
+    }
     const share = shares ? bestShare({ draw, stock: before, room, direct: ways.direct, converters: ways.converters, makers: [...reach].filter((converter) => !ways.converters.includes(converter)), demand }) : undefined;
     let low: number;
     let left: Map<string, number>;
