@@ -11,6 +11,7 @@
  * - A group of 2 jobs or more on a model with its own limit reads against the group limit of the model (`groupTables`).
  *   The group limit is `runLimit` of the lowest value of each run of the model.
  *   A group of 1 job reads against the limit of one job.
+ * - A lone job (a group of 1 job on its own model) that is beyond needs cover: another group of its run that is beyond or in the margin (`covered`).
  */
 import { aaStats, CEILING_ONLY, gateOf, limitOnModel, modelRuns, modelTable, recentRuns, runLimit, type CaseAaStat, type Gate, type LimitOutcome, type ModelTable, type RunLimit, type RunValue } from "@mark1russell7/rigor-bench";
 import { armTimes, type ArmProcess, type BenchEnv, type FreshRecord } from "@mark1russell7/rigor-bench/fresh";
@@ -575,12 +576,31 @@ export interface RunCase {
   readonly groups: readonly GroupCase[];
   /** The outcome of the rule of one job: the case is `beyond` when one job is `beyond`. The gate does not use it. The report shows it. */
   readonly perJob: LimitOutcome;
+  /** The lone jobs that are beyond with no cover (`covered`). They do not block the case. The report shows them. */
+  readonly uncovered: readonly GroupCase[];
+}
+
+/** This function tells if a group is a lone job: a group of 1 job on the limit of its own model. A job at the ceiling is not a lone job. */
+export function isLone(group: GroupCase): boolean {
+  return group.jobs.length === 1 && group.model === group.cpu;
+}
+
+/**
+ * This function tells if a group that is beyond blocks its case. A group of 2 jobs or more blocks, and a job at the ceiling blocks. A lone job blocks with cover.
+ *
+ * - A lone job has no other job of its model in its run. Thus one slow machine can put it beyond (M1-lone-job-cover).
+ * - A change of the code makes each CPU model slower. Thus another group of the run is beyond or in the margin of its limit too: that is the cover.
+ * - In run 46249976051, a lone job of the Intel 6975P-C was at 100.3% of the m4 limit, and no other group was in its margin. The code of m4 had no change.
+ * - A replay of the runs of the freeze at 1.01 to 1.05 times their values blocks the same runs with and without the cover (`read.test.ts`).
+ */
+export function covered(group: GroupCase, groups: readonly GroupCase[]): boolean {
+  return !isLone(group) || groups.some((other) => other !== group && other.run === group.run && (other.outcome === "beyond" || inMargin(other)));
 }
 
 /**
  * This function gives the outcome of each case over all jobs of a run.
  *
- * - A case is `beyond` when a group that reads it is `beyond` (`groupCases`).
+ * - A case is `beyond` when a group that reads it is `beyond` (`groupCases`), and the group is not a lone job with no cover (`covered`).
  * - A case is `within` when at least `MIN_READ_JOBS` jobs read it and each group is `within`.
  * - Each other case is `cannot decide`. A job on a CPU model with no frozen value, a noisy job and a missing job do not read.
  */
@@ -591,9 +611,11 @@ export function runCases(gates: readonly JobGate[]): RunCase[] {
     const reads = jobs.length;
     const enough = reads >= MIN_READ_JOBS;
     const perJob: LimitOutcome = jobs.some((job) => job.outcome === "beyond") ? "beyond" : enough ? "within" : "cannot decide";
-    if (groups.some((group) => group.outcome === "beyond")) return { case: id, outcome: "beyond", reads, groups, perJob };
-    if (enough) return { case: id, outcome: "within", reads, groups, perJob };
-    return { case: id, outcome: "cannot decide", reads, reason: `${String(reads)} jobs read the case, and the gate needs ${String(MIN_READ_JOBS)}.`, groups, perJob };
+    const beyond = groups.filter((group) => group.outcome === "beyond");
+    const uncovered = beyond.filter((group) => !covered(group, groups));
+    if (beyond.length > uncovered.length) return { case: id, outcome: "beyond", reads, groups, perJob, uncovered };
+    if (enough) return { case: id, outcome: "within", reads, groups, perJob, uncovered };
+    return { case: id, outcome: "cannot decide", reads, reason: `${String(reads)} jobs read the case, and the gate needs ${String(MIN_READ_JOBS)}.`, groups, perJob, uncovered };
   });
 }
 
@@ -614,6 +636,9 @@ const ms = (value: number | undefined): string => (value === undefined ? "-" : v
  */
 export const NEAR_TITLE =
   "The groups with a lowest value above the worst value of the freeze, in the margin of the limit, or with a job beyond the limit of one job. The lowest value of the group decides";
+
+/** The words of the report for a lone job that is beyond with no cover (`covered`). */
+export const UNCOVERED = "a lone job beyond, with no other group of the run beyond or in the margin";
 
 /** This function tells if the lowest value of a group is in the margin of its limit: above the worst value of the freeze. */
 export function inMargin(group: GroupCase): boolean {
@@ -644,7 +669,10 @@ export function readReport(reads: readonly JobRead[], gates: readonly JobGate[],
     "| Case | Jobs that read | Outcome | Rule of one job |",
     "| --- | --- | --- | --- |",
   );
-  for (const item of run) lines.push(`| ${item.case} | ${String(item.reads)} | ${item.outcome}${item.reason === undefined ? "" : `: ${item.reason}`} | ${item.perJob} |`);
+  for (const item of run) {
+    const alone = item.uncovered.length === 0 ? "" : ` (${item.uncovered.map((group) => group.jobs[0]?.job ?? "").join(", ")}: ${UNCOVERED})`;
+    lines.push(`| ${item.case} | ${String(item.reads)} | ${item.outcome}${item.reason === undefined ? "" : `: ${item.reason}`}${alone} | ${item.perJob} |`);
+  }
   const near = run.flatMap((item) => item.groups.filter((group) => inMargin(group) || group.jobs.some((job) => job.outcome === "beyond")));
   if (near.length > 0) {
     lines.push("", `${NEAR_TITLE}:`, "", "| Case | Run | CPU | Worst of the freeze (ms) | Limit (ms) | Jobs: value (ms), share of the limit, outcome of the job alone | Lowest (ms) | Outcome |", "| --- | --- | --- | --- | --- | --- | --- | --- |");
