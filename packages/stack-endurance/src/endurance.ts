@@ -357,6 +357,41 @@ function sowings(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, stock
   return { harvests: out, lots };
 }
 
+/** A lot of a harvest that the draws can take: its resource, its day, its spoil day (Infinity for none) and its amount. */
+export interface HarvestLot {
+  readonly resource: string;
+  readonly day: number;
+  readonly spoils: number;
+  readonly amount: number;
+}
+
+/** The supply of a case with a season: the stocks after the sowings, the sowings, and the lots of the harvests before the horizon. */
+export interface SeasonSupply {
+  /** The stock of each resource of the stores at `at`, less the inputs of the sowings. */
+  readonly stock: Map<string, number>;
+  readonly harvests: Harvest[];
+  /** The rest of each harvest after the later sowings, in the order of its day. Each lot has a day before the horizon and an amount more than 0. */
+  readonly lots: readonly HarvestLot[];
+  /** The horizon in days (`horizon` of the options, default `SEASON_HORIZON_DAYS`). */
+  readonly horizon: number;
+}
+
+/**
+ * This function gives the supply of a case with a season (M2-grow-share). `enduranceOf`, `bestEndurance` and `jointDays`
+ * use it, so they read the same sowings. It throws a `RangeError` for a horizon that is not more than 0, or a date that is not `YYYY-MM-DD`.
+ */
+export function seasonSupply(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, options: CaseOptions): SeasonSupply {
+  const stock = storeAmounts(layer, options.at, stoppedParts);
+  const horizon = seasonHorizon(options.horizon);
+  const sown = sowings(layer, stoppedParts, stock, makersOf(layer, stoppedParts), options.start ?? options.at, horizon);
+  // Two crops with different delays give their harvests in a different order from their sowings.
+  const lots = sown.lots
+    .filter((lot) => lot.day < horizon && lot.left > 0)
+    .sort((a, b) => a.day - b.day)
+    .map((lot) => ({ resource: lot.resource, day: lot.day, spoils: lot.spoils, amount: lot.left }));
+  return { stock, harvests: sown.harvests, lots, horizon };
+}
+
 /** This function tells if a layer has a converter with a season that can run in a case. */
 export function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>): boolean {
   return (layer.converters ?? []).some((converter) => converter.season !== undefined && canRun(converter, stoppedParts));
@@ -399,7 +434,9 @@ export function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<strin
  */
 export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: CaseOptions): Endurance {
   const stoppedParts = caseStopped(caseCuts, options);
-  const start = storeAmounts(layer, options.at, stoppedParts);
+  const seasonal = hasSeason(layer, stoppedParts);
+  const supply = seasonal ? seasonSupply(layer, stoppedParts, options) : undefined;
+  const start = supply?.stock ?? storeAmounts(layer, options.at, stoppedParts);
   const makers = makersOf(layer, stoppedParts);
   const stocked = new Set(layer.stores.map((store) => store.resource));
   const limited = (layer.converters ?? []).filter((converter) => converter.perDay !== undefined && canRun(converter, stoppedParts));
@@ -412,16 +449,10 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
   let before = new Map(start);
   // The sowings take their inputs from the stocks before each draw (M2-grow). Each harvest is a part of the stocks
   // from its day. `later` holds the amount of each harvest that the higher draws leave.
-  const seasonal = hasSeason(layer, stoppedParts);
-  const horizon = seasonal ? seasonHorizon(options.horizon) : Infinity;
-  const sown = seasonal ? sowings(layer, stoppedParts, before, makers, options.start ?? options.at, horizon) : { harvests: [], lots: [] };
-  const harvests = sown.harvests;
-  // The rest of each harvest after the sowings, in the order of its day. Two crops with different delays give their
-  // harvests in a different order from their sowings.
-  const later = sown.lots
-    .filter((lot) => lot.day < horizon && lot.left > 0)
-    .sort((a, b) => a.day - b.day)
-    .map((lot) => ({ day: lot.day, spoils: lot.spoils, resource: lot.resource, amount: lot.left }));
+  const horizon = supply?.horizon ?? Infinity;
+  const harvests = supply?.harvests ?? [];
+  // The rest of each harvest after the sowings, in the order of its day (`seasonSupply`).
+  const later = (supply?.lots ?? []).map((lot) => ({ ...lot }));
   const needs: Record<string, DrawEndurance> = {};
   for (const draw of caseDraws(layer, caseCuts, stoppedParts)) {
     const ways = waysOf(layer, draw.need, stoppedParts, makers);

@@ -1,9 +1,10 @@
 import { type Objective, solveLexicographic } from "@mark1russell7/linear";
 import { add, div, equals, mul, neg, ONE, type Rational, sign, toNumber, ZERO } from "@mark1russell7/rational";
-import { type CaseOptions, caseDraws, caseStopped, drawDemand, hasSeason, storeAmounts } from "./endurance.ts";
+import { type CaseOptions, caseDraws, caseStopped, drawDemand, hasSeason, seasonSupply, storeAmounts } from "./endurance.ts";
 import type { CaseCuts, Converter, EnduranceLayer, IsoDate } from "./layer.ts";
 import { caseParts, deviceUse, drawBlock, fewestRow, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
+import { seasonJoint, seasonPlan } from "./seasonal.ts";
 
 // The joint days: the largest count of days that a set of draws holds together, with the best share of the stores.
 // The query is a linear program over the totals of the span, with exact rationals (@mark1russell7/linear).
@@ -40,6 +41,8 @@ export interface JointDays {
    * The list is empty when `days` is `Infinity` or 0. Else it has each converter of the plan with a limit of 0.
    */
   readonly capped: readonly string[];
+  /** True when a layer with a season holds the plan to the horizon (M2-grow-share). `days` is then the horizon. */
+  readonly atHorizon?: true | undefined;
 }
 
 /**
@@ -63,20 +66,24 @@ export interface JointDays {
  *
  * The program uses exact rationals, so the result has no error of the method. Only the change back to a number rounds.
  *
+ * With a converter with a season, `days` is the largest common first stop of the plan (M2-grow-share). The sowings, the lots and
+ * the segments are those of `bestEndurance`. The plan holds the horizon at most (default `SEASON_HORIZON_DAYS`), with `atHorizon`.
+ *
  * @param layer - The endurance layer
  * @param caseCuts - The case
  * @param options - The date, and the stack or the parts that are also down
  * @param needs - The codes of the needs of the draws of the set
  * @returns The joint days, the takes of each draw, the binding resources and the runs of each converter
- * @throws {RangeError} A code of `needs` is not the need of a draw of the layer, or a date is not `YYYY-MM-DD`. Or a converter with a season can run in the case (M2-grow-share).
+ * @throws {RangeError} A code of `needs` is not the need of a draw of the layer, or a date is not `YYYY-MM-DD`. Or the horizon of a layer with a season is not more than 0.
  */
 export function jointDays(layer: EnduranceLayer, caseCuts: CaseCuts, options: CaseOptions, needs: readonly string[]): JointDays {
   const known = new Set(layer.draws.map((draw) => draw.need));
   const unknown = needs.filter((need) => !known.has(need));
   if (unknown.length > 0) throw new RangeError(`The needs ${unknown.map((need) => `"${need}"`).join(", ")} are not the needs of draws of the layer.`);
   const stoppedParts = caseStopped(caseCuts, options);
-  if (hasSeason(layer, stoppedParts)) throw new RangeError(`The layer has a converter with a season. jointDays does not read harvests yet (M2-grow-share): use enduranceOf.`);
-  const stock = storeAmounts(layer, options.at, stoppedParts);
+  const seasonal = hasSeason(layer, stoppedParts);
+  const supply = seasonal ? seasonSupply(layer, stoppedParts, options) : undefined;
+  const stock = supply?.stock ?? storeAmounts(layer, options.at, stoppedParts);
   const wanted = new Set(needs);
   const plan = caseDraws(layer, caseCuts, stoppedParts).filter((draw) => wanted.has(draw.need));
   const planned = new Set(plan.map((draw) => draw.need));
@@ -85,6 +92,11 @@ export function jointDays(layer: EnduranceLayer, caseCuts: CaseCuts, options: Ca
   if (plan.length === 0) return endless;
 
   const parts = caseParts(layer, stoppedParts, stock, planned);
+  if (supply !== undefined) {
+    const devices = new Map([...deviceUse([...parts.cooks, ...parts.makers].map((converter) => [converter, 0] as const)).limits].map(([key, limit]) => [key, limit.devices] as const));
+    const { atHorizon, ...joint } = seasonJoint(seasonPlan(supply, parts, caseCuts, plan, devices), new Set(layer.stores.map((store) => store.resource)));
+    return { ...base, ...joint, ...(atHorizon ? { atHorizon: true as const } : {}) };
+  }
   const program = new Program();
   const days = program.next();
   const blocks = plan.map((draw) => {
