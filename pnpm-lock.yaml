@@ -637,6 +637,40 @@ importers:
         specifier: ^5.0.3
         version: 5.1.1(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/stack-yields:
+    dependencies:
+      '@mark1russell7/guidebook':
+        specifier: ^0.4.0
+        version: 0.4.0
+      '@mark1russell7/market':
+        specifier: ^0.11.10
+        version: 0.11.10
+      '@mark1russell7/quantity':
+        specifier: ^0.5.2
+        version: 0.5.2(zod@4.6.7)
+    devDependencies:
+      '@mark1russell7/cue':
+        specifier: ^2.0.0
+        version: 2.1.4
+      '@mark1russell7/stack-endurance':
+        specifier: workspace:*
+        version: link:../stack-endurance
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.6
+      '@vitest/coverage-v8':
+        specifier: ^5.0.3
+        version: 5.1.1(vitest@5.1.1)
+      tsdown:
+        specifier: ^0.23.1
+        version: 0.23.7(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.0.3
+        version: 5.1.1(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/system-stack:
     dependencies:
       '@mark1russell7/coeval':
@@ -977,6 +1011,10 @@ packages:
     resolution: {integrity: sha512-GxsYt6ubXkKto3eYWTJXoX8X9CxKiggc5OswGofGWZTCb6Zh0AO/fCXn5rhGNb4wqGAxyUEpJEZtdphPwIsmyg==}
     engines: {node: '>=22'}
 
+  '@mark1russell7/market@0.11.10':
+    resolution: {integrity: sha512-qAsWBr4hBaRiIMk+b9e2h8YrFlTG2V7drwb6AQkMLXwCGZXUsp5P20E3KHzNLVCjkqp68WxWhSUZDLYt0tzchg==}
+    engines: {node: '>=22'}
+
   '@mark1russell7/optional@1.5.1':
     resolution: {integrity: sha512-UoxSaeYsIr1sf6KHFwdNZiweD9scysg0Gip5UD01qwcPjtQz+9q6sUahY0UESVJCljrhTQJTOQFT449VWVrXDQ==}
     engines: {node: '>=22.12'}
@@ -987,6 +1025,15 @@ packages:
 
   '@mark1russell7/quantity@0.4.8':
     resolution: {integrity: sha512-E0R4RoDMdNN+oqSCGsWXVIUo/RCGJozvumrBSoBlWcooJ7ALgW3+OxJ3B2PyrMkvBDNSBBEL7jTZ5I53xkaOrQ==}
+    engines: {node: '>=22.19'}
+    peerDependencies:
+      zod: ^4.1.0
+    peerDependenciesMeta:
+      zod:
+        optional: true
+
+  '@mark1russell7/quantity@0.5.2':
+    resolution: {integrity: sha512-m/dDRjpeStNdFY9nttGTI3SF6hPI6iS5HYiC87AYmBZDMeKlKoWIJNAqMLIWz+KXmDtB4FAzRSgctRtgI7dZRQ==}
     engines: {node: '>=22.19'}
     peerDependencies:
       zod: ^4.1.0
@@ -2609,11 +2656,28 @@ snapshots:
       '@mark1russell7/vex-domains': 0.19.1(zod@4.6.7)
       zod: 4.6.7
 
+  '@mark1russell7/market@0.11.10':
+    dependencies:
+      '@mark1russell7/guidebook': 0.5.1
+      '@mark1russell7/optional': 1.5.1
+      '@mark1russell7/quantity': 0.5.2(zod@4.6.7)
+      '@mark1russell7/strategy-search': 0.1.3
+      '@mark1russell7/strategy-space': 0.1.2
+      '@mark1russell7/vex': 0.19.1(zod@4.6.7)
+      '@mark1russell7/vex-domains': 0.19.1(zod@4.6.7)
+      zod: 4.6.7
+
   '@mark1russell7/optional@1.5.1': {}
 
   '@mark1russell7/predicates@0.1.5': {}
 
   '@mark1russell7/quantity@0.4.8(zod@4.6.7)':
+    dependencies:
+      '@mark1russell7/rational': 0.1.3
+    optionalDependencies:
+      zod: 4.6.7
+
+  '@mark1russell7/quantity@0.5.2(zod@4.6.7)':
     dependencies:
       '@mark1russell7/rational': 0.1.3
     optionalDependencies:
