@@ -55,7 +55,7 @@ export interface FixedStop {
   readonly stop: Rational;
   /** The index of the segment of the stop. */
   readonly segment: number;
-  /** The device-days of each day that the draw keeps in each segment to its stop, by the index of the segment, then the key of the device. */
+  /** The device-days of each day that the draw keeps in each segment to its stop. The keys are the index of the segment, then the key of the device. */
   readonly keep: ReadonlyMap<number, ReadonlyMap<string, Rational>>;
   readonly atHorizon: boolean;
   readonly capped: readonly string[];
@@ -97,7 +97,7 @@ const edgeOf = (plan: SeasonPlan, index: number): Rational => exact(plan.edges[i
 const lengthOf = (plan: SeasonPlan, index: number): Rational => sub(edgeOf(plan, index + 1), edgeOf(plan, index));
 const segmentsOf = (plan: SeasonPlan): number => plan.edges.length - 1;
 
-/** This function gives the fed days of a fixed draw in a segment: all of a segment before its stop, the part to its stop, then 0. */
+/** This function gives the fed days of a fixed draw in a segment. It is all of a segment before the stop, the part to the stop, then 0. */
 function fixedFed(plan: SeasonPlan, fix: FixedStop, segment: number): Rational {
   if (segment < fix.segment) return lengthOf(plan, segment);
   if (segment === fix.segment) return sub(fix.stop, edgeOf(plan, segment));
@@ -306,7 +306,7 @@ function takesOf(cells: readonly Cell[], need: string, x: readonly Rational[]): 
   return out;
 }
 
-/** This function gives the resources of `closure` with a store in the layer whose lots are used up at `x`, in the order of their codes. */
+/** This function gives the resources of `closure` with a store in the layer whose lots are used up at `x`. They are in the order of their codes. */
 export function usedUp(plan: SeasonPlan, cells: readonly Cell[], x: readonly Rational[], closure: ReadonlySet<string>, stored: ReadonlySet<string>): string[] {
   return [...closure]
     .filter((resource) => stored.has(resource))
@@ -335,8 +335,11 @@ export interface SeasonBest {
 
 /**
  * This function gives the last program of the best endurance with a season. Each draw keeps its first stop. After it, a later
- * harvest can feed the draw again (`again`). The program gives the most fed days after the stops to each level in order,
- * then the earliest fed days, then the smallest sum of the shares of the stocks, then the fewest device-days.
+ * harvest can feed the draw again (`again`). The objectives come in this order:
+ * - the most fed days after the stops for each level, in the order of the levels.
+ * - the earliest fed days.
+ * - the smallest sum of the shares of the stocks.
+ * - the fewest device-days.
  *
  * In a segment after the stops, the cells of two draws or more that can use one limited device take turns. Their fed days
  * together are not more than the segment, and each one has the device-days of each day that the stops leave. This is the
@@ -446,8 +449,10 @@ export interface SeasonJoint {
 }
 
 /**
- * This function gives the joint days of the draws of a plan with a season: the largest common first stop, then the smallest
- * sum of the shares of the stocks, then the fewest device-days.
+ * This function gives the joint days of the draws of a plan with a season. The objectives come in this order:
+ * - the largest common first stop.
+ * - the smallest sum of the shares of the stocks.
+ * - the fewest device-days.
  */
 export function seasonJoint(plan: SeasonPlan, stored: ReadonlySet<string>): SeasonJoint {
   const open = new Set(plan.draws.map((draw) => draw.need));
