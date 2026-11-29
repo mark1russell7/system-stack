@@ -49,6 +49,9 @@ Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each p
 - One slow machine in a run of the freeze widens the limit of one job by 2 times its excess. In a run of 2 jobs or more, the group limit stays the same, because the other jobs of its run give the lowest value.
 - A lone slow job in a run of the freeze widens the group limit too, because its value is the lowest value of its run. In the freeze of 84 jobs, lone jobs gave the highest lowest value of the EPYC 7763 at each case.
 - A group of 1 job reads against the limit of one job. Its only value is its lowest value, so its limit must hold the slow machines of the freeze.
+- A lone job (a group of 1 job on the limit of its own model) that is beyond needs cover. Another group of its run must be beyond, or in the margin of its limit (`covered`). A change of the code makes each CPU model slower, but one slow machine makes only its own job slower.
+- A lone job beyond with no cover does not block. The table of the cases names it. In run 46249976051, a lone job of the 6975P-C was at 100.3% of the m4 limit. No other group was in its margin, and the code of m4 had no change.
+- A test replays the runs of `limits.json` at 1.01 to 1.05 times their values. The cover must block the same runs as the groups alone.
 - A job at the ceiling is a group of its own. A job with a no read is not in a group, so its value does not keep a group within.
 - Each job keeps its own outcome against the limit of one job. The report gives it in the column "Gate of the job alone". The gate of the run reads the groups.
 - The report shows each group with a lowest value in the margin of its limit: above the worst value of the freeze. Such a group is slower than each value of the freeze. It also shows each group with a job beyond the limit of one job.
