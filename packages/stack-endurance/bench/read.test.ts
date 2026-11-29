@@ -22,6 +22,9 @@ import {
   NOISE_SPREAD,
   noiseCapTable,
   inMargin,
+  isLone,
+  covered,
+  UNCOVERED,
   readReport,
   RECORD_SCHEMA,
   recordFaults,
@@ -30,6 +33,7 @@ import {
   stampNote,
   type FrozenLimits,
   type JobGate,
+  type JobRead,
   type JobRecord,
 } from "./read.ts";
 import type { StampRecord } from "@mark1russell7/rigor-bench/stamp-gate";
@@ -232,10 +236,13 @@ describe("the gate of a run", () => {
     expect(runCases([pass, pass])[0]?.reason).toBe(`2 jobs read the case, and the gate needs ${String(MIN_READ_JOBS)}.`);
   });
 
-  it("blocks when one job that reads a case is above its limit", () => {
+  it("does not block on one job above its limit alone in its run, with no cover from its run (M1-lone-job-cover)", () => {
     const file = frozen();
     const pass = jobGate(jobRead(JOBS[0] as JobRecord), file);
-    expect(runGate([pass, pass, pass, jobGate(jobRead(jobRecord("slow", 1.5)), file)]).outcome).toBe("block");
+    const run = [pass, pass, pass, jobGate(jobRead(jobRecord("slow", 1.5)), file)];
+    // The rule of one job blocks. The jobs of the other run do not cover the slow job.
+    expect(runCases(run).map((item) => item.perJob)).toEqual(IDS.map(() => "beyond"));
+    expect(runGate(run).outcome).toBe("pass");
   });
 
   it("reports each job, each no read and the candidate limits", () => {
@@ -283,11 +290,50 @@ describe("the groups of a run", () => {
     ]);
   });
 
-  it("read a group of 1 job as the rule of one job", () => {
-    const run = gates([jobRecord("a-1", 1.5), jobRecord("b-1", 0.6, () => 1, B), jobRecord("b-2", 0.6, () => 1, B)]);
+  it("read a group of 1 job as the rule of one job when another group of the run covers it", () => {
+    // The ceiling of the made-up freeze has the worst value 1.1 and the limit 1.6. Thus jobs at 1.2 on cpu-b are in the margin of the ceiling.
+    const run = gates([jobRecord("a-1", 1.5), jobRecord("b-1", 1.2, () => 1, B), jobRecord("b-2", 1.2, () => 1, B)]);
     expect(runCases(run).map((item) => [item.outcome, item.perJob])).toEqual(IDS.map(() => ["beyond", "beyond"]));
     const within = gates([jobRecord("a-1", 1), jobRecord("b-1", 0.6, () => 1, B), jobRecord("b-2", 0.6, () => 1, B)]);
     expect(runCases(within).map((item) => [item.outcome, item.perJob])).toEqual(IDS.map(() => ["within", "within"]));
+  });
+
+  it("do not block on a lone job beyond with no cover, and name it in the report (M1-lone-job-cover)", () => {
+    // One slow machine: a lone job of cpu-a is beyond, and the jobs of cpu-b are in the range of the freeze.
+    const run = gates([jobRecord("a-1", 1.5), jobRecord("b-1", 0.6, () => 1, B), jobRecord("b-2", 0.6, () => 1, B)]);
+    const cases = runCases(run);
+    expect(cases.map((item) => [item.outcome, item.perJob])).toEqual(IDS.map(() => ["within", "beyond"]));
+    const m12 = cases.find((item) => item.case === "m12");
+    expect(m12?.uncovered.map((group) => [group.cpu, group.jobs[0]?.job, isLone(group)])).toEqual([["cpu-a", "a-1", true]]);
+    expect(m12?.groups.filter((group) => group.outcome === "beyond").map((group) => covered(group, m12.groups))).toEqual([false]);
+    expect(runGate(run).outcome).toBe("pass");
+    expect(readReport(run.map((gate) => jobRead(inRun(jobRecord(gate.job, 1)))), run, undefined)).toContain(`a-1: ${UNCOVERED}`);
+  });
+
+  it("block two lone jobs of two models that are beyond together: each one covers the other", () => {
+    const C = { ...ENV, cpu: "cpu-c" };
+    const file = freezeLimits([...JOBS, ...[1, 1.05, 0.98, 1.1, 1.02].map((scale, index) => jobRecord(`c-${String(index + 1)}`, scale, () => 1, C))].map(jobRead), STAMP);
+    const run = gates([jobRecord("a-1", 1.5), jobRecord("c-1", 1.5, () => 1, C), jobRecord("a-x", 1, () => 1, { ...ENV, cpu: "cpu-x" })], file);
+    const m12 = groupCases(run, "m12").filter((group) => group.outcome === "beyond");
+    expect(m12.map((group) => [group.cpu, isLone(group)])).toEqual([["cpu-a", true], ["cpu-c", true]]);
+    expect(runGate(run).outcome).toBe("block");
+  });
+
+  it("in a replay of the runs of bench/limits.json at 1.01 to 1.05 times, block the same runs with and without the cover", () => {
+    // The cover must not lose a real slowdown. A code change makes each job of a run slower by one factor.
+    const file = JSON.parse(readFileSync(new URL("./limits.json", import.meta.url), "utf8")) as FrozenLimits;
+    const runs = [...new Set(file.jobs.map((job) => job.run))];
+    for (const scale of [1.01, 1.02, 1.03, 1.05]) {
+      const blocked = (rule: "cover" | "groups"): string[] =>
+        runs.filter((run) => {
+          const reads = file.jobs.flatMap((job, index) =>
+            job.run !== run ? [] : [{ job: job.job, cpu: job.cpu, run, cases: IDS.map((id) => { const ms = (file.cases[id]?.values[index] ?? 0) * scale; return { case: id, ms, p10: ms, p90: ms, processes: 1 }; }), aa: { spread: 0, median: 0 } as JobRead["aa"] }],
+          );
+          const cases = runCases(reads.map((read) => jobGate(read, file)));
+          return rule === "cover" ? cases.some((item) => item.outcome === "beyond") : cases.some((item) => item.groups.some((group) => group.outcome === "beyond"));
+        });
+      expect(blocked("cover"), `scale ${String(scale)}`).toEqual(blocked("groups"));
+    }
   });
 
   it("read each job at the ceiling alone, so one job above the ceiling blocks", () => {
