@@ -238,7 +238,7 @@ importers:
         version: link:../system-stack
       ireko:
         specifier: ^0.2.5
-        version: 0.2.8
+        version: 0.2.9
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -1931,8 +1931,8 @@ packages:
     resolution: {integrity: sha512-6xwYfHbajpoF0xLW+iwLkhwgvLoZDfjYfoFNu8ftMoXINzwuymNLd9u/KmwtdT2GbR+/Cz66otEGEVVUHX9QLQ==}
     engines: {node: '>=10.13.0'}
 
-  ireko@0.2.8:
-    resolution: {integrity: sha512-VjKdgqJ3cuZDyGTpVB17+iKcx/ciT6+4DkDfiqi/i3uxRQ31rN9KwBoiLukVJMyLyIOoOfvzzbeYEEYeJuNIdw==}
+  ireko@0.2.9:
+    resolution: {integrity: sha512-GLxXfD00nzJo78b++8bk2ZLp0zl0+uM7d6ytdBURQahR/IfdAc/K9yVQOdtGu+S1fPFg6JRMQfQLhbGi3BD25w==}
     engines: {node: '>=22.12'}
     peerDependencies:
       '@xyflow/react': ^12.0.0
@@ -3336,7 +3336,7 @@ snapshots:
 
   interpret@3.1.1: {}
 
-  ireko@0.2.8: {}
+  ireko@0.2.9: {}
 
   is-core-module@2.18.0:
     dependencies:
