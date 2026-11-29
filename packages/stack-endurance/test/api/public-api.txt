@@ -28,6 +28,7 @@ EnduranceFault: build/index.d.ts#EnduranceFault
 EnduranceLayer: build/layer.chunk.d.ts#EnduranceLayer
 Gift: build/layer.chunk.d.ts#Gift
 Harvest: build/layer.chunk.d.ts#Harvest
+HarvestLot: build/index.d.ts#HarvestLot
 INDEPENDENT_MAX_WORK: build/index.d.ts#INDEPENDENT_MAX_WORK
 INDEPENDENT_TOLERANCE: build/index.d.ts#INDEPENDENT_TOLERANCE
 IsoDate: build/layer.chunk.d.ts#IsoDate
@@ -43,6 +44,7 @@ SAMPLE_ENDURANCE_STACK: build/index.d.ts#SAMPLE_ENDURANCE_STACK
 SEASON_HORIZON_DAYS: build/index.d.ts#SEASON_HORIZON_DAYS
 SHARES: build/index.d.ts#SHARES
 Season: build/layer.chunk.d.ts#Season
+SeasonSupply: build/index.d.ts#SeasonSupply
 Share: build/index.d.ts#Share
 Shortfall: build/index.d.ts#Shortfall
 ShortfallDays: build/index.d.ts#ShortfallDays
@@ -76,6 +78,7 @@ joinEndurance: build/index.d.ts#joinEndurance
 jointDays: build/index.d.ts#jointDays
 longestStop: build/index.d.ts#longestStop
 minimalStops: build/index.d.ts#minimalStops
+seasonSupply: build/index.d.ts#seasonSupply
 sowDays: build/index.d.ts#sowDays
 stopCurves: build/index.d.ts#stopCurves
 storeAmounts: build/index.d.ts#storeAmounts
@@ -174,6 +177,14 @@ export interface EnduranceFault extends Fault {
   readonly code: EnduranceCode;
 }
 
+### build/index.d.ts#HarvestLot
+export interface HarvestLot {
+  readonly resource: string;
+  readonly day: number;
+  readonly spoils: number;
+  readonly amount: number;
+}
+
 ### build/index.d.ts#INDEPENDENT_MAX_WORK
 export declare const INDEPENDENT_MAX_WORK: number;
 
@@ -191,6 +202,7 @@ export interface JointDays {
   readonly binding: readonly string[];
   readonly runs: Readonly<Record<string, number>>;
   readonly capped: readonly string[];
+  readonly atHorizon?: true | undefined;
 }
 
 ### build/index.d.ts#MINIMAL_STOP_CUTS
@@ -218,6 +230,14 @@ export declare const SEASON_HORIZON_DAYS = 730;
 
 ### build/index.d.ts#SHARES
 export declare const SHARES: readonly Share[];
+
+### build/index.d.ts#SeasonSupply
+export interface SeasonSupply {
+  readonly stock: Map<string, number>;
+  readonly harvests: Harvest[];
+  readonly lots: readonly HarvestLot[];
+  readonly horizon: number;
+}
 
 ### build/index.d.ts#Share
 export type Share = "take" | "best";
@@ -344,6 +364,9 @@ export declare function longestStop(curves: readonly Survival[]): Survival;
 
 ### build/index.d.ts#minimalStops
 export declare function minimalStops(count: number, stops: (cuts: readonly number[]) => boolean): number[][] | undefined;
+
+### build/index.d.ts#seasonSupply
+export declare function seasonSupply(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, options: CaseOptions): SeasonSupply;
 
 ### build/index.d.ts#sowDays
 export declare function sowDays(season: Pick<Season, "from" | "to">, start: IsoDate, horizon: number): number[];

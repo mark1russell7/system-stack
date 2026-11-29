@@ -125,9 +125,102 @@ describe("enduranceOf with a season", () => {
     expect(result.needs["food.energy"]?.again).toBeUndefined();
   });
 
-  it("refuses a season in the linear programs of the share", () => {
-    expect(() => bestEndurance(garden(), closed(garden()), { at: AT })).toThrow(RangeError);
-    expect(() => jointDays(garden(), closed(garden()), { at: AT }, ["food.energy"])).toThrow(RangeError);
+});
+
+describe("the linear programs of the share with a season (M2-grow-share)", () => {
+  const spans = (again: readonly { from: number; to: number }[] | undefined): number[][] => (again ?? []).map(({ from, to }) => [from, Number(to.toFixed(6))]);
+
+  it("gives one draw the days and the spans of enduranceOf", () => {
+    for (const layer of [garden(), garden(0, { ...grow, takes: [{ resource: "food.potato", amount: 0.25 }] })]) {
+      const seeded: EnduranceLayer = { ...layer, stores: [...layer.stores, { id: "seed-potatoes", resource: "food.potato", amount: 2.5 }] };
+      const sweep = enduranceOf(seeded, closed(seeded), { at: AT });
+      const best = bestEndurance(seeded, closed(seeded), { at: AT });
+      const held = best.needs["food.energy"];
+      expect(held?.days).toBeCloseTo(sweep.needs["food.energy"]!.days, 6);
+      expect(spans(held?.again)).toEqual(spans(sweep.needs["food.energy"]?.again));
+      expect(best.harvests).toEqual(sweep.harvests);
+    }
+  });
+
+  it("does not add a harvest that comes after the stop", () => {
+    // The cans give 30 days. A program over the totals of one span adds the two harvests: 54 days. The harvests come on days 235 and 601.
+    const layer = garden();
+    const joint = jointDays(layer, closed(layer), { at: AT }, ["food.energy"]);
+    expect(joint.days).toBeCloseTo(30, 6);
+    expect(joint.binding).toEqual(["food.ready"]);
+    expect(joint.takes["food.energy"]).toEqual({ "food.ready": 60_000 });
+  });
+
+  it("adds a harvest that comes before the stop", () => {
+    // 600000 kcal give 300 days. The harvest of day 235 adds 12 days, and the harvest of day 601 comes after the stop.
+    const base = garden();
+    const layer: EnduranceLayer = { ...base, stores: [{ id: "cans", resource: "food.ready", amount: 600_000 }, { id: "seed", resource: "seed.potato", amount: 10 }] };
+    const sweep = enduranceOf(layer, closed(layer), { at: AT }).needs["food.energy"];
+    expect(sweep?.days).toBeCloseTo(312, 6);
+    expect(jointDays(layer, closed(layer), { at: AT }, ["food.energy"]).days).toBeCloseTo(312, 6);
+    const held = bestEndurance(layer, closed(layer), { at: AT }).needs["food.energy"];
+    expect(held?.days).toBeCloseTo(312, 6);
+    expect(spans(held?.again)).toEqual([[601, 613]]);
+  });
+
+  it("shares the stores and each harvest that spoils between two draws of one level", () => {
+    // Two draws of the level life take the cans and the potatoes. The take order gives 30 days and 0 days. The leximin share gives 20 days to each.
+    // Each harvest spoils 5 days after its day, and the two draws eat 18.75 kg of its 30 kg in these 5 days.
+    const keeps: Converter = { ...grow, season: { ...grow.season!, shelfDays: 5 } };
+    const base = garden(10, keeps);
+    const layer: EnduranceLayer = {
+      ...base,
+      resources: [...base.resources, { code: "pet.food", unit: "kcal" }],
+      draws: [...base.draws, { need: "pet.food", level: "life", perDay: 1000, supply: "road" }],
+      direct: [...(base.direct ?? []), { resource: "food.ready", need: "pet.food", amount: 1 }, { resource: "food.potato", need: "pet.food", amount: 800 }],
+    };
+    const best = bestEndurance(layer, closed(layer), { at: AT });
+    for (const need of ["food.energy", "pet.food"]) {
+      expect(best.needs[need]?.days).toBeCloseTo(20, 6);
+      expect(spans(best.needs[need]?.again)).toEqual([[235, 240], [601, 606]]);
+      expect(best.needs[need]?.binding).toEqual(["food.ready"]);
+    }
+    expect(best.needs["food.energy"]?.takes["food.ready"]).toBeCloseTo(40_000, 6);
+    expect(best.needs["food.energy"]?.takes["food.potato"]).toBeCloseTo(25, 6);
+    expect(best.needs["pet.food"]?.takes["food.potato"]).toBeCloseTo(12.5, 6);
+    expect(jointDays(layer, closed(layer), { at: AT }, ["food.energy", "pet.food"]).days).toBeCloseTo(20, 6);
+  });
+
+  it("feeds each harvest in the order of its day, also when two delays change the order", () => {
+    const early: Converter = { ...grow, id: "early-bed", season: { from: "05-01", to: "05-31", delayDays: 30, runs: 10 } };
+    const layer: EnduranceLayer = { ...garden(10), converters: [grow, early] };
+    const again = bestEndurance(layer, closed(layer), { at: AT }).needs["food.energy"]?.again;
+    expect(spans(again).slice(0, 2)).toEqual([[181, 193], [235, 247]]);
+  });
+
+  it("gives turns on one stove to two draws after their stops", () => {
+    // Each draw cooks the potatoes on one stove of 4 runs a day. In a span after the stops, the draws take turns: their spans do not overlap.
+    const keeps: Converter = { ...grow, season: { ...grow.season!, shelfDays: 5 } };
+    const cook = (id: string, need: string): Converter => ({ id, device: "stove", perDay: 4, takes: [{ resource: "food.potato", amount: 1 }], gives: { need, amount: 800 } });
+    const base = garden(10, keeps);
+    const layer: EnduranceLayer = {
+      ...base,
+      resources: [...base.resources, { code: "pet.food", unit: "kcal" }],
+      draws: [...base.draws, { need: "pet.food", level: "life", perDay: 1000, supply: "road" }],
+      direct: [{ resource: "food.ready", need: "food.energy", amount: 1 }, { resource: "food.ready", need: "pet.food", amount: 1 }],
+      converters: [keeps, cook("stove-people", "food.energy"), cook("stove-pet", "pet.food")],
+    };
+    const best = bestEndurance(layer, closed(layer), { at: AT });
+    const all = ["food.energy", "pet.food"].flatMap((need) => spans(best.needs[need]?.again)).sort((a, b) => a[0]! - b[0]!);
+    for (let index = 1; index < all.length; index += 1) expect(all[index]![0]!).toBeGreaterThanOrEqual(all[index - 1]![1]! - 1e-9);
+    const inFirst = all.filter(([from]) => from! < 240).reduce((sum, [from, to]) => sum + to! - from!, 0);
+    expect(inFirst).toBeCloseTo(5, 6);
+  });
+
+  it("holds the horizon at most", () => {
+    const base = garden();
+    const layer: EnduranceLayer = { ...base, stores: [{ id: "cans", resource: "food.ready", amount: 6_000_000 }, { id: "seed", resource: "seed.potato", amount: 10 }] };
+    const joint = jointDays(layer, closed(layer), { at: AT, horizon: 100 }, ["food.energy"]);
+    expect(joint.days).toBe(100);
+    expect(joint.atHorizon).toBe(true);
+    const held = bestEndurance(layer, closed(layer), { at: AT, horizon: 100 }).needs["food.energy"];
+    expect(held?.days).toBe(100);
+    expect(held?.atHorizon).toBe(true);
   });
 });
 

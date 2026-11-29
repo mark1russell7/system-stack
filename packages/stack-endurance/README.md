@@ -50,7 +50,10 @@ A converter can have a `season`. It has a window of sow days in each year (`from
 - The query reads the sowings up to the horizon (`horizon` of `enduranceOf`, default `SEASON_HORIZON_DAYS` = 730). `start` moves the event in the year, and the stores stay the stores at `at`.
 - `days` is the first stop of a draw. `again` gives the spans after it in which a harvest feeds the draw. `harvests` lists each sowing with its runs and its amount.
 - The shortfall leaves out the fed spans (`heldTail`). For a layer with a season, `yearShortfall` gives the mean over `starts` start dates in the year (default `YEAR_STARTS` = 12). An event can start on any day.
-- `bestEndurance` and `jointDays` refuse a layer with a season. A draw with a shared device and a season gets the same refusal.
+- Since 0.8.18, `bestEndurance` and `jointDays` read the harvests. The days go in segments that end at each harvest day, at each spoil day and at the horizon. A segment takes only the lots that are ready and not spoiled in all of it.
+- In `bestEndurance`, `days` is the first stop of each draw, with the same share by level and leximin. A last program gives the most fed days after the stops to each level (`again`). Two draws that use one limited device after their stops take turns on it. This is the safe side.
+- `jointDays` gives the largest common first stop. With `atHorizon`, the plan holds the horizon.
+- `enduranceOf` still refuses a draw with a shared device and a season (M2-grow-share-sweep).
 
 ## The rule of shortfall
 

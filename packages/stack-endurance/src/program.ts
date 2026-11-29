@@ -56,7 +56,8 @@ export interface CaseParts {
 /** This function gives the parts of a case for the draws of `needs`. */
 export function caseParts(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, stock: ReadonlyMap<string, number>, needs: ReadonlySet<string>): CaseParts {
   const direct = (layer.direct ?? []).filter((use) => needs.has(use.need) && use.amount > 0);
-  const live = (layer.converters ?? []).filter((converter) => canRun(converter, stoppedParts));
+  // A converter with a season gives its resource only at its harvests (`seasonSupply`), thus it is not a cook or a maker of a program.
+  const live = (layer.converters ?? []).filter((converter) => converter.season === undefined && canRun(converter, stoppedParts));
   const cooks = live.filter((converter) => needs.has(giftNeed(converter) ?? ""));
   const makers = live.filter((converter) => giftResource(converter) !== undefined);
   return partsOf(stock, direct, cooks, makers);

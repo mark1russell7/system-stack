@@ -1,9 +1,10 @@
 import { type Objective, solveLexicographic } from "@mark1russell7/linear";
 import { add, div, equals, mul, neg, ONE, type Rational, sign, sub, toNumber, ZERO } from "@mark1russell7/rational";
-import { type CaseOptions, caseDraws, caseStopped, drawDemand, hasSeason, storeAmounts } from "./endurance.ts";
+import { type CaseOptions, caseDraws, caseStopped, drawDemand, hasSeason, seasonSupply, storeAmounts } from "./endurance.ts";
 import type { CaseCuts, Converter, Draw, DrawEndurance, Endurance, EnduranceLayer } from "./layer.ts";
 import { type CaseParts, caseParts, deviceUse, drawBlock, type DrawBlock, fewestRow, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
+import { firstStop, fewestOpen, type FixedStop, fixStops, seasonBest, seasonPlan } from "./seasonal.ts";
 
 // The best endurance: the days of each draw with the best share of the stores, the most important level first.
 // Each step is a linear program over the totals of the spans, with exact rationals (@mark1russell7/linear).
@@ -80,16 +81,25 @@ interface Step {
  * The programs use exact rationals, so the result has no error of the method. Only the change back to a number rounds.
  * The fewest days of the first level are the joint days (`jointDays`) of the draws of that level.
  *
+ * A layer with a converter with a season has the programs of a season (M2-grow-share):
+ * - The sowings take their inputs before the draws, as in `enduranceOf`. Each harvest is a lot from its day, and its rest spoils on its spoil day.
+ * - The days go in segments that end at each harvest day, at each spoil day and at the horizon (default `SEASON_HORIZON_DAYS`). A segment takes only
+ *   the lots that are ready and not spoiled in all of it.
+ * - `days` is the first stop of each draw, with the same leximin share. The days to a stop are not linear, so each step tries the segments in order.
+ * - After the stops, a last program gives the most fed days to each level in order. `again` gives the spans in which a later harvest feeds a draw.
+ *   In such a span, the runs share the device-days of the whole segment that the stops leave.
+ * - The result has the field `harvests`. It has no field `spoiled`: the share of a lot between the draws has no spoil of one draw.
+ *
  * @param layer - The endurance layer
  * @param caseCuts - The case
  * @param options - The date, the stack or the parts that are also down, and the horizon
  * @returns The endurance of each draw whose supply stops
- * @throws {RangeError} A date is not `YYYY-MM-DD`, or the horizon is not more than 0. Or a converter with a season can run in the case (M2-grow-share).
+ * @throws {RangeError} A date is not `YYYY-MM-DD`, or the horizon is not more than 0.
  */
 export function bestEndurance(layer: EnduranceLayer, caseCuts: CaseCuts, options: BestOptions): Endurance {
   const horizon = horizonOf(options.horizon);
   const stoppedParts = caseStopped(caseCuts, options);
-  if (hasSeason(layer, stoppedParts)) throw new RangeError(`The layer has a converter with a season. bestEndurance does not read harvests yet (M2-grow-share): use enduranceOf.`);
+  if (hasSeason(layer, stoppedParts)) return bestSeason(layer, caseCuts, options, stoppedParts);
   const stock = storeAmounts(layer, options.at, stoppedParts);
   const draws = caseDraws(layer, caseCuts, stoppedParts);
   const parts = caseParts(layer, stoppedParts, stock, new Set(draws.map((draw) => draw.need)));
@@ -173,6 +183,33 @@ export function bestEndurance(layer: EnduranceLayer, caseCuts: CaseCuts, options
     needs[need] = { days, binding, takes, ...(fix.capped.length === 0 ? {} : { capped: fix.capped }), ...(fix.atHorizon ? { atHorizon: true as const } : {}) };
   }
   return { case: caseCuts.case, at: options.at, needs };
+}
+
+/** This function gives the best endurance of a case with a season (M2-grow-share). */
+function bestSeason(layer: EnduranceLayer, caseCuts: CaseCuts, options: BestOptions, stoppedParts: ReadonlySet<string>): Endurance {
+  const supply = seasonSupply(layer, stoppedParts, options);
+  const draws = caseDraws(layer, caseCuts, stoppedParts);
+  const parts = caseParts(layer, stoppedParts, supply.stock, new Set(draws.map((draw) => draw.need)));
+  const devices = new Map([...deviceUse([...parts.cooks, ...parts.makers].map((converter) => [converter, 0] as const)).limits].map(([key, limit]) => [key, limit.devices] as const));
+  const plan = seasonPlan(supply, parts, caseCuts, draws, devices);
+  const harvests = supply.harvests.length === 0 ? {} : { harvests: supply.harvests };
+  if (draws.length === 0) return { case: caseCuts.case, at: options.at, needs: {}, ...harvests };
+  const levels = levelGroups(layer, draws);
+  const fixed = new Map<string, FixedStop>();
+  for (const level of levels) {
+    let open = level;
+    while (open.length > 0) {
+      const opened = new Set(open.map((draw) => draw.need));
+      const stop = firstStop(plan, fixed, open, (step) => [fewestOpen(step, opened)]);
+      // A draw whose floor row has a dual value that is not 0 cannot get more days. The fallback fixes each open draw.
+      let done = stop.atHorizon ? open : open.filter((draw) => sign(stop.dual[stop.step.floors.get(draw.need) as number] ?? ZERO) !== 0);
+      if (done.length === 0) done = open;
+      fixStops(plan, stop, done, fixed);
+      open = open.filter((draw) => !done.includes(draw));
+    }
+  }
+  const { needs } = seasonBest(plan, fixed, levels, new Set(layer.stores.map((store) => store.resource)));
+  return { case: caseCuts.case, at: options.at, needs, ...harvests };
 }
 
 /** This function gives the draws of each level, in the order of `levels`. The draws of a level that is not in `levels` come last, together. */
