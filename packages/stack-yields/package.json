@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json.schemastore.org/package",
+  "name": "@mark1russell7/stack-yields",
+  "version": "0.0.1",
+  "description": "The yields of converters as reference data: the harvest, the seed and the days to harvest of each crop for a converter with a season, each with its source. An add-on of system-stack.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mark1russell7/system-stack.git",
+    "directory": "packages/stack-yields"
+  },
+  "homepage": "https://mark1russell7.github.io/system-stack/",
+  "bugs": {
+    "url": "https://github.com/mark1russell7/system-stack/issues"
+  },
+  "keywords": [
+    "yields",
+    "crops",
+    "garden",
+    "harvest",
+    "season",
+    "reference-data",
+    "no-read",
+    "endurance",
+    "system-stack"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "build"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@mark1russell7/guidebook": "^0.4.0",
+    "@mark1russell7/market": "^0.11.10",
+    "@mark1russell7/quantity": "^0.5.2"
+  },
+  "devDependencies": {
+    "@mark1russell7/cue": "^2.0.0",
+    "@types/node": "^26.6.5",
+    "@vitest/coverage-v8": "^5.0.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3",
+    "@mark1russell7/stack-endurance": "workspace:*",
+    "tsdown": "^0.23.1"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "main": "./build/index.js",
+    "types": "./build/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./build/index.d.ts",
+        "import": "./build/index.js",
+        "default": "./build/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

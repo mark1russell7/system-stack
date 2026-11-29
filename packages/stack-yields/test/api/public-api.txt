@@ -1,0 +1,197 @@
+# The public API of @mark1russell7/stack-yields
+#
+# The names of each entry of the exports field, and the declaration of each name, without comments
+# and private members. The command `api-report check` compares this file with the built .d.ts files.
+# To accept a change of the API, start the build, then `api-report update`, and review the diff.
+
+## . (build/index.d.ts): names
+
+type Bed: build/index.d.ts#Bed
+type BedInput: build/index.d.ts#BedInput
+type CitedRate: build/index.d.ts#CitedRate
+type CropYield: build/index.d.ts#CropYield
+DATE_HANDBOOKS: build/index.d.ts#DATE_HANDBOOKS
+type DateHandbook: build/index.d.ts#DateHandbook
+type DatedRow: build/index.d.ts#DatedRow
+FOOD_ENERGY_NEED: build/index.d.ts#FOOD_ENERGY_NEED
+HARVEST_UNIT: build/index.d.ts#HARVEST_UNIT
+type MonthDay: build/index.d.ts#MonthDay
+type NoRead: build/index.d.ts#NoRead
+STATE_NAMES: build/index.d.ts#STATE_NAMES
+USUAL_DATES: build/index.d.ts#USUAL_DATES
+type UsualRow: build/index.d.ts#UsualRow
+type UsualWindow: build/index.d.ts#UsualWindow
+YIELD_CATALOG: build/index.d.ts#YIELD_CATALOG
+YIELD_CODES: build/index.d.ts#YIELD_CODES
+YIELD_CROPS: build/index.d.ts#YIELD_CROPS
+YIELD_FACTS: build/index.d.ts#YIELD_FACTS
+YIELD_FORMAT: build/index.d.ts#YIELD_FORMAT
+YIELD_SOURCES: build/index.d.ts#YIELD_SOURCES
+type YieldCatalog: build/index.d.ts#YieldCatalog
+type YieldFinding: build/index.d.ts#YieldFinding
+bedOf: build/index.d.ts#bedOf
+checkYields: build/index.d.ts#checkYields
+cropOf: build/index.d.ts#cropOf
+datesOf: build/index.d.ts#datesOf
+harvestPerArea: build/index.d.ts#harvestPerArea
+parseUsualDates: build/index.d.ts#parseUsualDates
+parseVegetableDates: build/index.d.ts#parseVegetableDates
+seasonOf: build/index.d.ts#seasonOf
+
+## Declarations
+
+### build/index.d.ts#Bed
+interface Bed {
+  readonly converter: Converter & {
+    readonly season: Season;
+  };
+  readonly energy: DirectUse;
+}
+
+### build/index.d.ts#BedInput
+interface BedInput {
+  readonly id: string;
+  readonly crop: string;
+  readonly area: Quantity;
+  readonly dates: UsualRow;
+  readonly seed: {
+    readonly resource: string;
+    readonly amount: number;
+  };
+  readonly device?: string | undefined;
+}
+
+### build/index.d.ts#CitedRate
+interface CitedRate {
+  readonly amount: number;
+  readonly unit: string;
+  readonly per: {
+    readonly amount: number;
+    readonly unit: string;
+  };
+  readonly fact: string;
+}
+
+### build/index.d.ts#CropYield
+interface CropYield {
+  readonly id: string;
+  readonly title: string;
+  readonly resource: string;
+  readonly harvest: CitedRate;
+  readonly dates: {
+    readonly source: DateHandbook;
+    readonly crops: readonly string[];
+  };
+  readonly seed: CitedRate | NoRead;
+}
+
+### build/index.d.ts#DATE_HANDBOOKS
+export declare const DATE_HANDBOOKS: readonly ["nass-uph-2010", "nass-ah507-2007"];
+
+### build/index.d.ts#DateHandbook
+type DateHandbook = (typeof DATE_HANDBOOKS)[number];
+
+### build/index.d.ts#DatedRow
+interface DatedRow extends UsualRow {
+  readonly source: DateHandbook;
+}
+
+### build/index.d.ts#FOOD_ENERGY_NEED
+export declare const FOOD_ENERGY_NEED = "food.energy";
+
+### build/index.d.ts#HARVEST_UNIT
+export declare const HARVEST_UNIT = "kg/m^2";
+
+### build/index.d.ts#MonthDay
+type MonthDay = string;
+
+### build/index.d.ts#NoRead
+interface NoRead {
+  readonly read: false;
+  readonly why: string;
+}
+
+### build/index.d.ts#STATE_NAMES
+export declare const STATE_NAMES: Readonly<Record<string, string>>;
+
+### build/index.d.ts#USUAL_DATES
+export declare const USUAL_DATES: readonly DatedRow[];
+
+### build/index.d.ts#UsualRow
+interface UsualRow {
+  readonly state: string;
+  readonly crop: string;
+  readonly season?: string | undefined;
+  readonly acres?: number | undefined;
+  readonly planting: UsualWindow;
+  readonly harvest: UsualWindow;
+}
+
+### build/index.d.ts#UsualWindow
+interface UsualWindow {
+  readonly begin?: MonthDay | undefined;
+  readonly active?: {
+    readonly from: MonthDay;
+    readonly to: MonthDay;
+  } | undefined;
+  readonly end?: MonthDay | undefined;
+}
+
+### build/index.d.ts#YIELD_CATALOG
+export declare const YIELD_CATALOG: YieldCatalog;
+
+### build/index.d.ts#YIELD_CODES
+export declare const YIELD_CODES: readonly ["yields-format", "yields-duplicate", "yields-fact", "yields-rate", "yields-resource", "yields-dates", "yields-source"];
+
+### build/index.d.ts#YIELD_CROPS
+export declare const YIELD_CROPS: readonly CropYield[];
+
+### build/index.d.ts#YIELD_FACTS
+export declare const YIELD_FACTS: readonly CitedUnit[];
+
+### build/index.d.ts#YIELD_FORMAT
+export declare const YIELD_FORMAT = "yield-catalog/1";
+
+### build/index.d.ts#YIELD_SOURCES
+export declare const YIELD_SOURCES: readonly Source[];
+
+### build/index.d.ts#YieldCatalog
+interface YieldCatalog {
+  readonly format: typeof YIELD_FORMAT;
+  readonly sources: readonly Source[];
+  readonly facts: readonly CitedUnit[];
+  readonly crops: readonly CropYield[];
+  readonly dates: readonly DatedRow[];
+}
+
+### build/index.d.ts#YieldFinding
+interface YieldFinding {
+  readonly level: "error" | "warning";
+  readonly code: (typeof YIELD_CODES)[number] | string;
+  readonly id: string;
+  readonly message: string;
+}
+
+### build/index.d.ts#bedOf
+export declare function bedOf(input: BedInput, catalog?: YieldCatalog): Bed;
+
+### build/index.d.ts#checkYields
+export declare function checkYields(catalog: YieldCatalog): YieldFinding[];
+
+### build/index.d.ts#cropOf
+export declare function cropOf(id: string, catalog?: YieldCatalog): CropYield;
+
+### build/index.d.ts#datesOf
+export declare function datesOf(crop: string, state?: string, catalog?: YieldCatalog): DatedRow[];
+
+### build/index.d.ts#harvestPerArea
+export declare function harvestPerArea(crop: CropYield): number;
+
+### build/index.d.ts#parseUsualDates
+export declare function parseUsualDates(text: string, crops?: readonly string[]): UsualRow[];
+
+### build/index.d.ts#parseVegetableDates
+export declare function parseVegetableDates(text: string, crops?: readonly string[]): UsualRow[];
+
+### build/index.d.ts#seasonOf
+export declare function seasonOf(row: UsualRow, runs: number): Season;
