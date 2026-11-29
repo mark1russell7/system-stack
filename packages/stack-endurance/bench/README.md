@@ -8,8 +8,11 @@ Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each p
 - The value of a case in a job is the median time of one call over the children of its arm.
 - An A/A arm repeats the case of 12 cuts. Its spread is the noise of the job.
 - `limits.json` keeps the frozen limit of each case, with its values, the commit and the date. The rule is `runLimit`: the worst value of 5 runs or more plus their spread.
-- The runners of CI have different CPU models. The frozen limits hold 36 jobs of 6 runs on 7 CPU models. The timed code of the 2 commits of these runs is the same.
-- The case `best` changed the stamp, so the freeze of 2026-11-26 replaces the freeze of 84 jobs of 14 runs. The facts below that name a freeze of 60, 78 or 84 jobs are of the earlier freezes.
+- The runners of CI have different CPU models. The frozen limits hold 57 jobs of 10 runs on 6 CPU models. The timed code of the 2 commits of these runs is the same.
+- On 2026-11-29, the freeze of 57 jobs replaces the freeze of 36 jobs of 2026-11-26. The changes to the timed code in 0.8.18 and 0.8.19 changed the stamp. The old limits then held code that they did not time.
+- The case `best` changed the stamp, so the freeze of 2026-11-26 replaced the freeze of 84 jobs of 14 runs. The facts below that name a freeze of 36, 60, 78 or 84 jobs are of the earlier freezes.
+- In the freeze of 57 jobs, the limits over all the jobs are 1.65 ms (m4), 11.18 ms (m8), 95.54 ms (m12), 95.16 ms (m14) and 45.63 ms (`best`). The group limit of `best` on the EPYC 7763 is 29.2 ms.
+- In the freeze of 57 jobs, the EPYC 9V45 has a group limit for the first time. The Xeon 8573C and the Xeon 6973P-C get the ceiling.
 - In the freeze of 2026-11-26, the limit of `best` is 45.6 ms over all the jobs: the worst value 30.0 ms plus the spread 15.7 ms. On the EPYC 7763, the limit of `best` is 31.6 ms.
 - Each CPU model with jobs of 5 runs or more has its own limit: `runLimit` of the values of its jobs (`modelTables`). The gate takes the limit of the exact CPU name of a job.
 - The other models of the freeze get the ceiling: the limit over all the jobs. A read at the ceiling has the note of `limitOnModel`. It stops only a large regression, and it does not hold a gain.
@@ -52,6 +55,8 @@ Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each p
 - A lone job (a group of 1 job on the limit of its own model) that is beyond needs cover. Another group of its run must be beyond, or in the margin of its limit (`covered`). A change of the code makes each CPU model slower, but one slow machine makes only its own job slower.
 - A lone job beyond with no cover does not block. The table of the cases names it. In run 46249976051, a lone job of the 6975P-C was at 100.3% of the m4 limit. No other group was in its margin, and the code of m4 had no change.
 - A test replays the runs of `limits.json` at 1.01 to 1.05 times their values. The cover must block the same runs as the groups alone.
+- The replay takes only the runs that keep all their jobs in the file. The window can cut the jobs of an old run, and a part of a run is not a run of CI.
+- In the freeze of 57 jobs, the window cut 2 jobs of run 46253402869. The rest of that run had a lone job of the Xeon 6975P-C, and the cover did not block it at 1.05 times. A replay of the full records of the 10 runs blocks the same runs with and without the cover.
 - A job at the ceiling is a group of its own. A job with a no read is not in a group, so its value does not keep a group within.
 - Each job keeps its own outcome against the limit of one job. The report gives it in the column "Gate of the job alone". The gate of the run reads the groups.
 - The report shows each group with a lowest value in the margin of its limit: above the worst value of the freeze. Such a group is slower than each value of the freeze. It also shows each group with a job beyond the limit of one job.
