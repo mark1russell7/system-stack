@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/stack-yields",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "The yields of converters as reference data: the harvest, the seed and the days to harvest of each crop for a converter with a season, each with its source. An add-on of system-stack.",
   "license": "MIT",
   "repository": {

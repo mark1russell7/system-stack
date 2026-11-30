@@ -2,21 +2,27 @@
 // The first table is the crops: the harvest of each area, the usual dates of planting and harvest, and the seed.
 export {
   DATE_HANDBOOKS,
+  PLANT_UNIT,
   YIELD_CROPS,
   YIELD_FACTS,
   YIELD_FORMAT,
   YIELD_SOURCES,
+  type CitedRange,
   type CitedRate,
+  type CitedSpan,
   type CropYield,
   type DateHandbook,
   type DatedRow,
+  type HomeRows,
   type NoRead,
   type YieldCatalog,
 } from "./catalog.ts";
 export { USUAL_DATES } from "./dates.ts";
 export {
+  BED_HARVESTS,
   FOOD_ENERGY_NEED,
   HARVEST_UNIT,
+  PLANT_AREA_UNIT,
   YIELD_CATALOG,
   YIELD_CODES,
   bedOf,
@@ -24,12 +30,16 @@ export {
   cropOf,
   datesOf,
   harvestPerArea,
+  homeYieldOf,
   seasonOf,
+  type AreaRange,
   type Bed,
   type BedConverter,
+  type BedHarvest,
   type BedInput,
   type BedSeason,
   type HarvestUse,
+  type HomeYield,
   type YieldFinding,
 } from "./garden.ts";
 export { STATE_NAMES, parseUsualDates, parseVegetableDates, type MonthDay, type UsualRow, type UsualWindow } from "./usual.ts";
