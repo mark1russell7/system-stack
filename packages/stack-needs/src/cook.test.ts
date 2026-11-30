@@ -3,9 +3,10 @@ import { SUPPLY_CATALOG, type CitedRate, type StoveFacts, type SupplyCatalog, ty
 import { checkEndurance, enduranceOf, hasEnduranceError, joinEndurance, type CaseCuts, type EnduranceLayer } from "@mark1russell7/stack-endurance";
 import { describe, expect, it } from "vitest";
 import type { Person } from "./calorie.ts";
-import { BOIL_CELSIUS, cookFragment, NIST_SI_GUIDE_SOURCE, NIST_WEBBOOK_WATER_SOURCE, SEA_LEVEL_TIME_ELEVATION, USDA_CANNING_GUIDE_SOURCE, USGS_WATER_DENSITY_SOURCE, WATER_DENSITY_MAX, WATER_DENSITY_MIN, WATER_SPECIFIC_HEAT, type CookFragmentInput, type CookLine, type StoveShare } from "./cook.ts";
+import { cookFragment, SEA_LEVEL_TIME_ELEVATION, USDA_CANNING_GUIDE_SOURCE, type CookFragmentInput, type CookLine, type StoveShare } from "./cook.ts";
 import { householdFragment } from "./household.ts";
 import { FOOD_NEED, STORED_WATER, WATER_NEED } from "./uses.ts";
+import { BOIL_CELSIUS, NIST_SI_GUIDE_SOURCE, NIST_WEBBOOK_WATER_SOURCE, USGS_WATER_DENSITY_SOURCE, WATER_DENSITY_MAX, WATER_DENSITY_MIN, WATER_SPECIFIC_HEAT } from "./water-facts.ts";
 
 // TEST DATA: each food, stove, share, fuel energy and start temperature of this file is made up, with the license `invented`.
 // Only the tests that name SUPPLY_CATALOG use the cited facts of the catalog of market.

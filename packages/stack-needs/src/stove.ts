@@ -1,9 +1,9 @@
 import type { CitedRate, StoveFacts, StoveFactor, StoveYield, SupplyCatalog } from "@mark1russell7/market/supplies";
 import { valueIn } from "@mark1russell7/quantity";
-import { BOIL_CELSIUS, WATER_DENSITY_MIN, WATER_SPECIFIC_HEAT } from "./cook.ts";
+import { BOIL_CELSIUS, WATER_DENSITY_MIN, WATER_SPECIFIC_HEAT } from "./water-facts.ts";
 
 // The internal rules of a stove that the cook fragment and the water fragment share. The root entry does not give them.
-// The module and `cook.ts` import each other. Each import is used only in a function body, so the order of the load has no effect.
+// The water constants come from `water-facts.ts`, a leaf module. Thus the module does not import `cook.ts`, and the package has no import cycle.
 
 /** This function gives the value of an amount in a unit, or `undefined` when the units do not convert. */
 export function inUnit(value: number, from: string, to: string): number | undefined {

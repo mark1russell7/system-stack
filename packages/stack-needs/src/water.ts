@@ -1,10 +1,11 @@
 import type { Source } from "@mark1russell7/guidebook";
 import { fuelEnergyPerMass, type HeatingValue, type RateBound, type StoveFacts, type SupplyCatalog } from "@mark1russell7/market/supplies";
 import { valueIn, type Quantity } from "@mark1russell7/quantity";
-import { BOIL_CELSIUS, COLD_START_CELSIUS, WATER_DENSITY_MAX, WATER_SPECIFIC_HEAT, type CookCheck, type CookConstant, type CookElevation, type CookRead, type CookStart, type StoveShare } from "./cook.ts";
+import { COLD_START_CELSIUS, type CookElevation, type CookRead, type CookStart, type StoveShare } from "./cook.ts";
 import type { FragmentResource, FragmentStore } from "./household.ts";
 import { inUnit, stoveOf, stoveRate, yieldHeat } from "./stove.ts";
 import { STORED_WATER } from "./uses.ts";
+import { BOIL_CELSIUS, WATER_DENSITY_MAX, WATER_SPECIFIC_HEAT, type CookCheck, type CookConstant } from "./water-facts.ts";
 
 // The treatment of raw water, as converters of an endurance layer (M2-water-treat). Since 0.10.15.
 // A cut that lasts longer than the stored water needs raw water made safe: water from a spring, a stream, a pond or rain.
