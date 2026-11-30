@@ -9,13 +9,21 @@
 ACTIVITY_LEVELS: build/index.d.ts#ACTIVITY_LEVELS
 ALERT_WATCH_NEED: build/index.d.ts#ALERT_WATCH_NEED
 ActivityLevel: build/index.d.ts#ActivityLevel
+BLEACH_DOSES: build/index.d.ts#BLEACH_DOSES
+BLEACH_STOCK: build/index.d.ts#BLEACH_STOCK
 BOIL_CELSIUS: build/index.d.ts#BOIL_CELSIUS
+BOIL_MINUTES: build/index.d.ts#BOIL_MINUTES
 BOTTLED_WATER: build/index.d.ts#BOTTLED_WATER
 BREAST_MILK_MONTHS: build/index.d.ts#BREAST_MILK_MONTHS
+BleachDose: build/index.d.ts#BleachDose
 CALORIE_CHAIN: build/index.d.ts#CALORIE_CHAIN
 CALORIE_SEXES: build/index.d.ts#CALORIE_SEXES
 CALORIE_TABLES: build/index.d.ts#CALORIE_TABLES
+CDC_EMERGENCY_WATER_SOURCE: build/index.d.ts#CDC_EMERGENCY_WATER_SOURCE
+CDC_TRAVEL_WATER_SOURCE: build/index.d.ts#CDC_TRAVEL_WATER_SOURCE
 CFR_107_10_SOURCE: build/index.d.ts#CFR_107_10_SOURCE
+CHLORINE_WAIT: build/index.d.ts#CHLORINE_WAIT
+CLOUDY_BLEACH_FACTOR: build/index.d.ts#CLOUDY_BLEACH_FACTOR
 COLD_START_CELSIUS: build/index.d.ts#COLD_START_CELSIUS
 CalorieChange: build/index.d.ts#CalorieChange
 CalorieNeed: build/index.d.ts#CalorieNeed
@@ -62,8 +70,12 @@ DeviceLine: build/index.d.ts#DeviceLine
 DeviceNoRead: build/index.d.ts#DeviceNoRead
 DeviceRead: build/index.d.ts#DeviceRead
 DeviceRun: build/index.d.ts#DeviceRun
+EPA_EMERGENCY_DISINFECTION_SOURCE: build/index.d.ts#EPA_EMERGENCY_DISINFECTION_SOURCE
 EnvelopeElement: build/index.d.ts#EnvelopeElement
 FDC_SR_LEGACY_SOURCE: build/index.d.ts#FDC_SR_LEGACY_SOURCE
+FILTER_CAPACITY: build/index.d.ts#FILTER_CAPACITY
+FILTER_DISINFECT: build/index.d.ts#FILTER_DISINFECT
+FILTER_RATINGS: build/index.d.ts#FILTER_RATINGS
 FOOD_NEED: build/index.d.ts#FOOD_NEED
 FORMULA_DRAW_MONTHS: build/index.d.ts#FORMULA_DRAW_MONTHS
 FORMULA_FEEDS: build/index.d.ts#FORMULA_FEEDS
@@ -73,6 +85,8 @@ FORMULA_NEED: build/index.d.ts#FORMULA_NEED
 FORMULA_POWDER: build/index.d.ts#FORMULA_POWDER
 FORMULA_READY: build/index.d.ts#FORMULA_READY
 FORMULA_WATER: build/index.d.ts#FORMULA_WATER
+FilterClass: build/index.d.ts#FilterClass
+FilterRating: build/index.d.ts#FilterRating
 FormulaMixCheck: build/index.d.ts#FormulaMixCheck
 FormulaMixInput: build/index.d.ts#FormulaMixInput
 FormulaMixLine: build/index.d.ts#FormulaMixLine
@@ -98,6 +112,8 @@ JoinCode: build/index.d.ts#JoinCode
 JoinFinding: build/index.d.ts#JoinFinding
 JoinReferences: build/index.d.ts#JoinReferences
 LIGHT_NEED: build/index.d.ts#LIGHT_NEED
+LONG_BOIL_ELEVATION: build/index.d.ts#LONG_BOIL_ELEVATION
+LONG_BOIL_MINUTES: build/index.d.ts#LONG_BOIL_MINUTES
 LightDay: build/index.d.ts#LightDay
 LightHours: build/index.d.ts#LightHours
 LightHoursInput: build/index.d.ts#LightHoursInput
@@ -123,7 +139,9 @@ OpenedWaste: build/index.d.ts#OpenedWaste
 POWER_NEED: build/index.d.ts#POWER_NEED
 PVGIS_SOURCE: build/index.d.ts#PVGIS_SOURCE
 Person: build/index.d.ts#Person
+RAW_WATER: build/index.d.ts#RAW_WATER
 RESOURCE_SUBSETS: build/index.d.ts#RESOURCE_SUBSETS
+RawWaterInput: build/index.d.ts#RawWaterInput
 ReferenceNeed: build/index.d.ts#ReferenceNeed
 ReferencePart: build/index.d.ts#ReferencePart
 ResourceSubset: build/index.d.ts#ResourceSubset
@@ -139,6 +157,7 @@ SolarConverterResult: build/index.d.ts#SolarConverterResult
 SolarPanelInput: build/index.d.ts#SolarPanelInput
 StoveShare: build/index.d.ts#StoveShare
 SubsetConverter: build/index.d.ts#SubsetConverter
+TABLET_STOCK: build/index.d.ts#TABLET_STOCK
 THERMAL_TRANSMITTANCE_SOURCE: build/index.d.ts#THERMAL_TRANSMITTANCE_SOURCE
 USDA_CANNING_GUIDE_SOURCE: build/index.d.ts#USDA_CANNING_GUIDE_SOURCE
 USGS_WATER_DENSITY_SOURCE: build/index.d.ts#USGS_WATER_DENSITY_SOURCE
@@ -151,6 +170,18 @@ WIC_INFANT_SOURCE: build/index.d.ts#WIC_INFANT_SOURCE
 WarmthDay: build/index.d.ts#WarmthDay
 WarmthHeat: build/index.d.ts#WarmthHeat
 WarmthInput: build/index.d.ts#WarmthInput
+WaterBleachInput: build/index.d.ts#WaterBleachInput
+WaterBoilInput: build/index.d.ts#WaterBoilInput
+WaterBoilLine: build/index.d.ts#WaterBoilLine
+WaterConverter: build/index.d.ts#WaterConverter
+WaterFilterInput: build/index.d.ts#WaterFilterInput
+WaterGerm: build/index.d.ts#WaterGerm
+WaterMethod: build/index.d.ts#WaterMethod
+WaterTabletInput: build/index.d.ts#WaterTabletInput
+WaterTreatFragment: build/index.d.ts#WaterTreatFragment
+WaterTreatInput: build/index.d.ts#WaterTreatInput
+WaterTreatNoRead: build/index.d.ts#WaterTreatNoRead
+WaterTreatResult: build/index.d.ts#WaterTreatResult
 calorieChange: build/index.d.ts#calorieChange
 calorieNeed: build/index.d.ts#calorieNeed
 calorieRow: build/index.d.ts#calorieRow
@@ -177,6 +208,7 @@ solarConverter: build/index.d.ts#solarConverter
 subsetConverters: build/index.d.ts#subsetConverters
 warmthHeat: build/index.d.ts#warmthHeat
 warmthNeed: build/index.d.ts#warmthNeed
+waterTreatFragment: build/index.d.ts#waterTreatFragment
 
 ## Declarations
 
@@ -189,14 +221,32 @@ export declare const ALERT_WATCH_NEED = "alert.watch";
 ### build/index.d.ts#ActivityLevel
 export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
 
+### build/index.d.ts#BLEACH_DOSES
+export declare const BLEACH_DOSES: readonly BleachDose[];
+
+### build/index.d.ts#BLEACH_STOCK
+export declare const BLEACH_STOCK = "water.bleach";
+
 ### build/index.d.ts#BOIL_CELSIUS
 export declare const BOIL_CELSIUS = 100;
+
+### build/index.d.ts#BOIL_MINUTES
+export declare const BOIL_MINUTES: CookConstant;
 
 ### build/index.d.ts#BOTTLED_WATER
 export declare const BOTTLED_WATER = "water.bottled";
 
 ### build/index.d.ts#BREAST_MILK_MONTHS
 export declare const BREAST_MILK_MONTHS = 6;
+
+### build/index.d.ts#BleachDose
+export interface BleachDose {
+  readonly low: number;
+  readonly high: number;
+  readonly milliliters: number;
+  readonly source: Source;
+  readonly locator: string;
+}
 
 ### build/index.d.ts#CALORIE_CHAIN
 export declare const CALORIE_CHAIN: readonly CalorieTable[];
@@ -207,8 +257,20 @@ export declare const CALORIE_SEXES: readonly ["female", "male"];
 ### build/index.d.ts#CALORIE_TABLES
 export declare const CALORIE_TABLES: readonly CalorieTable[];
 
+### build/index.d.ts#CDC_EMERGENCY_WATER_SOURCE
+export declare const CDC_EMERGENCY_WATER_SOURCE: Source;
+
+### build/index.d.ts#CDC_TRAVEL_WATER_SOURCE
+export declare const CDC_TRAVEL_WATER_SOURCE: Source;
+
 ### build/index.d.ts#CFR_107_10_SOURCE
 export declare const CFR_107_10_SOURCE: Source;
+
+### build/index.d.ts#CHLORINE_WAIT
+export declare const CHLORINE_WAIT: CookConstant;
+
+### build/index.d.ts#CLOUDY_BLEACH_FACTOR
+export declare const CLOUDY_BLEACH_FACTOR: CookConstant;
 
 ### build/index.d.ts#COLD_START_CELSIUS
 export declare const COLD_START_CELSIUS = 0;
@@ -572,6 +634,9 @@ export interface DeviceRun {
   readonly cite: string;
 }
 
+### build/index.d.ts#EPA_EMERGENCY_DISINFECTION_SOURCE
+export declare const EPA_EMERGENCY_DISINFECTION_SOURCE: Source;
+
 ### build/index.d.ts#EnvelopeElement
 export interface EnvelopeElement {
   readonly areaM2: number;
@@ -580,6 +645,15 @@ export interface EnvelopeElement {
 
 ### build/index.d.ts#FDC_SR_LEGACY_SOURCE
 export declare const FDC_SR_LEGACY_SOURCE: Source;
+
+### build/index.d.ts#FILTER_CAPACITY
+export declare const FILTER_CAPACITY = "water.filter";
+
+### build/index.d.ts#FILTER_DISINFECT
+export declare const FILTER_DISINFECT: CookCheck;
+
+### build/index.d.ts#FILTER_RATINGS
+export declare const FILTER_RATINGS: readonly FilterRating[];
 
 ### build/index.d.ts#FOOD_NEED
 export declare const FOOD_NEED = "food.energy";
@@ -607,6 +681,17 @@ export declare const FORMULA_READY = "food.infant-formula-ready";
 
 ### build/index.d.ts#FORMULA_WATER
 export declare const FORMULA_WATER: CitedFormulaWater;
+
+### build/index.d.ts#FilterClass
+export type FilterClass = "absolute-1-micron" | "nsf-53-58-cyst" | "absolute-0.3-micron" | "reverse-osmosis";
+
+### build/index.d.ts#FilterRating
+export interface FilterRating {
+  readonly rating: FilterClass;
+  readonly removes: readonly WaterGerm[];
+  readonly source: Source;
+  readonly locator: string;
+}
 
 ### build/index.d.ts#FormulaMixCheck
 export interface FormulaMixCheck {
@@ -785,6 +870,12 @@ export interface JoinReferences {
 ### build/index.d.ts#LIGHT_NEED
 export declare const LIGHT_NEED = "light.see";
 
+### build/index.d.ts#LONG_BOIL_ELEVATION
+export declare const LONG_BOIL_ELEVATION: CookConstant;
+
+### build/index.d.ts#LONG_BOIL_MINUTES
+export declare const LONG_BOIL_MINUTES: CookConstant;
+
 ### build/index.d.ts#LightDay
 export interface LightDay {
   readonly date: CivilDate;
@@ -917,8 +1008,17 @@ export interface Person {
   readonly feeding?: InfantFeeding | undefined;
 }
 
+### build/index.d.ts#RAW_WATER
+export declare const RAW_WATER = "water.raw";
+
 ### build/index.d.ts#RESOURCE_SUBSETS
 export declare const RESOURCE_SUBSETS: readonly ResourceSubset[];
+
+### build/index.d.ts#RawWaterInput
+export interface RawWaterInput {
+  readonly liters: number;
+  readonly cite: string;
+}
 
 ### build/index.d.ts#ReferenceNeed
 export interface ReferenceNeed {
@@ -1007,6 +1107,9 @@ export interface SubsetConverter {
   };
 }
 
+### build/index.d.ts#TABLET_STOCK
+export declare const TABLET_STOCK = "water.tablet";
+
 ### build/index.d.ts#THERMAL_TRANSMITTANCE_SOURCE
 export declare const THERMAL_TRANSMITTANCE_SOURCE: Source;
 
@@ -1053,6 +1156,101 @@ export interface WarmthInput {
   readonly indoorC: number;
   readonly outdoorC: readonly number[];
   readonly gainsW?: number | undefined;
+}
+
+### build/index.d.ts#WaterBleachInput
+export interface WaterBleachInput {
+  readonly percent: number;
+  readonly milliliters: number;
+  readonly cite: string;
+}
+
+### build/index.d.ts#WaterBoilInput
+export interface WaterBoilInput {
+  readonly catalog: SupplyCatalog;
+  readonly stove: string | StoveFacts;
+  readonly pot: Quantity;
+  readonly share?: StoveShare | undefined;
+  readonly start?: CookStart | undefined;
+  readonly elevation?: CookElevation | undefined;
+  readonly device?: string | undefined;
+}
+
+### build/index.d.ts#WaterBoilLine
+export interface WaterBoilLine {
+  readonly heat: CookRead;
+  readonly boil: CookRead;
+  readonly fuel: CookRead;
+}
+
+### build/index.d.ts#WaterConverter
+export interface WaterConverter {
+  readonly id: string;
+  readonly device?: string | undefined;
+  readonly takes: readonly {
+    readonly resource: string;
+    readonly amount: number;
+  }[];
+  readonly gives: {
+    readonly resource: string;
+    readonly amount: number;
+  };
+}
+
+### build/index.d.ts#WaterFilterInput
+export interface WaterFilterInput {
+  readonly rating: FilterClass;
+  readonly liters: number;
+  readonly count: number;
+  readonly cite: string;
+}
+
+### build/index.d.ts#WaterGerm
+export type WaterGerm = "parasites" | "bacteria" | "viruses";
+
+### build/index.d.ts#WaterMethod
+export type WaterMethod = "filter" | "bleach" | "tablet" | "boil";
+
+### build/index.d.ts#WaterTabletInput
+export interface WaterTabletInput {
+  readonly liters: number;
+  readonly count: number;
+  readonly cite: string;
+}
+
+### build/index.d.ts#WaterTreatFragment
+export interface WaterTreatFragment {
+  readonly schema: "endurance/1";
+  readonly levels: readonly string[];
+  readonly resources: readonly FragmentResource[];
+  readonly stores: readonly FragmentStore[];
+  readonly draws: readonly never[];
+  readonly converters: readonly WaterConverter[];
+}
+
+### build/index.d.ts#WaterTreatInput
+export interface WaterTreatInput {
+  readonly raw?: RawWaterInput | undefined;
+  readonly boil?: WaterBoilInput | undefined;
+  readonly filter?: WaterFilterInput | undefined;
+  readonly bleach?: WaterBleachInput | undefined;
+  readonly tablet?: WaterTabletInput | undefined;
+  readonly cloudy?: boolean | undefined;
+  readonly prefix?: string | undefined;
+}
+
+### build/index.d.ts#WaterTreatNoRead
+export interface WaterTreatNoRead {
+  readonly method: WaterMethod;
+  readonly why: string;
+}
+
+### build/index.d.ts#WaterTreatResult
+export interface WaterTreatResult {
+  readonly layer: WaterTreatFragment;
+  readonly boil?: WaterBoilLine | undefined;
+  readonly noReads: readonly WaterTreatNoRead[];
+  readonly read: boolean;
 }
 
 ### build/index.d.ts#calorieChange
@@ -1135,3 +1333,6 @@ export declare function warmthHeat(input: WarmthInput): WarmthHeat;
 
 ### build/index.d.ts#warmthNeed
 export declare function warmthNeed(heat: WarmthHeat): DailyNeed;
+
+### build/index.d.ts#waterTreatFragment
+export declare function waterTreatFragment(input: WaterTreatInput): WaterTreatResult;
