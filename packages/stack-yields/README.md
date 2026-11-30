@@ -86,6 +86,7 @@ const bed = bedOf({
 // bed.converter: takes 0.25 kg of seed for each m^2, gives approximately 5.09 kg for each m^2.
 // Its season sows from 04-28 to 05-19, and harvests 147 days later. It has 10 runs.
 // bed.energy: 1 kg of potatoes gives 770 kcal of the need food.energy.
+// bed.raw: false. People cook potatoes.
 ```
 
 One run of a bed is 1 m^2. The runs of a sowing are the area of the bed in m^2.
@@ -95,7 +96,7 @@ The season comes from a row of the usual dates:
 - The sow window is the most active span of the planting, when the row gives it. Else it is the span from the begin to the end.
 - The delay is the days from the middle of the sow window to the middle of the harvest window, with the same rule.
 
-`bed.energy` is a direct use of the harvest. Use it only for a food that a person eats with no cooking. Cook a food with a cook converter of [`@mark1russell7/stack-needs`](../stack-needs/README.md). The dry pinto beans already have a cook profile in the supply catalog.
+`bed.energy` is a direct use of the harvest. Use it only when `bed.raw` is true. Since 0.0.4, `bed.raw` comes from `eatenRaw` of the supply catalog of market 0.12.2: true for carrots and cabbage, false for potatoes. It is undefined for sweet potatoes, a no read. Cook a food with a cook converter of [`@mark1russell7/stack-needs`](../stack-needs/README.md). The dry pinto beans already have a cook profile in the supply catalog.
 
 ## The parsers
 
@@ -113,7 +114,7 @@ These values are no read. Each one has an item on the roadmap.
 - **The seed of a field.** No source of the catalog gives it. The home rows give the seed of a home garden.
 - **The home rows of dry beans.** The guide for home gardens gives no dry beans.
 - **The home rows of one place.** The guide is for Virginia. A guide for another place can give its own rows, with the same rules.
-- **The cooking of fresh crops.** The fuel, the water and the time to cook fresh potatoes are no read. The catalog also does not tell which fresh foods a person eats raw (M2-grow-cook).
+- **The cooking of fresh crops.** Market 0.12.2 gives the boil time of fresh potatoes and sweet potatoes. The water and the fuel to cook them are no read (M2-grow-cook-water). The raw use of sweet potatoes is a no read.
 - **The local dates.** The rows of the catalog are the usual dates of a state. The dates of one place come from the land data of a user (LD19-season of prep-land).
 - **Seed from a harvest, and a harvest that spoils.** The season of stack-endurance does not read them yet (M2-grow-seed).
 

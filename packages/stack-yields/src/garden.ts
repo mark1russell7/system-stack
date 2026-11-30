@@ -1,5 +1,5 @@
 import { gate } from "@mark1russell7/guidebook";
-import { SUPPLY_CATALOG, foodEnergyPerMass, type SupplyResource } from "@mark1russell7/market/supplies";
+import { SUPPLY_CATALOG, eatenRaw, foodEnergyPerMass, type SupplyResource } from "@mark1russell7/market/supplies";
 import { divide, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
 import {
   DATE_HANDBOOKS,
@@ -186,10 +186,15 @@ export interface BedInput {
 export interface Bed {
   readonly converter: BedConverter;
   /**
-   * The food energy of 1 kg of the harvest, for a direct use of the harvest. The layer uses it only for a food that a
-   * person eats with no cooking: the catalog does not tell which foods that is. A food to cook goes to a cook converter.
+   * The food energy of 1 kg of the harvest, for a direct use of the harvest. The layer uses it only when `raw` is true.
+   * A food to cook goes to a cook converter.
    */
   readonly energy: HarvestUse;
+  /**
+   * Since 0.0.4, the raw use of the harvest, from `eatenRaw` of the supply catalog of market. It is true when people eat
+   * the food raw, and false when they cook it. It is undefined when the catalog has no read of it.
+   */
+  readonly raw?: boolean | undefined;
 }
 
 /** This function finds a crop of a catalog by its `id`. @throws RangeError when the catalog has no such crop */
@@ -246,6 +251,7 @@ export function bedOf(input: BedInput, catalog: YieldCatalog = YIELD_CATALOG): B
       season: seasonOf(input.dates, runs),
     },
     energy: { resource: crop.resource, need: FOOD_ENERGY_NEED, amount: valueIn(energy, "kcal/kg") },
+    raw: eatenRaw(resource),
   };
 }
 
