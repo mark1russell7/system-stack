@@ -348,8 +348,8 @@ importers:
         specifier: ^0.5.13
         version: 0.5.25(zod@4.6.7)
       '@mark1russell7/guidebook':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.11.2
+        version: 0.11.2
       '@mark1russell7/rigor-statistics':
         specifier: ^0.2.31
         version: 0.2.31
@@ -406,8 +406,8 @@ importers:
         specifier: ^0.5.13
         version: 0.5.25(zod@4.6.7)
       '@mark1russell7/guidebook':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.11.2
+        version: 0.11.2
       '@mark1russell7/market':
         specifier: ^0.12.0
         version: 0.12.0
@@ -1006,10 +1006,6 @@ packages:
 
   '@mark1russell7/guidebook@0.11.2':
     resolution: {integrity: sha512-JkmVzRB3teJ4PCw7OaxrVCHr8Uiv9BKEirL3w/oxnrFwddOGvI6ir+ROP++S8YnxvPujkmf3xu76Rk7C2QaVBA==}
-    engines: {node: '>=22.12'}
-
-  '@mark1russell7/guidebook@0.4.0':
-    resolution: {integrity: sha512-e/yR7Dw4M72NpVpFegSqchojatDZEYca3Tay2Nv+d8vD/n+GRsfe4atYiQzCf8hvbAjY0aTx2U2Cg13WDSOn8g==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/guidebook@0.5.1':
@@ -2673,8 +2669,6 @@ snapshots:
   '@mark1russell7/guidebook@0.11.2':
     dependencies:
       '@mark1russell7/text': 0.0.28
-
-  '@mark1russell7/guidebook@0.4.0': {}
 
   '@mark1russell7/guidebook@0.5.1': {}
 
