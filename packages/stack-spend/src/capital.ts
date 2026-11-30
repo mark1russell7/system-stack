@@ -11,6 +11,7 @@
 import { kindOf, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
 import { add, div, equals, fromFloat, fromNumber, mul, ONE, pow, sign, sub, toNumber, type Rational } from "@mark1russell7/rational";
 import { interval, type Interval } from "@mark1russell7/interval";
+import { greedy, type Selection } from "@mark1russell7/strategy-search";
 
 /** The terms of a loan with a fixed rate and equal monthly payments. The terms are input facts. */
 export interface LoanTerms {
@@ -186,4 +187,152 @@ export function optionCosts(option: SpendOption, currency = "USD"): OptionCosts 
   const start = interval.sub(price, [principal, principal]);
   // The price is at least the principal, so the low end is 0 or more. A rounding below 0 is 0.
   return { start: start === null ? null : [Math.max(0, start[0]), start[1]], month: interval.add(running, payment), loan };
+}
+
+/** The input of a capital plan: the options, the spend limit and the monthly income, in one currency. */
+export interface CapitalInput {
+  readonly options: readonly SpendOption[];
+  /** The money at the start that the plan can spend, for example `{ value: 5000, unit: "USD" }`. */
+  readonly limit: Quantity;
+  /** The money of each month that the plan can spend, for example `{ value: 400, unit: "USD/mo" }`. */
+  readonly income: Quantity;
+  /** The currency of the plan. The default is `USD`. */
+  readonly currency?: string;
+}
+
+/** One unit of an option in the order of purchases, with its costs and the risk that it removes. */
+export interface CapitalStep {
+  readonly id: string;
+  readonly start: Interval;
+  readonly month: Interval;
+  readonly removed: number;
+}
+
+/**
+ * An option that the plan does not choose, with the reason. An `unread` option has no number. One unit of a
+ * `too-costly` option does not fit a budget. A `rounding` unit takes a rounded total past a budget.
+ */
+export interface CapitalApart {
+  readonly id: string;
+  readonly reason: "unread" | "too-costly" | "rounding";
+}
+
+/** A capital plan: the order of purchases, the totals and the money that is left. The plan gives facts and costs only. */
+export interface CapitalPlan {
+  /** The units in the order of purchase. A free option comes first. */
+  readonly order: readonly CapitalStep[];
+  /** The count of units of each chosen option. */
+  readonly units: Readonly<Record<string, number>>;
+  /** The total money at the start, as an interval. */
+  readonly start: Interval;
+  /** The total money of each month, as an interval. */
+  readonly month: Interval;
+  /** The total removed risk of the chosen units, in the unit of the caller. */
+  readonly removed: number;
+  /** The removed risk of each kind: the part from cited values and the part from derived values. */
+  readonly kinds: Readonly<Record<"cited" | "derived", number>>;
+  /** The limit and the income less the high ends of the totals. */
+  readonly left: Readonly<Record<"start" | "month", number>>;
+  /** The options that the plan does not choose: an unread risk, or one unit that does not fit. */
+  readonly apart: readonly CapitalApart[];
+}
+
+/** This function gives the problems of the input of a capital plan. An empty list means that the input is valid. */
+export function capitalProblems(input: CapitalInput): string[] {
+  const currency = input.currency ?? "USD";
+  const problems: string[] = [];
+  const amount = (label: string, value: Quantity, unit: string): void => {
+    let number: number;
+    try {
+      number = valueIn(value, unit);
+    } catch {
+      problems.push(`The ${label} is in ${value.unit}, and it does not convert to ${unit}.`);
+      return;
+    }
+    if (!(Number.isFinite(number) && number >= 0)) problems.push(`The ${label} is ${String(number)}. It must be finite and 0 or more.`);
+  };
+  amount("limit", input.limit, currency);
+  amount("income", input.income, `${currency}/mo`);
+  const seen = new Set<string>();
+  for (const option of input.options) {
+    if (seen.has(option.id)) problems.push(`The option ${option.id} occurs more than one time.`);
+    seen.add(option.id);
+    problems.push(...optionProblems(option, currency));
+  }
+  return problems;
+}
+
+/**
+ * This function gives a greedy plan in a spend limit and a monthly income: the order by removed risk for each share of a budget.
+ * It uses the budgeted greedy choice of `@mark1russell7/strategy-search` with two budgets: the start and each month.
+ * The choice has no bound to the best plan. Each cost is the high end of its interval.
+ * The totals have outward rounding, and a unit that takes a total past a budget is not in the plan.
+ * An option with an unread risk is apart, because it has no number.
+ * The plan gives facts and costs only. It gives no advice.
+ */
+export function capitalPlan(input: CapitalInput): CapitalPlan {
+  const problems = capitalProblems(input);
+  if (problems.length > 0) throw new RangeError(problems.join(" "));
+  const currency = input.currency ?? "USD";
+  const budget = { start: valueIn(input.limit, currency), month: valueIn(input.income, `${currency}/mo`) };
+  const apart: CapitalApart[] = [];
+  const costs = new Map<string, OptionCosts>();
+  const worth = new Map<string, Extract<RemovedRisk, { value: number }>>();
+  const free: Record<string, number> = {};
+  const items: { id: string; cost: Readonly<Record<"start" | "month", number>>; max: number }[] = [];
+  for (const option of input.options) {
+    if (option.removed.kind === "unread") {
+      apart.push({ id: option.id, reason: "unread" });
+      continue;
+    }
+    const cost = optionCosts(option, currency);
+    const high = { start: cost.start?.[1] ?? Infinity, month: cost.month?.[1] ?? Infinity };
+    costs.set(option.id, cost);
+    worth.set(option.id, option.removed);
+    if (high.start > budget.start || high.month > budget.month) apart.push({ id: option.id, reason: "too-costly" });
+    else if (high.start === 0 && high.month === 0) free[option.id] = option.max ?? 1;
+    else items.push({ id: option.id, cost: high, max: option.max ?? 1 });
+  }
+  const removedOf = (selection: Selection): number =>
+    Object.entries(selection).reduce((total, [id, units]) => total + units * (worth.get(id)?.value ?? 0), 0);
+  const spentOf = (selection: Selection, key: "start" | "month"): number =>
+    Object.entries(selection).reduce((total, [id, units]) => total + units * (costs.get(id)?.[key]?.[1] ?? 0), 0);
+  // The value: the removed risk first, then the smaller money at the start, then the smaller money of each month.
+  const value = (selection: Selection): number[] => [removedOf(selection), -spentOf(selection, "start"), -spentOf(selection, "month")];
+  const run = items.length === 0 ? undefined : greedy({ items, budget, value, start: free });
+  const ids = [...Object.entries(free).flatMap(([id, units]) => Array.from({ length: units }, () => id)), ...(run?.picks.map((pick) => pick.id) ?? [])];
+  const steps = ids.map((id): CapitalStep => {
+    const cost = costs.get(id);
+    return { id, start: cost?.start ?? null, month: cost?.month ?? null, removed: worth.get(id)?.value ?? 0 };
+  });
+  const order: CapitalStep[] = [];
+  const units: Record<string, number> = {};
+  const kinds = { cited: 0, derived: 0 };
+  let start: Interval = [0, 0];
+  let month: Interval = [0, 0];
+  for (const step of steps) {
+    // The greedy choice compares floats with a tolerance. The rounded totals decide, so the money left is 0 or more.
+    const nextStart = interval.add(start, step.start);
+    const nextMonth = interval.add(month, step.month);
+    if (nextStart === null || nextMonth === null || nextStart[1] > budget.start || nextMonth[1] > budget.month) {
+      if (!apart.some((part) => part.id === step.id)) apart.push({ id: step.id, reason: "rounding" });
+      continue;
+    }
+    order.push(step);
+    units[step.id] = (units[step.id] ?? 0) + 1;
+    const kind = worth.get(step.id)?.kind;
+    if (kind !== undefined) kinds[kind] += step.removed;
+    start = nextStart;
+    month = nextMonth;
+  }
+  return {
+    order,
+    units,
+    start,
+    month,
+    removed: kinds.cited + kinds.derived,
+    kinds,
+    left: { start: budget.start - (start?.[1] ?? Infinity), month: budget.month - (month?.[1] ?? Infinity) },
+    apart,
+  };
 }

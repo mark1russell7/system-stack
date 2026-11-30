@@ -1,7 +1,7 @@
 import { quantity } from "@mark1russell7/quantity";
 import { cmp, equals, fromFloat, fromNumber, sub, toNumber, ZERO } from "@mark1russell7/rational";
 import { describe, expect, it } from "vitest";
-import { loanBalance, loanPayment, loanProblems, optionCosts, optionProblems, type LoanTerms, type SpendOption } from "./capital.ts";
+import { capitalPlan, capitalProblems, loanBalance, loanPayment, loanProblems, optionCosts, optionProblems, type LoanTerms, type SpendOption } from "./capital.ts";
 
 /**
  * The fixed-rate loan of the sample Loan Estimate H-24(B) of Regulation Z (12 CFR 1026, appendix H), a work of the
@@ -121,5 +121,70 @@ describe("the costs of an option", () => {
       "The option battery: the largest count of units is 0. It must be a whole number of 1 or more.",
     ]);
     expect(() => optionCosts({ ...GENERATOR, price: { low: quantity(5, "EUR"), high: quantity(6, "EUR") } })).toThrow(RangeError);
+  });
+});
+
+/** More sample options with no place and no person: a filter, a free kit, and an option that costs more than the limit. */
+const FILTER: SpendOption = { id: "filter", title: "A water filter", price: { low: quantity(40, "USD"), high: quantity(60, "USD") }, removed: { kind: "derived", value: 2, source: "A sample value." }, max: 3 };
+const KIT: SpendOption = { id: "kit", title: "A free kit", price: { low: quantity(0, "USD"), high: quantity(0, "USD") }, removed: { kind: "cited", value: 1, source: "A sample value." }, max: 2 };
+const SHED: SpendOption = { id: "shed", title: "A shed", price: { low: quantity(9000, "USD"), high: quantity(9500, "USD") }, removed: { kind: "cited", value: 5, source: "A sample value." } };
+
+describe("the capital plan", () => {
+  const input = { options: [FILTER, BATTERY, GENERATOR, KIT, SHED], limit: quantity(6000, "USD"), income: quantity(200, "USD/mo") };
+
+  it("gives the order of purchases by the removed risk for each share of a budget, with free options first", () => {
+    const plan = capitalPlan(input);
+    expect(plan.order.map((step) => step.id)).toEqual(["kit", "kit", "filter", "filter", "filter", "battery"]);
+    expect(plan.units).toEqual({ kit: 2, filter: 3, battery: 1 });
+  });
+
+  it("gives the totals as intervals, the removed risk of each kind and the money that is left", () => {
+    const plan = capitalPlan(input);
+    expect(plan.start).toEqual([2120, 5180]);
+    expect(cents(plan.month?.[0] ?? 0)).toBe(121.33);
+    expect(plan.removed).toBe(8.5);
+    expect(plan.kinds).toEqual({ cited: 2, derived: 6.5 });
+    expect(plan.left.start).toBe(820);
+    expect(cents(plan.left.month)).toBe(78.67);
+  });
+
+  it("puts an option with an unread risk and an option that does not fit apart", () => {
+    expect(capitalPlan(input).apart).toEqual([
+      { id: "generator", reason: "unread" },
+      { id: "shed", reason: "too-costly" },
+    ]);
+  });
+
+  it("never spends more than the limit or the income at the high ends", () => {
+    for (const limit of [0, 50, 130, 2100, 5100, 6000, 20000]) {
+      for (const income of [0, 100, 130, 1000]) {
+        const plan = capitalPlan({ ...input, limit: quantity(limit, "USD"), income: quantity(income, "USD/mo") });
+        expect(plan.left.start, `limit ${String(limit)}`).toBeGreaterThanOrEqual(0);
+        expect(plan.left.month, `income ${String(income)}`).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("does not spend more than a budget when the sum of the costs rounds past it", () => {
+    const cheap = (id: string, price: number): SpendOption => ({ id, title: id, price: { low: quantity(price, "USD"), high: quantity(price, "USD") }, removed: { kind: "cited", value: 1, source: "A sample value." } });
+    // The sum of the doubles 0.1 and 0.2 is more than the double 0.3, so the second unit does not fit.
+    const plan = capitalPlan({ options: [cheap("a", 0.1), cheap("b", 0.2)], limit: quantity(0.3, "USD"), income: quantity(0, "USD/mo") });
+    expect(plan.units).toEqual({ a: 1 });
+    expect(plan.left.start).toBeGreaterThanOrEqual(0);
+    expect(plan.apart).toEqual([{ id: "b", reason: "rounding" }]);
+    for (const limit of [0.3, 0.6, 0.7, 1.1, 3.3]) {
+      const many = [cheap("a", 0.1), cheap("b", 0.2), { ...cheap("c", 0.7), max: 3 }, { ...cheap("d", 1.1), max: 2 }];
+      const left = capitalPlan({ options: many, limit: quantity(limit, "USD"), income: quantity(0, "USD/mo") }).left;
+      expect(left.start, `limit ${String(limit)}`).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("refuses an input that is not valid", () => {
+    expect(capitalProblems({ options: [FILTER, FILTER], limit: quantity(10, "USD/mo"), income: quantity(-1, "USD/mo") })).toEqual([
+      "The limit is in USD/mo, and it does not convert to USD.",
+      "The income is -1. It must be finite and 0 or more.",
+      "The option filter occurs more than one time.",
+    ]);
+    expect(() => capitalPlan({ ...input, limit: quantity(5, "EUR") })).toThrow(RangeError);
   });
 });
