@@ -156,13 +156,23 @@ interface Ways {
   readonly direct: readonly DirectUse[];
   readonly converters: readonly Converter[];
   readonly makers: Makers;
+  /** The converters that are sources (M2-solar), and the other converters, in the order of the layer. A layer with no source has no cost in the take. */
+  readonly sources: readonly Converter[];
+  readonly others: readonly Converter[];
+  /** The sources of `converters` and of the makers. With one of them, the stock gives no limit to a span. */
+  readonly open: readonly Converter[];
 }
 
 function waysOf(layer: EnduranceLayer, need: string, stoppedParts: ReadonlySet<string>, makers: Makers): Ways {
+  const converters = (layer.converters ?? []).filter((converter) => giftNeed(converter) === need && canRun(converter, stoppedParts));
+  const sources = converters.filter(isSource);
   return {
     direct: (layer.direct ?? []).filter((use) => use.need === need && use.amount > 0),
-    converters: (layer.converters ?? []).filter((converter) => giftNeed(converter) === need && canRun(converter, stoppedParts)),
+    converters,
     makers,
+    sources,
+    others: sources.length === 0 ? converters : converters.filter((converter) => !isSource(converter)),
+    open: [...new Set([...sources, ...[...makers.values()].flat().filter(isSource)])],
   };
 }
 
@@ -214,17 +224,22 @@ function mostRuns(left: ReadonlyMap<string, number>, makers: Makers, converter: 
  */
 function takeResource(left: Map<string, number>, makers: Makers, resource: string, amount: number, path: ReadonlySet<string>): number {
   let rest = amount;
-  const ways = path.has(resource) ? [] : (makers.get(resource) ?? []);
-  const next = new Set(path).add(resource);
+  const ways = path.has(resource) ? undefined : makers.get(resource);
+  let next: ReadonlySet<string> | undefined;
   // A source gives first: its runs of a day are lost when no draw uses them (M2-solar).
-  for (const maker of ways) {
-    if (rest <= 0) break;
-    if (isSource(maker)) rest -= run(left, makers, maker, rest / maker.gives.amount, next) * maker.gives.amount;
+  if (ways !== undefined && ways.some(isSource)) {
+    next = new Set(path).add(resource);
+    for (const maker of ways) {
+      if (rest <= 0) break;
+      if (isSource(maker)) rest -= run(left, makers, maker, rest / maker.gives.amount, next) * maker.gives.amount;
+    }
   }
   const has = left.get(resource) ?? 0;
   const got = Math.min(Math.max(0, rest), has);
   left.set(resource, has - got);
   rest -= got;
+  if (rest <= 0 || ways === undefined) return Math.max(0, rest);
+  next ??= new Set(path).add(resource);
   for (const maker of ways) {
     if (rest <= 0) break;
     if (!isSource(maker)) rest -= run(left, makers, maker, rest / maker.gives.amount, next) * maker.gives.amount;
@@ -273,18 +288,18 @@ function run(left: Map<string, number>, makers: Makers, converter: Converter, wa
 function take(left: Map<string, number>, ways: Ways, amount: number): number {
   let rest = amount;
   // A source gives first: its runs of a day are lost when no draw uses them (M2-solar).
-  for (const converter of ways.converters) {
+  for (const converter of ways.sources) {
     if (rest <= 0) break;
-    if (isSource(converter)) rest -= run(left, ways.makers, converter, rest / converter.gives.amount, NO_PATH) * converter.gives.amount;
+    rest -= run(left, ways.makers, converter, rest / converter.gives.amount, NO_PATH) * converter.gives.amount;
   }
   for (const use of ways.direct) {
     if (rest <= 0) break;
     const wanted = rest / use.amount;
     rest -= (wanted - takeResource(left, ways.makers, use.resource, wanted, NO_PATH)) * use.amount;
   }
-  for (const converter of ways.converters) {
+  for (const converter of ways.others) {
     if (rest <= 0) break;
-    if (!isSource(converter)) rest -= run(left, ways.makers, converter, rest / converter.gives.amount, NO_PATH) * converter.gives.amount;
+    rest -= run(left, ways.makers, converter, rest / converter.gives.amount, NO_PATH) * converter.gives.amount;
   }
   return Math.max(0, rest);
 }
@@ -633,7 +648,7 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
       for (;;) {
         const spoil = Math.min(...pool.filter((lot) => lot.left > 0).map((lot) => lot.spoils));
         const end = Math.min(next < later.length ? later[next]!.day : Infinity, spoil, horizon, nextMonth(at));
-        const part = span(stock, end - at, capacity(stock, ways, (key) => shareAt(key, at)), at);
+        const part = span(stock, end - at, capacity(stock, ways, shareAt, at), at);
         count(part.left, part.days, at);
         const rest = resourcesOnly(part.left);
         useLots(pool, stock, rest);
@@ -736,9 +751,8 @@ function sharesDevice(reach: ReadonlySet<Converter>): boolean {
  * This function gives an upper limit of a need that the stores give with no other draw, through each chain. A source
  * (M2-solar) with a share more than 0 gives no upper limit, thus the limit is Infinity. The span of the sweep is finite.
  */
-function capacity(start: ReadonlyMap<string, number>, ways: Ways, shareAt: (key: string) => number = () => 1): number {
-  const open = (converter: Converter): boolean => isSource(converter) && shareAt(deviceKey(converter)) > 0;
-  if (ways.converters.some(open) || [...ways.makers.values()].some((list) => list.some(open))) return Infinity;
+function capacity(start: ReadonlyMap<string, number>, ways: Ways, shareAt?: (key: string, at: number) => number, at = 0): number {
+  for (const converter of ways.open) if ((shareAt === undefined ? 1 : shareAt(deviceKey(converter), at)) > 0) return Infinity;
   let total = 0;
   for (const use of ways.direct) total += mostResource(start, ways.makers, use.resource, NO_PATH) * use.amount;
   for (const converter of ways.converters) total += mostRuns(start, ways.makers, converter, NO_PATH) * converter.gives.amount;

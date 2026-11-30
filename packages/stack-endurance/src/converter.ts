@@ -14,7 +14,10 @@ export function inputsOf(converter: Converter): Map<string, number> {
  * Its runs of a day are lost when no draw uses them. Thus a take uses a source before a store.
  */
 export function isSource(converter: Converter): boolean {
-  return converter.perDay !== undefined && converter.perDay > 0 && inputsOf(converter).size === 0;
+  if (!(converter.perDay !== undefined && converter.perDay > 0)) return false;
+  // The same test as `inputsOf(converter).size === 0`, with no map: the take loops call it.
+  for (const input of converter.takes) if (input.amount > 0) return false;
+  return true;
 }
 
 /**
