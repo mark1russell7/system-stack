@@ -1,4 +1,4 @@
-import { Z95 } from "@mark1russell7/rigor-statistics";
+import { greenwoodRead, kaplanMeier, survivalAt, survivalDifference, Z95 } from "@mark1russell7/rigor-statistics";
 import { STACK_SCHEMA, type DurationCounts, type Stack } from "@mark1russell7/system-stack";
 import { describe, expect, it } from "vitest";
 import { enduranceOf } from "./endurance.ts";
@@ -169,6 +169,20 @@ describe("enduranceSensitivity", () => {
   });
 });
 
+/** The weights of the points of a curve in the linear read of the core at `days`, times `sign`. It is the read of 0.8.29. */
+function weights(curve: Survival, days: number, sign: number): [day: number, weight: number][] {
+  for (let index = 1; index < curve.length; index += 1) {
+    const [t0] = curve[index - 1] ?? [0, 1];
+    const [t1] = curve[index] ?? [0, 0];
+    if (days < t1) {
+      const weight = (days - t0) / (t1 - t0);
+      return [[t0, sign * (1 - weight)], [t1, sign * weight]];
+    }
+    if (days === t1) return [[t1, sign]];
+  }
+  return [];
+}
+
 describe("the interval of the change of the chance (M2-sensitivity-interval)", () => {
   // A made-up sample of 6 cuts: events at 1, 2, 2 and 4 days, censored at 3 and 5 days.
   // The Kaplan-Meier chance is 5/6 from 1 day, 1/2 from 2 days and 1/4 from 4 days. The Greenwood sum is 1/30, 1/6 and 2/3.
@@ -214,12 +228,69 @@ describe("the interval of the change of the chance (M2-sensitivity-interval)", (
     expect(chance?.interval?.high).toBe(1);
   });
 
+  it("gives the same interval from the sums of the curve as from its counts (to 12 digits)", () => {
+    // The Greenwood sum at each point of the curve. The point at 10 days has the chance 0, so its sum has no effect.
+    const sums = [0, 1 / 30, 1 / 30, 1 / 6, 1 / 6, 2 / 3, 2 / 3, 2 / 3];
+    const summed: CaseCuts = { ...out, cuts: [{ part: "main", title: "No supply", duration: curve, sums, source: "test" }] };
+    const both: CaseCuts = { ...out, cuts: [{ part: "main", title: "No supply", duration: curve, counts, sums, source: "test" }] };
+    const runs: [amount: number, step: number, horizon?: number][] = [[1.5, 2.5], [2.5, 2], [1.5, 2.5, 3], [0.5, 4], [3, 1], [4.5, 3], [0.25, 0.5], [6, 2]];
+    for (const [amount, step, horizon] of runs) {
+      const fromCounts = tankChance(small(amount), counted, step, horizon)?.interval;
+      expect(fromCounts, `${String(amount)} + ${String(step)}`).toBeDefined();
+      for (const caseCuts of [summed, both]) {
+        const read = tankChance(small(amount), caseCuts, step, horizon)?.interval;
+        expect(read?.se).toBeCloseTo(fromCounts?.se ?? Number.NaN, 12);
+        expect(read?.low).toBeCloseTo(fromCounts?.low ?? Number.NaN, 12);
+        expect(read?.high).toBeCloseTo(fromCounts?.high ?? Number.NaN, 12);
+      }
+    }
+    // The hand-computed interval of the change from day 1.5 to day 4, from the sums alone.
+    expect(tankChance(small(1.5), summed, 2.5)?.interval?.se).toBeCloseTo(Math.sqrt(11 / 216), 12);
+  });
+
+  it("gives the interval of the polarization of 0.8.29 on a larger made-up sample, from the counts and from the sums", () => {
+    // A made-up sample of 40 times: each fifth time is censored. The last time is censored, so the curve has an open tail.
+    const sample = Array.from({ length: 40 }, (_, index) => ({ time: 1 + ((index * 7) % 23) / 2, censored: index % 5 === 0 || index === 39 }));
+    const estimate = kaplanMeier([...sample, { time: 13, censored: true }]);
+    const days = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 10, 12];
+    const points: [number, number][] = [[0, 1], ...days.map((day): [number, number] => [day, survivalAt(estimate, day) ?? 0])];
+    points.push([estimate.last, survivalAt(estimate, estimate.last) ?? 0], [2 * estimate.last, 0]);
+    const total = greenwoodRead(estimate, estimate.last)?.sum ?? 0;
+    const sums = points.map(([day]) => (day > estimate.last ? total : (greenwoodRead(estimate, day)?.sum ?? total)));
+    const table: DurationCounts = { steps: estimate.steps.map((step) => [step.time, step.atRisk, step.events] as const), last: estimate.last };
+    const cutOf = (extra: Pick<CaseCuts["cuts"][number], "counts" | "sums">): CaseCuts => ({ ...out, cuts: [{ part: "main", title: "No supply", duration: points, ...extra, source: "test" }] });
+    // The method of 0.8.29: the covariance of two chances from the variance of each difference, `Cov(a, b) = (Var S(a) + Var S(b) - Var(S(a) - S(b))) / 2`.
+    const square = (from: number, to: number): number => (survivalDifference(estimate, from, to)?.se ?? Number.NaN) ** 2;
+    const polarization = (before: number, after: number): number => {
+      const terms = [...weights(points, before, 1), ...weights(points, after, -1)].filter(([day]) => day > 0 && day <= estimate.last);
+      let variance = 0;
+      for (const [a, wa] of terms) for (const [b, wb] of terms) variance += wa * wb * ((square(0, a) + square(0, b) - square(a, b)) / 2);
+      return Math.sqrt(Math.max(0, variance));
+    };
+    let compared = 0;
+    for (const amount of [0.25, 0.75, 1.5, 2.5, 4.5, 7.5, 11]) {
+      for (const step of [0.5, 1.25, 3]) {
+        const expected = polarization(amount, amount + step);
+        for (const extra of [{ counts: table }, { sums }]) {
+          const read = tankChance(small(amount), cutOf(extra), step)?.interval;
+          expect(read?.se, `${String(amount)} + ${String(step)}`).toBeCloseTo(expected, 12);
+          compared += 1;
+        }
+      }
+    }
+    expect(compared).toBe(42);
+  });
+
   it("has no interval for a cut with no counts, with counts that have a fault, or for a stop of two cuts", () => {
     expect(tankChance(small(1.5), { ...counted, cuts: counted.cuts.map(({ counts: _, ...cut }) => cut) }, 2.5)?.interval).toBeUndefined();
     expect(byId(enduranceSensitivity(single, out, { at: AT }).inputs, "store:tank").needs[0]?.chance?.interval).toBeUndefined();
     const wrong: CaseCuts = { ...counted, cuts: counted.cuts.map((cut) => ({ ...cut, counts: { steps: [[1, 6, 1]], last: 5 } })) };
     expect(tankChance(small(1.5), wrong, 2.5)).toBeDefined();
     expect(tankChance(small(1.5), wrong, 2.5)?.interval).toBeUndefined();
+    // Sums with a fault give no interval. With good counts on the same cut, the counts give it.
+    const short = [0, 1 / 30];
+    expect(tankChance(small(1.5), { ...counted, cuts: counted.cuts.map(({ counts: _, ...cut }) => ({ ...cut, sums: short })) }, 2.5)?.interval).toBeUndefined();
+    expect(tankChance(small(1.5), { ...counted, cuts: counted.cuts.map((cut) => ({ ...cut, sums: short })) }, 2.5)?.interval?.se).toBeCloseTo(Math.sqrt(11 / 216), 12);
     // The main needs the feed, and the case cuts both. Each cut stops the supply alone, so the stop uses two cuts.
     const stack: Stack = { schema: STACK_SCHEMA, parts: [{ id: "main", kind: "water", needs: ["feed"] }, { id: "feed", kind: "power" }] };
     const two: CaseCuts = { ...counted, cuts: [...counted.cuts, { part: "feed", title: "No feed", duration: EVEN, source: "test" }] };

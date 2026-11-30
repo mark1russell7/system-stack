@@ -1,10 +1,10 @@
-import { caseShortfall, checkEndurance, enduranceOf, SAMPLE_ENDURANCE, SAMPLE_ENDURANCE_STACK, stopCurves, type EnduranceLayer, type Survival } from "@mark1russell7/stack-endurance";
+import { caseShortfall, checkEndurance, ENDURANCE_SCHEMA, enduranceOf, enduranceSensitivity, SAMPLE_ENDURANCE, SAMPLE_ENDURANCE_STACK, stopCurves, type CaseCuts, type EnduranceLayer, type Survival } from "@mark1russell7/stack-endurance";
 import { parseEndurance } from "@mark1russell7/stack-endurance/schema";
 import { describe, expect, it } from "vitest";
-import { bandFault, curveFault } from "@mark1russell7/system-stack";
+import { bandFault, curveFault, sumsFault } from "@mark1russell7/system-stack";
 import { followCurve, hazardCase, hazardOf, NO_TOLD_LAW, supplyState, type HazardCaseOptions } from "./case.ts";
 import { HAZARD_LIST, HAZARD_SOURCES, WATER_RECOVERY } from "./data.ts";
-import { EAGLEI_GRID_LAW } from "./eaglei-law.ts";
+import { EAGLEI_GRID_LAW, EAGLEI_SOURCE } from "./eaglei-law.ts";
 import { OE417_ATTACK_LAW, OE417_SOURCE } from "./oe417.ts";
 import { HAZARDS_SCHEMA, type CitedSpan, type HazardCut, type HazardList } from "./hazard.ts";
 
@@ -374,6 +374,19 @@ describe("a hazard case with cuts that follow another cut", () => {
     expect(hazardCase(counted, counted.hazards[0]!, { region: { scheme: "test-region", code: "B" } }).cuts.some((cut) => cut.counts !== undefined)).toBe(false);
   });
 
+  it("gives the sums of the law to its cut only, and no sums to a dependent cut", () => {
+    const grid = hazard.cuts[0]!;
+    const curve = grid.duration.read ? (grid.duration.curves["A"] ?? []) : [];
+    const sums = curve.map((_, index) => index / 10);
+    const law = grid.duration.read ? { ...grid.duration, sums: { A: sums } } : grid.duration;
+    const summed: HazardList = { ...list, hazards: [{ ...hazard, cuts: [{ ...grid, duration: law }, ...hazard.cuts.slice(1)] }] };
+    const cuts = hazardCase(summed, summed.hazards[0]!, { region }).cuts;
+    expect(cuts.filter((cut) => cut.sums !== undefined).map((cut) => [cut.part, cut.sums])).toEqual([["power.grid", sums]]);
+    // A law with no sums, or another region, gives no sums.
+    expect(hazardCase(list, hazard, { region }).cuts.some((cut) => cut.sums !== undefined)).toBe(false);
+    expect(hazardCase(summed, summed.hazards[0]!, { region: { scheme: "test-region", code: "B" } }).cuts.some((cut) => cut.sums !== undefined)).toBe(false);
+  });
+
   it("states the side of each term, and claims a bound only when each term is an upper bound", () => {
     const cuts = hazardCase(list, hazard, { region }).cuts;
     const read = (part: string) => cuts.find((cut) => cut.part === part)?.follows;
@@ -469,5 +482,51 @@ describe("a hazard case with cuts that follow another cut", () => {
     const layer: EnduranceLayer = { ...SAMPLE_ENDURANCE, cases: [outage], priors: [] };
     expect(checkEndurance(layer, SAMPLE_ENDURANCE_STACK).filter((fault) => fault.level === "error")).toEqual([]);
     expect(outage.cuts.every((cut) => cut.duration !== undefined)).toBe(true);
+  });
+});
+
+describe("the interval of a change of the chance of an EAGLE-I cut (Since 0.7.17)", () => {
+  // A made-up layer: a battery of 6 hours for a draw of power. The step adds 6 hours.
+  const layer: EnduranceLayer = {
+    schema: ENDURANCE_SCHEMA,
+    levels: ["first"],
+    resources: [{ code: "charge", unit: "day" }],
+    stores: [{ id: "battery", resource: "charge", amount: 0.25 }],
+    draws: [{ need: "power.use", level: "first", perDay: 1, supply: "power.grid" }],
+    direct: [{ resource: "charge", need: "power.use", amount: 1 }],
+  };
+  const outage = hazardOf(HAZARD_LIST, "infra.power.outage")!;
+  const chance = (cuts: CaseCuts) => enduranceSensitivity(layer, cuts, { at: "2026-12-01", step: 0.25 }).inputs.find((input) => input.id === "store:battery")?.needs[0]?.chance;
+
+  it("gives the grid cut of each state the sums of the law, and no counts", () => {
+    for (const code of EAGLEI_SOURCE.regions?.codes ?? []) {
+      const grid = hazardCase(HAZARD_LIST, outage, { region: { scheme: "us-state-fips", code } }).cuts.find((cut) => cut.part === "power.grid");
+      expect(grid?.sums, code).toEqual(EAGLEI_GRID_LAW.sums?.[code]);
+      expect(grid?.counts, code).toBeUndefined();
+      expect(sumsFault(grid?.duration ?? [], grid?.sums ?? []), code).toBeUndefined();
+    }
+  });
+
+  it("gives an interval to a real state, where the cut with no sums gives none", () => {
+    // Texas (FIPS 48): 6 more hours of the battery raise the chance to last through the cut by about 5 points.
+    const cuts = hazardCase(HAZARD_LIST, outage, { region: { scheme: "us-state-fips", code: "48" } });
+    const read = chance(cuts);
+    expect(read?.change.event).toBeCloseTo(0.0522205, 6);
+    expect(read?.interval?.se).toBeCloseTo(0.00070455, 7);
+    expect(read?.interval?.low).toBeCloseTo(0.0508397, 6);
+    expect(read?.interval?.high).toBeCloseTo(0.0536014, 6);
+    // Before 0.7.17, the cut had no sums and no counts, so the change had no interval.
+    expect(chance({ ...cuts, cuts: cuts.cuts.map(({ sums: _, ...cut }) => cut) })?.interval).toBeUndefined();
+  });
+
+  it("gives an interval to each state, with the change inside it", () => {
+    for (const code of EAGLEI_SOURCE.regions?.codes ?? []) {
+      const read = chance(hazardCase(HAZARD_LIST, outage, { region: { scheme: "us-state-fips", code } }));
+      const interval = read?.interval;
+      expect(interval, code).toBeDefined();
+      expect(interval?.low ?? Number.NaN, code).toBeLessThanOrEqual(read?.change.event ?? Number.NaN);
+      expect(interval?.high ?? Number.NaN, code).toBeGreaterThanOrEqual(read?.change.event ?? Number.NaN);
+      expect(interval?.se ?? Number.NaN, code).toBeGreaterThan(0);
+    }
   });
 });

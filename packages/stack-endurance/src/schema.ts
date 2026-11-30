@@ -55,6 +55,7 @@ const cut = z.strictObject({
   bound: z.enum(CUT_BOUNDS).optional(),
   band: z.strictObject({ low: z.array(point).readonly(), high: z.array(point).readonly() }).optional(),
   counts: z.strictObject({ steps: z.array(z.tuple([z.number(), z.number(), z.number()]).readonly()).readonly(), last: z.number() }).optional(),
+  sums: z.array(z.number()).readonly().optional(),
   source: id,
   follows: follows.optional(),
 });

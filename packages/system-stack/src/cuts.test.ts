@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandFault, countsFault, CUT_BOUNDS, curveFault, cutBound, intervalFault, isCutBound, survivalAt, weakestBound, type CaseCuts, type Cut, type DurationCounts } from "./cuts.ts";
+import { bandFault, countsFault, CUT_BOUNDS, curveFault, cutBound, intervalFault, isCutBound, sumsFault, survivalAt, weakestBound, type CaseCuts, type Cut, type DurationCounts } from "./cuts.ts";
 
 describe("the bound of a cut", () => {
   const curve = [
@@ -63,6 +63,30 @@ describe("bandFault", () => {
     // Between the points of the curve: the low end is below it at 1 day, and above it at 2 days (0.3 against 0.25).
     expect(bandFault(curve, { low: [[0, 1], [1, 0.45], [2, 0.3], [3, 0]], high: [[0, 1], [4, 0]] })).toBe("At 2 days, the low end is above the curve.");
     expect(bandFault(curve, { low: [[0, 1], [1, 0.5]], high: curve })).toBe("The low end: The curve does not end at a chance of 0.");
+  });
+});
+
+describe("sumsFault", () => {
+  // The made-up sample of countsFault: the Greenwood sum is 1/30 from 1 day, 1/6 from 2 days and 2/3 from 4 days.
+  const curve = [[0, 1], [1, 5 / 6], [1.5, 5 / 6], [2, 1 / 2], [3, 1 / 2], [4, 1 / 4], [5, 1 / 4], [10, 0]] as const;
+  const sums = [0, 1 / 30, 1 / 30, 1 / 6, 1 / 6, 2 / 3, 2 / 3, 2 / 3];
+
+  it("takes one sum of 0 or more for each point, with no decrease, also after a JSON round trip", () => {
+    expect(sumsFault(curve, sums)).toBeUndefined();
+    const cut: Cut = { part: "grid", title: "No power", duration: curve, sums, source: "test" };
+    const copy = JSON.parse(JSON.stringify(cut)) as Cut;
+    expect(copy).toEqual(cut);
+    expect(sumsFault(copy.duration ?? [], copy.sums ?? [])).toBeUndefined();
+    // A float error under the tolerance is not a decrease.
+    expect(sumsFault(curve, [0, 1 / 30, 1 / 30 - 1e-15, 1 / 6, 1 / 6, 2 / 3, 2 / 3, 2 / 3])).toBeUndefined();
+  });
+
+  it("gives the first fault of the sums", () => {
+    expect(sumsFault(curve, sums.slice(1))).toBe("The sums have 7 items, but the curve has 8 points.");
+    expect(sumsFault(curve, [0, -1, 0, 0, 0, 0, 0, 0])).toBe("The sum of the point 1 is not a finite number of 0 or more.");
+    expect(sumsFault(curve, [0, Infinity, 0, 0, 0, 0, 0, 0])).toBe("The sum of the point 1 is not a finite number of 0 or more.");
+    expect(sumsFault(curve, [0.1, ...sums.slice(1)])).toBe("The sum of the point 0 is not 0, but its chance is 1.");
+    expect(sumsFault(curve, [0, 1 / 30, 1 / 30, 1 / 6, 1 / 7, 2 / 3, 2 / 3, 2 / 3])).toBe("The sum of the point 4 is less than the sum of the point before it.");
   });
 });
 

@@ -227,17 +227,21 @@ These functions make a law of a duration from the records of a source of outages
 | `survivalOf(curve)` | It gives a Kaplan-Meier curve in the form of the core, read at the days of `LAW_DAYS`, from 15 minutes to 90 days. |
 | `bandOf(curve, options, z)` | It gives the pointwise 95% band of a Kaplan-Meier curve on the log-log scale (`survivalBand`), at the days of `survivalOf`. A law keeps it in `bands`, and `hazardCase` gives it to each cut as `band`. Since 0.7.10. |
 | `countsOf(curve)` | It gives the Kaplan-Meier table of a curve: for each day with an event, the count at risk and the count of events, and the last observed day (`DurationCounts` of the core). `outageCurves` gives it to each region as `counts`. A law keeps it in `counts`, and `hazardCase` gives it to each cut with a law of its own as `counts`. A dependent cut gets no counts. stack-endurance reads the interval of a change of the chance from it. Since 0.7.14. |
+| `sumsOf(curve, options)` | It gives the Greenwood sum of a Kaplan-Meier curve at each day of `survivalOf` (`DurationSums` of the core). This is one number for each point, so it is the short form of `countsOf`. `outageCurves` gives it to each region as `sums`. A law keeps it in `sums`, and `hazardCase` gives it to each cut with a law of its own as `sums`. A dependent cut gets no sums. Since 0.7.17. |
 
 - An event is a run of the times of an area with a count at or above the threshold of the area. The threshold is a share of the customers of the area.
 - A gap of the collection, or the end of the data, censors an event. A run that starts at the start of the data or after a gap is not an event.
 - A line of an area with no count stops the observation of that area. It censors an open event, and a run at the next time of the area is not an event.
 - The order of the areas is free. A file in the order of the counties and a file in the order of the times give the same events.
 - An open tail is a curve that does not get to 0. Its last chance falls to 0 at two times the largest observed time.
-- The module of the EAGLE-I laws keeps no counts yet, because a table of each state is large. So its cuts have no interval of a change of the chance.
+- The module of the EAGLE-I laws keeps no counts, because a table of each state is large. It keeps the Greenwood sums of each state and each storm case. So each of its cuts has an interval of a change of the chance. Since 0.7.17.
+- The fit of 2026-02-25 has no sums. So the script gives them from the bands: `bandSums` inverts the log-log band of `survivalBand`. A test makes each band again from the curve and the sums. Each end agrees to 2e-15.
 
 EAGLE-I is the dataset of the outages of each county of the United States from Oak Ridge National Laboratory. Its license is CC BY 4.0. A curve from it is a derived work, and it keeps the attribution of the source. The dataset does not reliably have outages of less than 15 minutes.
 
-The workflow `hazards-fit` of the repository makes the curves of EAGLE-I in CI. The script `scripts/eaglei-fit.ts` reads each file in range requests through `polite-crawler` and examines its MD5. The output is the artifact `eaglei-laws`. Then the script `scripts/eaglei-law.ts` makes the module `src/eaglei-law.ts` from the artifact. A state with fewer than 30 events gets no curve. The package on npm does not have the scripts.
+The workflow `hazards-fit` of the repository makes the curves of EAGLE-I in CI. The script `scripts/eaglei-fit.ts` reads each file in range requests through `polite-crawler` and examines its MD5. The output is the artifact `eaglei-laws`. Then the script `scripts/eaglei-law.ts` makes the module `src/eaglei-law.ts` from the artifact.
+
+With the flag `--sums-from-bands`, the script makes the module again from its own values, and adds the sums from the bands. A state with fewer than 30 events gets no curve. The package on npm does not have the scripts.
 
 The fit job also reads the details files of NOAA Storm Events and the zone-county file of the National Weather Service. Each is in the public domain. An outage is in a case when a storm event of the case covers its county at its start. The window starts 1 hour before the event and ends 3 hours after it. The table `STORM_CLASSES` gives the event types of each case. The match is in time and place only, so it does not prove the cause of an outage.
 

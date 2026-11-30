@@ -193,6 +193,7 @@ regionRates: build/index.d.ts#regionRates
 regionUnits: build/index.d.ts#regionUnits
 stormCauses: build/index.d.ts#stormCauses
 stormLine: build/index.d.ts#stormLine
+sumsOf: build/index.d.ts#sumsOf
 supplyState: build/index.d.ts#supplyState
 survivalOf: build/index.d.ts#survivalOf
 upperRates: build/index.d.ts#upperRates
@@ -278,6 +279,7 @@ interface DurationLaw {
   readonly curves: Readonly<Record<string, Survival>>;
   readonly bands?: Readonly<Record<string, DurationBand>> | undefined;
   readonly counts?: Readonly<Record<string, DurationCounts>> | undefined;
+  readonly sums?: Readonly<Record<string, DurationSums>> | undefined;
 }
 
 ### build/hazard.chunk.d.ts#Fit
@@ -901,6 +903,7 @@ export interface RegionCurve {
   readonly median: number | undefined;
   readonly band: DurationBand;
   readonly counts: DurationCounts;
+  readonly sums: DurationSums;
 }
 
 ### build/index.d.ts#STORM_CLASSES
@@ -1122,6 +1125,9 @@ export declare function stormCauses(classes: Readonly<Record<string, readonly st
 
 ### build/index.d.ts#stormLine
 export declare function stormLine(line: string): StormRow | undefined;
+
+### build/index.d.ts#sumsOf
+export declare function sumsOf(curve: SurvivalCurve, options?: SurvivalOptions): DurationSums;
 
 ### build/index.d.ts#supplyState
 export declare function supplyState(hazard: Hazard, part: string, options?: BasisOptions): SupplyState;

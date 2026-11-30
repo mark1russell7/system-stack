@@ -34,6 +34,16 @@ export interface DurationCounts {
 }
 
 /**
+ * The Greenwood sums of the curve of a cut, as plain data. Since 0.1.19.
+ * The item `i` is `V(t)` at the day `t` of the point `i` of the curve: the sum of `events / (atRisk * (atRisk - events))` over the steps to `t`.
+ * A step with no survivor adds no term. A point with the chance 0 has no error, so its sum has no effect.
+ *
+ * With the chance `S`, the Greenwood covariance of the chances at two points `a <= b` is `S(a) * S(b) * V(a)`.
+ * Thus the sums and the curve give the error of each weighted sum of the chances at the points, with no table of counts.
+ */
+export type DurationSums = readonly number[];
+
+/**
  * What the curve of a cut tells about the true days of the cut. Since 0.1.12.
  *
  * - `law`: the curve is a cited law of the days.
@@ -137,6 +147,13 @@ export interface Cut {
    * The shortfall reads only `duration`. Counts that do not give the same curve are a fault (`countsFault`).
    */
   readonly counts?: DurationCounts | undefined;
+  /**
+   * The Greenwood sum of the Kaplan-Meier estimate of `duration` at each point of the curve, in the order of the points. Since 0.1.19.
+   * It is the short form of `counts` for the sampling error of a change of the chance.
+   * It has one number for each point, not a row for each day with an event.
+   * The shortfall reads only `duration`. Sums with the wrong count or form are a fault (`sumsFault`).
+   */
+  readonly sums?: DurationSums | undefined;
   /** The source of the curve, or of the cut when it has no curve. */
   readonly source: string;
   /** The terms of a dependent cut, when its curve comes from the curve of a cause cut (`CutFollows`). The shortfall does not read them. Since 0.1.13. */
@@ -258,6 +275,23 @@ export function countsFault(curve: Survival, counts: DurationCounts): string | u
       read = stepChance;
     }
     if (Math.abs(read - expected) > 1e-12) return `At ${String(day)} days, the chance of the curve is not the chance of the counts.`;
+  }
+  return undefined;
+}
+
+/**
+ * This function gives the first fault of the Greenwood sums of a survival curve, or `undefined`. Since 0.1.19.
+ *
+ * - The sums have one item for each point of the curve.
+ * - Each sum is a finite number of 0 or more. The sum of a point with the chance 1 is 0.
+ * - The sums do not decrease. The comparison has a tolerance of `1e-12`, as for `bandFault`.
+ */
+export function sumsFault(curve: Survival, sums: DurationSums): string | undefined {
+  if (sums.length !== curve.length) return `The sums have ${String(sums.length)} items, but the curve has ${String(curve.length)} points.`;
+  for (const [index, sum] of sums.entries()) {
+    if (!(Number.isFinite(sum) && sum >= 0)) return `The sum of the point ${String(index)} is not a finite number of 0 or more.`;
+    if (curve[index]?.[1] === 1 && sum !== 0) return `The sum of the point ${String(index)} is not 0, but its chance is 1.`;
+    if ((sums[index - 1] ?? 0) - sum > 1e-12) return `The sum of the point ${String(index)} is less than the sum of the point before it.`;
   }
   return undefined;
 }

@@ -1,5 +1,5 @@
 import { stronglyConnectedComponents } from "@mark1russell7/collections/graph";
-import { bandFault, countsFault, CUT_BOUNDS, curveFault, dayNumber, intervalFault, isCutBound, type Fault, type Stack } from "@mark1russell7/system-stack";
+import { bandFault, countsFault, CUT_BOUNDS, curveFault, dayNumber, intervalFault, isCutBound, sumsFault, type Fault, type Stack } from "@mark1russell7/system-stack";
 import { giftNeed, giftResource } from "./converter.ts";
 import type { Converter, EnduranceLayer } from "./layer.ts";
 
@@ -19,7 +19,8 @@ import type { Converter, EnduranceLayer } from "./layer.ts";
  *   A converter with a limit can take nothing: it is a source, for example a solar panel. Since 0.8.20 (M2-solar).
  * - `endurance-curve`: a survival curve does not start at `[0, 1]`, or it does not end at a chance of 0.
  *   Or its days do not increase, or its chance increases.
- *   Or the band or the counts of a cut do not agree with its curve (`bandFault`, `countsFault`), or the cut has them and no curve.
+ *   Or the band, the counts or the sums of a cut do not agree with its curve (`bandFault`, `countsFault`, `sumsFault`).
+ *   Or the cut has them and no curve.
  * - `endurance-bound`: the bound of a cut is not a value of `CUT_BOUNDS` of the core. Since 0.8.4.
  * - `endurance-prior-case`: a prior names a case that the layer does not have.
  * - `endurance-cycle`: converters make a resource from itself, through one converter or a chain. One fault names each cycle.
@@ -225,6 +226,7 @@ export function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceF
         add("warning", "endurance-cut-no-curve", at, `The cut "${at}" has no curve of its duration, so the draws that it can stop are no read.`);
         if (cut.band !== undefined) add("error", "endurance-curve", at, `The cut "${at}" has a band and no curve of its duration.`);
         if (cut.counts !== undefined) add("error", "endurance-curve", at, `The cut "${at}" has counts and no curve of its duration.`);
+        if (cut.sums !== undefined) add("error", "endurance-curve", at, `The cut "${at}" has sums and no curve of its duration.`);
         continue;
       }
       const fault = curveFault(cut.duration);
@@ -233,6 +235,8 @@ export function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceF
       if (band !== undefined) add("error", "endurance-curve", at, `The band of the cut "${at}": ${band}`);
       const counts = cut.counts === undefined || fault !== undefined ? undefined : countsFault(cut.duration, cut.counts);
       if (counts !== undefined) add("error", "endurance-curve", at, `The counts of the cut "${at}": ${counts}`);
+      const sums = cut.sums === undefined || fault !== undefined ? undefined : sumsFault(cut.duration, cut.sums);
+      if (sums !== undefined) add("error", "endurance-curve", at, `The sums of the cut "${at}": ${sums}`);
     }
     for (const [need, factor] of Object.entries(item.factors ?? {})) range(`${item.case}/${need}`, "factor", factor);
     if (item.leadSeconds !== undefined) range(item.case, "lead time", item.leadSeconds);

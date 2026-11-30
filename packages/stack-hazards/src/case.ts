@@ -1,4 +1,4 @@
-import { survivalAt, type CaseCuts, type Cut, type CutFollows, type DurationBand, type DurationCounts, type FollowSide, type FollowTerm, type Survival } from "@mark1russell7/system-stack";
+import { survivalAt, type CaseCuts, type Cut, type CutFollows, type DurationBand, type DurationCounts, type DurationSums, type FollowSide, type FollowTerm, type Survival } from "@mark1russell7/system-stack";
 import type { CitedSpan, Hazard, HazardCut, HazardList, NoLaw } from "./hazard.ts";
 
 // The bind of a hazard case to a stack: the values of `CaseCuts` of stack-endurance, with the curve of the region of the user.
@@ -92,6 +92,8 @@ export function supplyState(hazard: Hazard, part: string, options: BasisOptions 
  * Since 0.7.2, each cut with a curve has the field `bound` of the core. A cut with a law of its own has `law`.
  * A dependent cut has the `bound` of its field `follows`. A reader of `bound` alone thus tells a law from a curve that is no bound.
  *
+ * Since 0.7.17, a cut with a law of its own gets the sums of the law for its region as `sums`. A dependent cut gets no sums.
+ *
  * The option `assessed` can drop the claims of assessed risks. A cut with only assessed claims then has no `duration`. The function is pure.
  */
 export function hazardCase(list: HazardList, hazard: Hazard, options: HazardCaseOptions = {}): HazardCaseCuts {
@@ -104,7 +106,8 @@ export function hazardCase(list: HazardList, hazard: Hazard, options: HazardCase
     const follows = read?.follows === undefined ? {} : { follows: read.follows };
     const band = read?.band === undefined ? {} : { band: read.band };
     const counts = read?.counts === undefined ? {} : { counts: read.counts };
-    return ids.map((part) => ({ part, title: item.title, ...(read === undefined ? {} : { duration: read.curve, bound: read.bound }), ...band, ...counts, source, ...follows }));
+    const sums = read?.sums === undefined ? {} : { sums: read.sums };
+    return ids.map((part) => ({ part, title: item.title, ...(read === undefined ? {} : { duration: read.curve, bound: read.bound }), ...band, ...counts, ...sums, source, ...follows }));
   });
   return { case: hazard.case, title: hazard.title, cuts };
 }
@@ -145,6 +148,8 @@ interface CurveRead {
   readonly band?: DurationBand | undefined;
   /** The Kaplan-Meier table of the curve: the counts of the law. A dependent cut has no counts, because its curve is not a Kaplan-Meier curve. */
   readonly counts?: DurationCounts | undefined;
+  /** The Greenwood sums of the curve: the sums of the law. A dependent cut has no sums, because its curve is not a Kaplan-Meier curve. */
+  readonly sums?: DurationSums | undefined;
   readonly follows?: FollowRead | undefined;
 }
 
@@ -160,7 +165,8 @@ function cutCurve(context: CurveContext, cut: HazardCut, seen: ReadonlySet<strin
     if (curve === undefined) return undefined;
     const band = code === undefined ? undefined : law.bands?.[code];
     const counts = code === undefined ? undefined : law.counts?.[code];
-    return { curve, source: sourceUrl(context.list, law.source), bound: "law", ...(band === undefined ? {} : { band }), ...(counts === undefined ? {} : { counts }) };
+    const sums = code === undefined ? undefined : law.sums?.[code];
+    return { curve, source: sourceUrl(context.list, law.source), bound: "law", ...(band === undefined ? {} : { band }), ...(counts === undefined ? {} : { counts }), ...(sums === undefined ? {} : { sums }) };
   }
   const follows = cut.follows;
   // A cut with only assessed claims and the option drop has no law, so it follows no cause.

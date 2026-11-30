@@ -1,5 +1,5 @@
-import { kaplanMeier, survivalDifference, Z95, type SurvivalCurve, type TimeToEvent } from "@mark1russell7/rigor-statistics";
-import { countsFault, type DurationCounts } from "@mark1russell7/system-stack";
+import { greenwoodRead, kaplanMeier, survivalCombination, Z95, type GreenwoodRead, type SurvivalCurve, type SurvivalTerm, type TimeToEvent } from "@mark1russell7/rigor-statistics";
+import { countsFault, sumsFault, type DurationCounts, type DurationSums } from "@mark1russell7/system-stack";
 import { deviceKey } from "./converter.ts";
 import { enduranceOf, type CaseOptions } from "./endurance.ts";
 import type { CaseCuts, Converter, Endurance, EnduranceLayer, IsoDate, Survival } from "./layer.ts";
@@ -44,9 +44,10 @@ export interface SensitivityChance {
   /** The chance after the step minus the chance before it, for each curve. It is the change of the point values. */
   readonly change: CurveValues;
   /**
-   * The 95% interval of `change`, when the stop of the draw uses one cut, and that cut has counts (`Cut.counts`) with no fault. Since 0.8.27.
+   * The 95% interval of `change`, when the stop of the draw uses one cut. Since 0.8.27.
+   * That cut must have sums (`Cut.sums`) or counts (`Cut.counts`) with no fault.
    * With one cut, the three curves of the stop are the curve of the cut, so the three changes are equal.
-   * Without counts, the interval is also absent.
+   * Without sums and counts, the interval is also absent. Since 0.8.30, the sums give the interval with no counts.
    *
    * With two or more cuts, the interval is absent. The event curve and the upper curve are not smooth functions of the curves
    * of the cuts (a maximum, and a sum with a limit). The independent curve is a polynomial with a term for each state of the cuts.
@@ -173,11 +174,13 @@ function minus(a: CurveValues, b: CurveValues): CurveValues {
   return { event: a.event - b.event, independent: a.independent - b.independent, upper: a.upper - b.upper };
 }
 
-/** The curve of the one cut of the stop of a draw, with the Kaplan-Meier estimate of its counts. */
-interface CountedCurve {
+/**
+ * The curve of the one cut of the stop of a draw, and the Greenwood read of its estimate at a point of the curve.
+ * `read` gives `undefined` for a point with no read: a point after the last observed day of the counts, with the chance 0.
+ */
+interface ReadCurve {
   readonly curve: Survival;
-  readonly last: number;
-  readonly estimate: SurvivalCurve;
+  readonly read: (day: number) => GreenwoodRead | undefined;
 }
 
 /**
@@ -196,14 +199,40 @@ function estimateOf(counts: DurationCounts): SurvivalCurve {
   return kaplanMeier(observations);
 }
 
-/** This function gives the curve of the one cut of the stop of a draw, when that cut has counts with no fault. */
-function countedCurveOf(layer: EnduranceLayer, caseCuts: CaseCuts, need: string, options: StopCurveOptions): CountedCurve | undefined {
+/**
+ * This function gives the Greenwood reads of a curve from its sums. The read at a day is the read of the last point at or before that day.
+ * This is the step rule of a Kaplan-Meier curve. `changeInterval` reads only the days of the points, so each read is the read of a point.
+ */
+function sumsRead(curve: Survival, sums: DurationSums): (day: number) => GreenwoodRead | undefined {
+  return (day) => {
+    let found: GreenwoodRead | undefined;
+    for (const [index, [point, chance]] of curve.entries()) {
+      if (point > day) break;
+      found = { time: day, chance, sum: sums[index] ?? 0 };
+    }
+    return found;
+  };
+}
+
+/** This function gives the Greenwood reads of the Kaplan-Meier estimate of a table of counts. A day after `last` has no read. */
+function countsRead(counts: DurationCounts): (day: number) => GreenwoodRead | undefined {
+  const estimate = estimateOf(counts);
+  return (day) => (day > counts.last ? undefined : greenwoodRead(estimate, day));
+}
+
+/**
+ * This function gives the curve of the one cut of the stop of a draw, when that cut has sums or counts with no fault.
+ * The sums come first, because they are the short form. A cut with sums that have a fault uses its counts.
+ */
+function readCurveOf(layer: EnduranceLayer, caseCuts: CaseCuts, need: string, options: StopCurveOptions): ReadCurve | undefined {
   const draw = layer.draws.find((item) => item.need === need);
   const used = draw === undefined ? undefined : stopCuts(caseCuts, draw, options);
   if (used === undefined || used.length !== 1) return undefined;
   const cut = caseCuts.cuts[used[0] ?? -1];
-  if (cut?.duration === undefined || cut.counts === undefined || countsFault(cut.duration, cut.counts) !== undefined) return undefined;
-  return { curve: cut.duration, last: cut.counts.last, estimate: estimateOf(cut.counts) };
+  if (cut?.duration === undefined) return undefined;
+  if (cut.sums !== undefined && sumsFault(cut.duration, cut.sums) === undefined) return { curve: cut.duration, read: sumsRead(cut.duration, cut.sums) };
+  if (cut.counts !== undefined && countsFault(cut.duration, cut.counts) === undefined) return { curve: cut.duration, read: countsRead(cut.counts) };
+  return undefined;
 }
 
 /**
@@ -225,36 +254,25 @@ function pointWeights(curve: Survival, days: number): [day: number, weight: numb
 }
 
 /**
- * This function gives the interval of the change of the chance, from the counts of the one cut of the stop.
+ * This function gives the interval of the change of the chance, from the sums or the counts of the one cut of the stop.
  *
  * - The change is `S(before) - S(after)`. A read at or after the horizon is 0, so it adds no term.
- * - Each read of the curve is a weighted sum of the chances of the estimate at up to two points. A point after `last` has the chance 0.
- * - The variance of the weighted sum uses the covariance of each two chances. `survivalDifference` of rigor-statistics gives
- *   the variance of each chance and of each difference, so `Cov(a, b) = (Var S(a) + Var S(b) - Var(S(a) - S(b))) / 2`.
+ * - Each read of the curve is a weighted sum of the chances of the estimate at up to two points. A point with no read has the chance 0.
+ * - `survivalCombination` of rigor-statistics gives the Greenwood error of the weighted sum.
+ *   The covariance of the chances at two points `a <= b` is `S(a) * S(b) * V(a)`.
  */
-function changeInterval(read: CountedCurve, before: number, after: number, horizon: number, change: number): ChanceInterval | undefined {
-  const terms: [day: number, weight: number][] = [];
+function changeInterval(curve: ReadCurve, before: number, after: number, horizon: number, change: number): ChanceInterval {
+  const terms: SurvivalTerm[] = [];
   const add = (days: number, sign: number): void => {
     if (days >= horizon) return;
-    for (const [day, weight] of pointWeights(read.curve, days)) if (day > 0 && day <= read.last) terms.push([day, sign * weight]);
+    for (const [day, weight] of pointWeights(curve.curve, days)) {
+      const read = day > 0 ? curve.read(day) : undefined;
+      if (read !== undefined) terms.push({ read, weight: sign * weight });
+    }
   };
   add(before, 1);
   add(after, -1);
-  const square = (from: number, to: number): number | undefined => {
-    const difference = survivalDifference(read.estimate, from, to);
-    return difference === undefined ? undefined : difference.se * difference.se;
-  };
-  let variance = 0;
-  for (const [a, weightA] of terms) {
-    for (const [b, weightB] of terms) {
-      const atA = square(0, a);
-      const atB = square(0, b);
-      const between = square(a, b);
-      if (atA === undefined || atB === undefined || between === undefined) return undefined;
-      variance += weightA * weightB * ((atA + atB - between) / 2);
-    }
-  }
-  const se = Math.sqrt(Math.max(0, variance));
+  const { se } = survivalCombination(terms);
   const [floor, ceiling]: [number, number] = (after >= horizon ? Infinity : after) >= (before >= horizon ? Infinity : before) ? [0, 1] : [-1, 0];
   const clamp = (value: number): number => Math.min(ceiling, Math.max(floor, value));
   return { se, low: clamp(change - Z95 * se), high: clamp(change + Z95 * se) };
@@ -290,8 +308,8 @@ function rankOrder(levels: readonly string[]): (a: SensitivityInput, b: Sensitiv
  * - The days are exact for the inputs. `chance` is the chance that a draw gets its need through the event. It comes
  *   from `caseOutlook` with the share `take`, before and after the step, with the bands of the cuts. The change of the
  *   chance is the change of the point values.
- * - The change has a 95% interval (`SensitivityChance.interval`) when the stop of the draw uses one cut (`stopCuts`) with counts.
- *   A stop of two or more cuts has no interval. A cut with no counts, or with counts that have a fault, also has no interval.
+ * - The change has a 95% interval (`SensitivityChance.interval`) when the stop of the draw uses one cut (`stopCuts`) with sums or counts.
+ *   A stop of two or more cuts has no interval. A cut with no sums and no counts, or with only reads that have a fault, also has no interval.
  *
  * The cost is one `enduranceOf` and one `caseOutlook` for each input, and one `stopCuts` for each draw of the base. The function is pure.
  *
@@ -308,9 +326,9 @@ export function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, 
   const base = enduranceOf(layer, caseCuts, caseOptions);
   const outlookOf = (changed: EnduranceLayer): Map<string, DrawOutlook> => new Map(caseOutlook(changed, caseCuts, { ...caseOptions, share: "take" }).draws.map((draw) => [draw.need, draw] as const));
   const baseOutlook = outlookOf(layer);
-  // The stop of each draw uses the same cuts before and after the step, so the curve with counts comes from the base.
+  // The stop of each draw uses the same cuts before and after the step, so the curve with its reads comes from the base.
   const counted = new Map([...baseOutlook.keys()].flatMap((need) => {
-    const read = countedCurveOf(layer, caseCuts, need, caseOptions);
+    const read = readCurveOf(layer, caseCuts, need, caseOptions);
     return read === undefined ? [] : [[need, read] as const];
   }));
   const horizon = caseOptions.horizon ?? Infinity;
