@@ -103,7 +103,7 @@ import { SAMPLE_STACK } from "@mark1russell7/system-stack";
 checkRisk(SAMPLE_RISK, SAMPLE_STACK, { today: SAMPLE_TODAY }).map((fault) => `${fault.code}: ${fault.message}`);
 // => [
 //   'stop-set: The failure of the set ["phone"] stops "alert". The goal of "alert" is to survive each set of 1 or fewer parts.',
-//   'chance-low: The chance that "alert" works is 0.9649835920528091. The goal is 0.99.',
+//   'chance-low: The chance that "alert" works is 0.964983592052809. The goal is 0.99.',
 // ]
 ```
 
@@ -177,14 +177,14 @@ import { SAMPLE_STACK } from "@mark1russell7/system-stack";
 const chance = worksChance(SAMPLE_RISK, SAMPLE_STACK, "alert");
 // => {
 //   kind: "exact",
-//   value: 0.9649835920528091,
-//   low: 0.9649835920528091,
-//   high: 0.9649835920528091,
+//   value: 0.964983592052809,
+//   low: 0.964983592052809,
+//   high: 0.964983592052809,
 //   importance: [
-//     { part: "reader", importance: 0.9948284454152673 },
+//     { part: "reader", importance: 0.9948284454152672 },
 //     { part: "phone", importance: 0.9698327558319689 },
-//     { part: "alert", importance: 0.9649835920528091 },
-//     { part: "card", importance: 0.02187312796942623 },
+//     { part: "alert", importance: 0.964983592052809 },
+//     { part: "card", importance: 0.0218731279694261 },
 //     ...
 //   ],
 //   assumed: [],

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/stack-tofu",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "description": "OpenTofu files from the records of a system stack: the resources of each part as data, a generator of the JSON files, a cost gate before the files exist, and a gate of a plan. An add-on of system-stack.",
   "license": "MIT",
   "repository": {
@@ -43,7 +43,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@mark1russell7/collections": "^0.11.2",
+    "@mark1russell7/collections": "^0.12.2",
     "@mark1russell7/system-stack": "workspace:*",
     "@mark1russell7/vex": "^0.19.1",
     "@mark1russell7/vex-domains": "^0.19.1",

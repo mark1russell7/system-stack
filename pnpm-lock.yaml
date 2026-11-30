@@ -265,8 +265,8 @@ importers:
   packages/stack-endurance:
     dependencies:
       '@mark1russell7/collections':
-        specifier: ^0.11.2
-        version: 0.11.2(zod@4.6.7)
+        specifier: ^0.12.2
+        version: 0.12.2(zod@4.6.7)
       '@mark1russell7/linear':
         specifier: ^0.1.3
         version: 0.1.3
@@ -492,8 +492,8 @@ importers:
   packages/stack-risk:
     dependencies:
       '@mark1russell7/collections':
-        specifier: ^0.11.2
-        version: 0.11.2(zod@4.6.7)
+        specifier: ^0.12.2
+        version: 0.12.2(zod@4.6.7)
       '@mark1russell7/system-stack':
         specifier: workspace:*
         version: link:../system-stack
@@ -529,8 +529,8 @@ importers:
   packages/stack-setup:
     dependencies:
       '@mark1russell7/collections':
-        specifier: ^0.11.2
-        version: 0.11.2(zod@4.6.7)
+        specifier: ^0.12.2
+        version: 0.12.2(zod@4.6.7)
       '@mark1russell7/system-stack':
         specifier: workspace:*
         version: link:../system-stack
@@ -612,8 +612,8 @@ importers:
   packages/stack-tofu:
     dependencies:
       '@mark1russell7/collections':
-        specifier: ^0.11.2
-        version: 0.11.2(zod@4.6.7)
+        specifier: ^0.12.2
+        version: 0.12.2(zod@4.6.7)
       '@mark1russell7/system-stack':
         specifier: workspace:*
         version: link:../system-stack
@@ -689,8 +689,8 @@ importers:
         specifier: ^0.38.3
         version: 0.38.3(zod@4.6.7)
       '@mark1russell7/collections':
-        specifier: ^0.11.2
-        version: 0.11.2(zod@4.6.7)
+        specifier: ^0.12.2
+        version: 0.12.2(zod@4.6.7)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -994,8 +994,8 @@ packages:
     resolution: {integrity: sha512-6JXrfvg2vMGITbc11C3POvDwbbCU7PMkFWSYdYjshJj5o0LSAMnpPsVSQySfA5G4mdYeAdJ/VfN5Yc3foJkdCQ==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/collections@0.12.1':
-    resolution: {integrity: sha512-PlARqGiGhl3710Fz4UIlHcr9TDKBAiQn/3HrWhq++9bLR/jeOkxKYlxFULTyhBUy/7lOSxkYr2s222GRD9D2qg==}
+  '@mark1russell7/collections@0.12.2':
+    resolution: {integrity: sha512-aCDQ8mtRds+Y4+YllPyuAbzBvlxV98m+AV2ThroVScLizfDRrf+nJn7sf/T9c3/naSZXV4g32P7ZYuOtgG8GKg==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/conventions@0.59.1':
@@ -2603,7 +2603,7 @@ snapshots:
   '@mark1russell7/algebra@0.9.12(zod@4.6.7)':
     dependencies:
       '@mark1russell7/quantity': 0.5.2(zod@4.6.7)
-      '@mark1russell7/rigor-statistics': 0.2.38
+      '@mark1russell7/rigor-statistics': 0.2.40
     optionalDependencies:
       zod: 4.6.7
 
@@ -2648,11 +2648,11 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/collections@0.12.1(zod@4.6.7)':
+  '@mark1russell7/collections@0.12.2(zod@4.6.7)':
     dependencies:
       '@mark1russell7/algebra': 0.9.12(zod@4.6.7)
       '@mark1russell7/optional': 1.5.1
-      '@mark1russell7/rigor-statistics': 0.2.38
+      '@mark1russell7/rigor-statistics': 0.2.40
     transitivePeerDependencies:
       - zod
 
@@ -2668,7 +2668,7 @@ snapshots:
 
   '@mark1russell7/geo@0.5.27(zod@4.6.7)':
     dependencies:
-      '@mark1russell7/collections': 0.12.1(zod@4.6.7)
+      '@mark1russell7/collections': 0.12.2(zod@4.6.7)
       '@mark1russell7/optional': 1.5.1
       '@mark1russell7/predicates': 0.1.5
     transitivePeerDependencies:

@@ -300,12 +300,12 @@ describe("the chance of generated stacks", () => {
     const result = exact(worksChance(SAMPLE_RISK, SAMPLE_STACK, "alert"));
     const value = result.value;
     // The README of the package shows these values, to the last digit.
-    expect(value).toBe(0.9649835920528091);
+    expect(value).toBe(0.964983592052809);
     expect(result.importance.slice(0, 4)).toEqual([
-      { part: "reader", importance: 0.9948284454152673 },
+      { part: "reader", importance: 0.9948284454152672 },
       { part: "phone", importance: 0.9698327558319689 },
-      { part: "alert", importance: 0.9649835920528091 },
-      { part: "card", importance: 0.02187312796942623 },
+      { part: "alert", importance: 0.964983592052809 },
+      { part: "card", importance: 0.0218731279694261 },
     ]);
     for (let start = 1; start < SAMPLE_STACK.parts.length; start += 1) {
       const moved: Stack = { ...SAMPLE_STACK, parts: [...SAMPLE_STACK.parts.slice(start), ...SAMPLE_STACK.parts.slice(0, start)] };
