@@ -1393,7 +1393,7 @@ export interface ResourceSubset {
 export declare const SEA_LEVEL_TIME_ELEVATION: CookConstant;
 
 ### build/index.d.ts#SQUARE_FOOT_M2
-export declare const SQUARE_FOOT_M2 = 0.09290304;
+export declare const SQUARE_FOOT_M2 = .09290304;
 
 ### build/index.d.ts#STORED_WATER
 export declare const STORED_WATER = "water.stored";
