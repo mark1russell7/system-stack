@@ -183,6 +183,8 @@ export interface CapitalInput {
   readonly limit: Quantity;
   readonly income: Quantity;
   readonly currency?: string;
+  readonly risk?: string;
+  readonly bound?: Quantity;
 }
 
 ### build/capital.d.ts#CapitalPlan
@@ -191,6 +193,7 @@ export interface CapitalPlan {
   readonly units: Readonly<Record<string, number>>;
   readonly start: Interval;
   readonly month: Interval;
+  readonly unit: string | undefined;
   readonly removed: number;
   readonly kinds: Readonly<Record<"cited" | "derived", number>>;
   readonly left: Readonly<Record<"start" | "month", number>>;
@@ -233,7 +236,7 @@ export type RemovedKind = "cited" | "derived" | "unread";
 ### build/capital.d.ts#RemovedRisk
 export type RemovedRisk = {
   readonly kind: "cited" | "derived";
-  readonly value: number;
+  readonly value: Quantity;
   readonly source: string;
   readonly note?: string;
 } | {

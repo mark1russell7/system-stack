@@ -551,7 +551,7 @@ const costs = optionCosts({
   title: "A home battery",
   price: { low: quantity(12000, "USD"), high: quantity(15000, "USD") },
   loan: { principal: quantity(10000, "USD"), rate: 0.08, months: 120 },
-  removed: { kind: "derived", value: 0.5, source: "A sample value." },
+  removed: { kind: "derived", value: quantity(0.0005, "{death}/(yr·{person})"), source: "A sample value." },
 });
 // costs.start is [2000, 5000] USD. costs.month holds the payment of about 121.33 USD/mo.
 ```
@@ -559,7 +559,8 @@ const costs = optionCosts({
 - The terms of a loan are input facts: the principal, the annual rate and the count of monthly payments.
 - `loanPayment` calculates over exact rationals. Each input is the rational of its shortest decimal text.
 - `loanBalance` gives the exact balance after a count of payments. After the last payment, the balance is 0.
-- The caller gives the removed risk as a value with its kind: `cited`, `derived` or `unread`. An unread risk has no number.
+- The caller gives the removed risk as an amount with its kind: `cited`, `derived` or `unread`. An unread risk has no number.
+- The unit of the amount holds its scale, for example `micromort/(yr·{person})` for one person, or `{death}/yr` for an area. Since 0.2.0.
 - The costs are intervals from `@mark1russell7/interval`. An interval holds the exact value.
 - The entry gives facts and costs only. It gives no advice.
 
@@ -572,17 +573,21 @@ A test compares the payment with the sample Loan Estimate H-24(B) of Regulation 
 ```ts
 import { capitalPlan } from "@mark1russell7/stack-spend/capital";
 
-const plan = capitalPlan({ options, limit: quantity(6000, "USD"), income: quantity(200, "USD/mo") });
+const bound = quantity(2554, "micromort/(yr·{person})"); // a sample bound: the death rate of all causes at one age
+const plan = capitalPlan({ options, limit: quantity(6000, "USD"), income: quantity(200, "USD/mo"), bound });
 // plan.order: the units in the order of purchase. plan.start and plan.month: the totals as intervals.
-// plan.removed: the total removed risk. plan.apart: the options that the plan does not choose.
+// plan.removed: the total removed risk in plan.unit. plan.apart: the options that the plan does not choose.
 ```
 
 - The choice is the budgeted greedy choice of `@mark1russell7/strategy-search` with two budgets.
 - Each cost is the high end of its interval, so the plan does not spend more than a budget.
 - The totals have outward rounding. A unit that takes a total past a budget is apart, with the reason `rounding`.
-- The greedy choice has no bound to the best plan.
+- The greedy choice has no proven bound to the best plan. The gate of `strategy-search` measures the ratio of its value to the best value (`greedy-budgets.test.ts`).
+  On 200 seeded instances with two budgets, the mean ratio is 0.978, with the 95 % interval 0.971 to 0.984. The worst ratio is 0.70.
 - An option with an unread risk is apart, because it has no number. An option that costs more than a budget is apart too.
 - A free option comes first in the order.
+- Each read risk converts to the unit of the plan (`risk`, or the unit of the first read option). A risk in another scale is a problem, and the plan throws.
+- A risk above the `bound` is a problem too, because no option removes more risk than the risk there is.
 - The plan gives prices and an order of purchases only. It gives no advice.
 
 ## The read of JSON

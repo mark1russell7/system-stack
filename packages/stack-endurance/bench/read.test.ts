@@ -24,7 +24,12 @@ import {
   inMargin,
   isLone,
   covered,
+  inSharedRange,
+  sharedWorst,
+  twoSpeeds,
+  TWO_SPEEDS_TITLE,
   UNCOVERED,
+  UNCOVERED_GROUP,
   readReport,
   RECORD_SCHEMA,
   recordFaults,
@@ -359,8 +364,8 @@ describe("the groups of a run", () => {
         const beyond = cases.flatMap((item) => item.groups.filter((group) => group.outcome === "beyond").map((group) => ({ group, groups: item.groups })));
         // The cover never blocks a run that the groups pass.
         if (beyond.length === 0) expect(byCover, `scale ${String(scale)}, run ${run}`).toBe(false);
-        // A run that only the groups block has only lone jobs beyond, each with no cover.
-        if (beyond.length > 0 && !byCover) expect(beyond.map(({ group, groups }) => isLone(group) && !covered(group, groups)), `scale ${String(scale)}, run ${run}`).not.toContain(false);
+        // A run that only the groups block has only lone jobs and groups in the shared range beyond, each with no cover.
+        if (beyond.length > 0 && !byCover) expect(beyond.map(({ group, groups }) => (isLone(group) || inSharedRange(group)) && !covered(group, groups)), `scale ${String(scale)}, run ${run}`).not.toContain(false);
         if (scale === 1.05) expect(byCover, `scale 1.05, run ${run}`).toBe(true);
       }
     }
@@ -514,6 +519,89 @@ describe("the group limits", () => {
       expect(Object.keys(limits.groups[id] ?? {}).sort()).toEqual(models.sort());
       for (const model of models) expect(limits.groups[id]?.[model]?.limit ?? Infinity).toBeLessThanOrEqual(tables[id]?.[model]?.limit ?? 0);
     }
+  });
+});
+
+describe("the shared range of a model with two speeds (M1-group-two-speeds)", () => {
+  // 5 runs. Each run has a fast and a slow machine of cpu-a, as the EPYC 9V74 of the freeze of 2026-11-30, and 2 jobs of cpu-b.
+  const B = { ...ENV, cpu: "cpu-b" };
+  // The fast jobs change a little from run to run, as in a real freeze. Thus each group limit is above the values of its freeze.
+  const RUNS = [["r-1", 0], ["r-2", 0.01], ["r-3", -0.01], ["r-4", 0], ["r-5", 0.02]] as const;
+  const records = RUNS.flatMap(([run, step]) => [
+    { ...jobRecord(`${run}-a1`, 1 + step), run },
+    { ...jobRecord(`${run}-a2`, 1.25), run },
+    { ...jobRecord(`${run}-b1`, 0.6 + step, () => 1, B), run },
+    { ...jobRecord(`${run}-b2`, 0.61 + step, () => 1, B), run },
+  ]);
+  const file = (): FrozenLimits => freezeLimits(records.map(jobRead), STAMP);
+  const m12 = (scale: number): number => jobRead(jobRecord("x", scale)).cases.find((item) => item.case === "m12")?.ms ?? 0;
+  const run = (a: readonly number[], b: readonly number[]): JobGate[] =>
+    [...a.map((scale, index) => jobRecord(`a-${String(index + 1)}`, scale)), ...b.map((scale, index) => jobRecord(`b-${String(index + 1)}`, scale, () => 1, B))].map((record) =>
+      jobGate(jobRead({ ...record, run: "r-9" }), file()),
+    );
+
+  it("give the worst value of the jobs that share a run with another job of their model", () => {
+    const limits = file();
+    expect(sharedWorst(limits.jobs, limits.cases["m12"]?.values ?? [], "cpu-a")).toBeCloseTo(m12(1.25), 9);
+    // A lone job does not share its run, so its value is not in the shared range.
+    const lone = [{ job: "l-1", cpu: "cpu-a", run: "r-x" }];
+    expect(sharedWorst(lone as unknown as FrozenLimits["jobs"], [9], "cpu-a")).toBeUndefined();
+  });
+
+  it("find each case and model with two speeds: the shared worst value is above the group limit", () => {
+    const limits = file();
+    expect(twoSpeeds(limits).map((item) => [item.case, item.cpu])).toEqual(IDS.map((id) => [id, "cpu-a"]));
+    const m12Speeds = twoSpeeds(limits).find((item) => item.case === "m12");
+    expect(m12Speeds?.groupLimit).toBe(limits.groups["m12"]?.["cpu-a"]?.limit);
+  });
+
+  it("do not block on a group of slow machines in the shared range with no cover, and name the group in the report", () => {
+    const gates = run([1.25, 1.24], [0.6, 0.6]);
+    const groups = groupCases(gates, "m12");
+    const slow = groups.find((group) => group.cpu === "cpu-a");
+    expect([slow?.kind, slow?.outcome, slow !== undefined && inSharedRange(slow)]).toEqual(["group", "beyond", true]);
+    expect(slow !== undefined && covered(slow, groups)).toBe(false);
+    expect(runGate(gates).outcome).toBe("pass");
+    const reads = gates.map((gate) => jobRead({ ...jobRecord(gate.job, 1), run: "r-9" }));
+    expect(readReport(reads, gates, undefined)).toContain(`a-1 and a-2: ${UNCOVERED_GROUP}`);
+  });
+
+  it("block a group in the shared range with cover from another group of its run", () => {
+    const gates = run([1.25, 1.24], [0.7, 0.7]);
+    const groups = groupCases(gates, "m12");
+    const slow = groups.find((group) => group.cpu === "cpu-a");
+    expect(slow !== undefined && inSharedRange(slow) && covered(slow, groups)).toBe(true);
+    expect(runGate(gates).outcome).toBe("block");
+  });
+
+  it("block a group above the shared range with no cover", () => {
+    const gates = run([1.3, 1.3], [0.6, 0.6]);
+    const slow = groupCases(gates, "m12").find((group) => group.cpu === "cpu-a");
+    expect(slow !== undefined && inSharedRange(slow)).toBe(false);
+    expect(runGate(gates).outcome).toBe("block");
+  });
+
+  it("keep the group limit of a model with one speed: a group beyond it blocks alone", () => {
+    const gates = run([1, 1], [0.7, 0.7]);
+    const b = groupCases(gates, "m12").find((group) => group.cpu === "cpu-b");
+    expect([b?.outcome, b !== undefined && inSharedRange(b)]).toEqual(["beyond", false]);
+    expect(runGate(gates).outcome).toBe("block");
+  });
+
+  it("list the cases and models with two speeds of the candidate in the report", () => {
+    const gates = run([1, 1], [0.6, 0.6]);
+    const reads = gates.map((gate) => jobRead({ ...jobRecord(gate.job, 1), run: "r-9" }));
+    const report = readReport(reads, gates, file());
+    expect(report).toContain(`${TWO_SPEEDS_TITLE}:`);
+    expect(report).toContain("| m12 | cpu-a |");
+  });
+
+  it("find the EPYC 9V74 at each case of bench/limits.json: the probe of the class", () => {
+    // The freeze of 2026-11-30 holds 2 speeds of the EPYC 9V74, about 25% apart at each case.
+    const limits = JSON.parse(readFileSync(new URL("./limits.json", import.meta.url), "utf8")) as FrozenLimits;
+    const found = twoSpeeds(limits);
+    expect(found.filter((item) => item.cpu === "AMD EPYC 9V74 80-Core Processor").map((item) => item.case)).toEqual([...IDS]);
+    for (const item of found) expect(item.sharedWorst).toBeGreaterThan(item.groupLimit);
   });
 });
 
