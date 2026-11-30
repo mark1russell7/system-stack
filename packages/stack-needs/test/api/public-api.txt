@@ -60,7 +60,10 @@ DGA_CALORIES: build/index.d.ts#DGA_CALORIES
 DGA_SOURCE: build/index.d.ts#DGA_SOURCE
 DIRECT_USES: build/index.d.ts#DIRECT_USES
 DOE_ENERGY_COSTS_SOURCE: build/index.d.ts#DOE_ENERGY_COSTS_SOURCE
+DOE_HEATER_STANDARDS_SOURCE: build/index.d.ts#DOE_HEATER_STANDARDS_SOURCE
 DOE_RAINWATER_SOURCE: build/index.d.ts#DOE_RAINWATER_SOURCE
+DOE_UNVENTED_TEST_SOURCE: build/index.d.ts#DOE_UNVENTED_TEST_SOURCE
+DOE_VENTED_TEST_SOURCE: build/index.d.ts#DOE_VENTED_TEST_SOURCE
 DailyNeed: build/index.d.ts#DailyNeed
 DailyNeedCode: build/index.d.ts#DailyNeedCode
 DailyNeedFinding: build/index.d.ts#DailyNeedFinding
@@ -212,9 +215,14 @@ StoveShare: build/index.d.ts#StoveShare
 SubsetConverter: build/index.d.ts#SubsetConverter
 TABLET_STOCK: build/index.d.ts#TABLET_STOCK
 THERMAL_TRANSMITTANCE_SOURCE: build/index.d.ts#THERMAL_TRANSMITTANCE_SOURCE
+UNVENTED_HEATER_EFFICIENCY: build/index.d.ts#UNVENTED_HEATER_EFFICIENCY
 UNVENTED_SLEEP_RULE: build/index.d.ts#UNVENTED_SLEEP_RULE
 USDA_CANNING_GUIDE_SOURCE: build/index.d.ts#USDA_CANNING_GUIDE_SOURCE
 USGS_WATER_DENSITY_SOURCE: build/index.d.ts#USGS_WATER_DENSITY_SOURCE
+VENTED_HEATER_MINIMUMS: build/index.d.ts#VENTED_HEATER_MINIMUMS
+VentedHeaterClass: build/index.d.ts#VentedHeaterClass
+VentedHeaterMinimum: build/index.d.ts#VentedHeaterMinimum
+VentedRating: build/index.d.ts#VentedRating
 WARMTH_NEED: build/index.d.ts#WARMTH_NEED
 WATER_DENSITY_MAX: build/index.d.ts#WATER_DENSITY_MAX
 WATER_DENSITY_MIN: build/index.d.ts#WATER_DENSITY_MIN
@@ -268,6 +276,7 @@ pvcalcRatios: build/index.d.ts#pvcalcRatios
 rainCatchFragment: build/index.d.ts#rainCatchFragment
 solarConverter: build/index.d.ts#solarConverter
 subsetConverters: build/index.d.ts#subsetConverters
+ventedHeaterMinimum: build/index.d.ts#ventedHeaterMinimum
 warmthHeat: build/index.d.ts#warmthHeat
 warmthNeed: build/index.d.ts#warmthNeed
 waterTreatFragment: build/index.d.ts#waterTreatFragment
@@ -598,8 +607,17 @@ export declare const DIRECT_USES: readonly FragmentDirectUse[];
 ### build/index.d.ts#DOE_ENERGY_COSTS_SOURCE
 export declare const DOE_ENERGY_COSTS_SOURCE: Source;
 
+### build/index.d.ts#DOE_HEATER_STANDARDS_SOURCE
+export declare const DOE_HEATER_STANDARDS_SOURCE: Source;
+
 ### build/index.d.ts#DOE_RAINWATER_SOURCE
 export declare const DOE_RAINWATER_SOURCE: Source;
+
+### build/index.d.ts#DOE_UNVENTED_TEST_SOURCE
+export declare const DOE_UNVENTED_TEST_SOURCE: Source;
+
+### build/index.d.ts#DOE_VENTED_TEST_SOURCE
+export declare const DOE_VENTED_TEST_SOURCE: Source;
 
 ### build/index.d.ts#DailyNeed
 export interface DailyNeed {
@@ -898,6 +916,7 @@ export interface HeatLine {
   readonly resource: string;
   readonly content: CookRead;
   readonly efficiency: CookRead;
+  readonly efficiencySource?: Source | undefined;
   readonly heat: CookRead;
   readonly vented: boolean;
   readonly rules: readonly HeatRule[];
@@ -1231,6 +1250,7 @@ export interface PropaneHeaterInput extends HeaterBase {
   readonly catalog?: SupplyCatalog | undefined;
   readonly code?: string | undefined;
   readonly vented?: boolean | undefined;
+  readonly ventedRating?: VentedRating | undefined;
 }
 
 ### build/index.d.ts#RAIN_COLLECTION_EFFICIENCY
@@ -1468,6 +1488,9 @@ export declare const TABLET_STOCK = "water.tablet";
 ### build/index.d.ts#THERMAL_TRANSMITTANCE_SOURCE
 export declare const THERMAL_TRANSMITTANCE_SOURCE: Source;
 
+### build/index.d.ts#UNVENTED_HEATER_EFFICIENCY
+export declare const UNVENTED_HEATER_EFFICIENCY: CookConstant;
+
 ### build/index.d.ts#UNVENTED_SLEEP_RULE
 export declare const UNVENTED_SLEEP_RULE: HeatRule;
 
@@ -1476,6 +1499,28 @@ export declare const USDA_CANNING_GUIDE_SOURCE: Source;
 
 ### build/index.d.ts#USGS_WATER_DENSITY_SOURCE
 export declare const USGS_WATER_DENSITY_SOURCE: Source;
+
+### build/index.d.ts#VENTED_HEATER_MINIMUMS
+export declare const VENTED_HEATER_MINIMUMS: readonly VentedHeaterMinimum[];
+
+### build/index.d.ts#VentedHeaterClass
+export type VentedHeaterClass = "gas-wall-fan" | "gas-wall-gravity" | "gas-floor" | "gas-room";
+
+### build/index.d.ts#VentedHeaterMinimum
+export interface VentedHeaterMinimum {
+  readonly rating: VentedHeaterClass;
+  readonly upTo: number | undefined;
+  readonly afue: number;
+  readonly source: Source;
+  readonly locator: string;
+  readonly check: CookCheck;
+}
+
+### build/index.d.ts#VentedRating
+export interface VentedRating {
+  readonly rating: VentedHeaterClass;
+  readonly inputBtuPerHour: number;
+}
 
 ### build/index.d.ts#WARMTH_NEED
 export declare const WARMTH_NEED = "warmth.shelter";
@@ -1720,6 +1765,9 @@ export declare function solarConverter(input: SolarPanelInput): SolarConverterRe
 
 ### build/index.d.ts#subsetConverters
 export declare function subsetConverters(catalog: SupplyCatalog, resources: Iterable<string>, subsets?: readonly ResourceSubset[], prefix?: string): SubsetConverter[];
+
+### build/index.d.ts#ventedHeaterMinimum
+export declare function ventedHeaterMinimum(rating: VentedRating): VentedHeaterMinimum;
 
 ### build/index.d.ts#warmthHeat
 export declare function warmthHeat(input: WarmthInput): WarmthHeat;

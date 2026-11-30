@@ -635,7 +635,11 @@ The converters:
 | `kerosene` | 1 gal of kerosene (`fuel.kerosene`) | `KEROSENE_HEAT_CONTENT` times the efficiency |
 
 - The efficiency of a wood stove is the low end of the range of its class in `WOOD_STOVE_EFFICIENCIES`. A lower efficiency gives more fuel, so this is the safe side. A cited efficiency of the caller replaces it.
-- No federal page that we read gives a percent for a propane or a kerosene space heater. Thus the caller gives the efficiency from the label, with its citation. Without it, the heater is a no read.
+- Since 0.11.0, an unvented propane or kerosene heater gets `UNVENTED_HEATER_EFFICIENCY`, 1. The DOE test of an unvented heater sets its output equal to its fuel input.
+- A vented propane heater gets the least efficiency of its row of `VENTED_HEATER_MINIMUMS`, from the input `ventedRating` (class and fuel input in `Btu/h`). Without a rating, it gets the lowest row, 57%.
+- The federal table applies to a heater made on or after April 16, 2013. For an older heater, give the efficiency from its label.
+- No federal standard that we read gives a least efficiency for a vented kerosene heater. Thus the caller gives the efficiency from the label, with its citation. Without it, the heater is a no read.
+- A cited efficiency of the caller replaces each default. The field `efficiencySource` of a line names the source of a default.
 - Propane in `lb` takes the propane resource of the catalog (default `fuel.propane`) and its cited fuel energy. Then a cook converter can share the store.
 - A cited rate of a heater, in its fuel for each hour, gives the limit `perDay` of its converter: the rate times 24 hours.
 - The days of each month come from a draw at the rate of that month.
@@ -660,12 +664,14 @@ The cited constants:
 | `PROPANE_HEAT_CONTENT` | 91,333 Btu for each gallon | The DOE notice 89 FR 83672 of October 17, 2024, footnote 8. The EIA page gives 91,452 Btu. The model takes the lower value, because it gives more fuel. |
 | `KEROSENE_HEAT_CONTENT` | 135,000 Btu for each gallon | The DOE notice, footnote 9. The ratio of the carbon factors of kerosene of EIA gives 134,986 Btu. |
 | `WOOD_STOVE_EFFICIENCIES` | Catalytic 63% to 84%, mean 78%. Non-catalytic 60% to 80%, mean 71%. | The EPA page Frequent Questions about Wood-Burning Appliances. The catalytic range is at the higher heating value. The page does not tell the basis of the other range. |
+| `UNVENTED_HEATER_EFFICIENCY` | 1 | 10 CFR Part 430, Subpart B, Appendix G, section 3.4: the rated output of an unvented gas, propane or oil heater equals its fuel input. Section 1.4.4 tests the oil heater with kerosene. |
+| `VENTED_HEATER_MINIMUMS` | Gas wall fan 75% to 76%, wall gravity 65% to 67%, floor 57% to 58%, room 61% to 68%, by fuel input | 10 CFR 430.32(i)(2), for a heater made on or after April 16, 2013. Appendix O, section 2.3.2, tests a vented heater with propane. |
 | `CO_ALARM_RULE` | A rule | The CPSC page Carbon Monoxide Questions and Answers: a battery alarm on each level and outside the sleeping areas. |
 | `UNVENTED_SLEEP_RULE` | A rule | The same CPSC page: no unvented fuel appliance in a room where persons sleep. |
 | `FUEL_INSPECTION_RULE` | A rule | The EPA page of wood appliances gives the CPSC rule of an inspection each year. |
 | `KEROSENE_GRADE_RULE` | A rule | The CPSC page Portable Heaters & Camping Equipment: only water-clear 1-K kerosene, and no gasoline. |
 
-The EIA, DOE, EPA and CPSC pages are works of the United States federal government (the license `us-public-domain` of guidebook). The EIA terms tell that its publications are in the public domain, but its photographs can have a copyright. The model takes only facts and short rules, with a citation. The DOE notice comes from govinfo.gov.
+The EIA, DOE, EPA and CPSC pages and the eCFR text of 10 CFR Part 430 are works of the United States federal government (the license `us-public-domain` of guidebook). The EIA terms tell that its publications are in the public domain, but its photographs can have a copyright. The model takes only facts and short rules, with a citation. The DOE notice comes from govinfo.gov.
 
 ## The power of a solar panel
 
