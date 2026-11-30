@@ -152,16 +152,19 @@ describe("jointDays", () => {
     expect(joint.takes).toEqual({ drink: { water: 15 }, food: { water: 5, grain: 2.5, fuel: 0.625 } });
   });
 
-  it("does not run a converter that takes nothing, as enduranceOf does", () => {
-    // A catcher with no inputs could give water at no cost. canRun refuses it, so a free maker cannot run in the program.
-    const layer: EnduranceLayer = {
-      ...POT,
-      converters: [...(POT.converters ?? []), { id: "catch", device: "roof", perDay: 100, takes: [], gives: { resource: "water", amount: 1 } }],
-    };
+  it("does not run a converter that takes nothing with no limit, as enduranceOf does", () => {
+    // A catcher with no inputs and no limit could give water at no cost. canRun refuses it, so a free maker cannot run in the program.
+    const catcher = { id: "catch", device: "roof", takes: [], gives: { resource: "water", amount: 1 } };
+    const layer: EnduranceLayer = { ...POT, converters: [...(POT.converters ?? []), catcher] };
     const joint = jointDays(layer, DRY, { at: AT }, ["drink", "food"]);
     expect(joint.days).toBe(5);
     expect(joint.runs).toEqual({ cook: 5 });
     expect(joint.capped).toEqual([]);
+    // With a limit of 100 L a day, the catcher is a source (M2-solar). Water is then no limit: the grain gives 5 / 0.5 = 10 days.
+    const source: EnduranceLayer = { ...POT, converters: [...(POT.converters ?? []), { ...catcher, perDay: 100 }] };
+    const fed = jointDays(source, DRY, { at: AT }, ["drink", "food"]);
+    expect(fed.days).toBeCloseTo(10, 6);
+    expect(fed.binding).toEqual(["grain"]);
   });
 
   it("does not use a converter whose device stops", () => {

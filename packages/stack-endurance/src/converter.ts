@@ -9,9 +9,20 @@ export function inputsOf(converter: Converter): Map<string, number> {
   return out;
 }
 
-/** This function tells if a converter can run in a case. Its device works, it takes a resource, and it gives an amount more than 0. */
+/**
+ * This function tells if a converter is a source (M2-solar): it takes nothing, and it has a limit `perDay` more than 0.
+ * Its runs of a day are lost when no draw uses them. Thus a take uses a source before a store.
+ */
+export function isSource(converter: Converter): boolean {
+  return converter.perDay !== undefined && converter.perDay > 0 && inputsOf(converter).size === 0;
+}
+
+/**
+ * This function tells if a converter can run in a case. Its device works, it takes a resource or it is a source, and it
+ * gives an amount more than 0.
+ */
 export function canRun(converter: Converter, stoppedParts: ReadonlySet<string>): boolean {
-  return converter.gives.amount > 0 && inputsOf(converter).size > 0 && (converter.device === undefined || !stoppedParts.has(converter.device));
+  return converter.gives.amount > 0 && (inputsOf(converter).size > 0 || isSource(converter)) && (converter.device === undefined || !stoppedParts.has(converter.device));
 }
 
 /**
