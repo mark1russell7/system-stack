@@ -25,12 +25,32 @@ Each table has its rows, the facts of its values and the sources of its facts.
 | Cabbage | 406.5 cwt/acre (2024) | `food.cabbage` | Vegetables handbook: cabbage for fresh market |
 | Carrots | 396.2 cwt/acre (2024) | `food.carrot` | Vegetables handbook: carrots for fresh market |
 
+The harvest of the table is the mean of the fields of the United States.
+
+## A home garden
+
+Since 0.0.2, a crop can have home rows (`home`) from a guide for home gardens. They give the space between rows, and the harvest and the seed for a length of a row. `homeYieldOf(crop)` gives the harvest and the seed for each m^2, as a range.
+
+| Crop | Rows apart | Seed in a 10-ft row | Harvest in a 10-ft row | Harvest for each m^2 | Seed for each m^2 |
+| --- | --- | --- | --- | --- | --- |
+| Potatoes | 24 to 42 in | 1 lb | 10 to 20 lb | 1.39 to 4.88 kg | 0.139 to 0.244 kg |
+| Sweet potatoes | 30 to 48 in | 15 slips | 8 to 12 lb | 0.98 to 2.34 kg | 4.0 to 6.5 plants |
+| Cabbage | 18 to 36 in | 10 transplants | 10 to 25 lb | 1.63 to 8.14 kg | 3.6 to 7.2 plants |
+| Carrots | 6 to 12 in | 1/20 oz | 7 to 10 lb | 3.42 to 9.76 kg | 1.5 to 3.1 g |
+| Pinto beans, dry | No read | No read | No read | No read | No read |
+
+- The area of a row is its length times the space between rows. The low end is the low value over the widest space. The high end is the high value over the narrowest space.
+- The source is Table 5 of the Virginia Cooperative Extension publication 426-331 (May 2025). Its terms permit public use, reprint and citation, with a credit to the authors and to Virginia Cooperative Extension.
+- The guide gives bush, lima and pole beans for a fresh harvest, and no dry beans. Thus the dry pinto beans have no read of a home garden.
+- A seed of slips or transplants is a count, in the unit `plant`.
+- `bedOf` takes the input `harvest`: `field` (the default), `home-low` or `home-high`. Two beds, one at each end, give the band of a home garden.
+
 The resource of each harvest is a food in kg of the supply catalog of [`@mark1russell7/market`](https://github.com/mark1russell7/market). Market has the one table of the food energy of each food, from FoodData Central. This package imports it, and does not keep a second copy.
 
 ## The rules of the data
 
 1. Each harvest is a cited rate: an amount for each area, with a fact that gives the amount.
-2. Each source has its license, its terms, its check date and the sha256 of the text that the parser read.
+2. Each source has its license, its terms, its check date and the sha256 of the text that was read.
 3. A value that no source gives is a no read with its reason. It is not a guess.
 4. The rows of the usual dates are the output of the parser of each handbook, not values typed by hand.
 
@@ -43,6 +63,7 @@ The resource of each harvest is a food in kg of the supply catalog of [`@mark1ru
 - `yields-source`: a row from a source that is not a handbook of the catalog.
 - `yields-duplicate`: two crops with one id.
 - `yields-format`: a format that is not `yield-catalog/1`.
+- `yields-home`: home rows that are not a record, or a no read with no reason. Also a range of 0 or less, a low end above its high end, or a unit that does not convert. A value of the home rows that its fact does not give is `yields-fact`.
 
 ## A first look
 
@@ -57,7 +78,7 @@ const bed = bedOf({
   crop: "potato",
   area: { value: 10, unit: "m^2" },
   dates: dates!,
-  // The catalog has no read of the seed, so the user gives the seed of 1 m^2.
+  // The seed of 1 m^2. homeYieldOf(cropOf("potato")) gives 0.139 to 0.244 kg for a home garden.
   seed: { resource: "seed.potato", amount: 0.25 },
   device: "garden",
 });
@@ -89,8 +110,9 @@ Each date is `MM-DD`. A span with its first day after its last day goes across t
 
 These values are no read. Each one has an item on the roadmap.
 
-- **The seed of each area.** No source of the catalog gives it for a home garden. The user gives it as input.
-- **The yields of a home garden.** The harvests are the means of the fields of the United States. A home garden gives a different yield. Extension pages with terms that permit reuse can give it later (M2-grow-home).
+- **The seed of a field.** No source of the catalog gives it. The home rows give the seed of a home garden.
+- **The home rows of dry beans.** The guide for home gardens gives no dry beans.
+- **The home rows of one place.** The guide is for Virginia. A guide for another place can give its own rows, with the same rules.
 - **The cooking of fresh crops.** The fuel, the water and the time to cook fresh potatoes are no read. The catalog also does not tell which fresh foods a person eats raw (M2-grow-cook).
 - **The local dates.** The rows of the catalog are the usual dates of a state. The dates of one place come from the land data of a user (LD19-season of prep-land).
 - **Seed from a harvest, and a harvest that spoils.** The season of stack-endurance does not read them yet (M2-grow-seed).
@@ -104,11 +126,14 @@ These values are no read. Each one has an item on the roadmap.
 | USDA NASS, Crop Production 2024 Summary | US public domain | The yield of pinto beans |
 | USDA NASS, Agricultural Handbook 628 | US public domain | The usual dates of the field crops |
 | USDA NASS, Agricultural Handbook 507 | US public domain | The usual dates of the vegetables |
+| Virginia Cooperative Extension, publication 426-331 | Reuse with credit (the gate rule of all-rights-reserved) | The home rows of potatoes, sweet potatoes, cabbage and carrots |
 
-The terms of each source are the policies of USDA: a work of the US federal government is in the public domain. `YIELD_SOURCES` has the URL and the sha256 of each text.
+The terms of each NASS source are the policies of USDA: a work of the US federal government is in the public domain. `YIELD_SOURCES` has the URL and the sha256 of each text.
+
+The terms of Virginia Cooperative Extension permit public use, reprint and citation with a credit. The guidebook gate has no license id for that grant. Thus the catalog uses the strictest rule that permits a fact (`all-rights-reserved`) and gives the credit (M2-grow-home-license).
 
 ## The entries
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-yields` | The catalog, the gate, `bedOf`, `seasonOf`, `datesOf`, `harvestPerArea` and the parsers. |
+| `@mark1russell7/stack-yields` | The catalog, the gate, `bedOf`, `seasonOf`, `datesOf`, `harvestPerArea`, `homeYieldOf` and the parsers. |
