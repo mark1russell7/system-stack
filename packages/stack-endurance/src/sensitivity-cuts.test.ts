@@ -4,7 +4,7 @@ import type { DurationCounts } from "@mark1russell7/system-stack";
 import { describe, expect, it } from "vitest";
 import { ENDURANCE_SCHEMA, type CaseCuts, type Cut, type EnduranceLayer, type Survival } from "./layer.ts";
 import { enduranceSensitivity, SENSITIVITY_RUNS, type SensitivityChance, type SensitivityOptions } from "./sensitivity.ts";
-import { eventStop, stopCurves, stopCuts, stopRebuild, survivalAt as curveAt } from "./shortfall.ts";
+import { eventStop, independentStop, stopCurves, stopCuts, stopRebuild, survivalAt as curveAt, upperStop } from "./shortfall.ts";
 
 // The gate of the interval of a stop of two or more cuts (M2-sensitivity-interval-many). Each name and each value is an example.
 
@@ -108,9 +108,42 @@ describe("the interval of the change of the chance for a stop of two cuts", () =
     expect(rebuild?.curvesWith([shorter, curveB])).toEqual(stopCurves(caseOf(cutOf(shorter, sumsA), cutOf(curveB, sumsB)), draw));
   });
 
+  it("gives an interval for each curve of the stop from one bootstrap (M2-interval-independent-upper)", () => {
+    const chance = tankChance(3, two(), 2);
+    const intervals = chance?.intervals;
+    expect(intervals?.event).toEqual(chance?.interval);
+    // Each cut stops the supply alone. Independent: 1 - (1 - A)(1 - B). Upper: min(1, A + B).
+    // Independent: S(3) = 1 - 0.35 * 0.55 = 0.8075 and S(5) = 1 - 0.65 * 0.8 = 0.48, so the change is 0.3275.
+    // The stop reads the product on a fine grid, so the match is to 5 places.
+    expect(chance?.change.independent).toBeCloseTo(0.3275, 5);
+    // Upper: S(3) = min(1, 0.65 + 0.45) = 1 and S(5) = 0.35 + 0.2 = 0.55, so the change is 0.45.
+    expect(chance?.change.upper).toBeCloseTo(0.45, 12);
+    for (const curve of ["event", "independent", "upper"] as const) {
+      const interval = intervals?.[curve];
+      expect(interval?.runs).toBe(SENSITIVITY_RUNS);
+      expect(interval?.low).toBeLessThan(chance?.change[curve] ?? Number.NaN);
+      expect(interval?.high).toBeGreaterThan(chance?.change[curve] ?? Number.NaN);
+      expect(interval?.low).toBeGreaterThanOrEqual(0);
+      expect(interval?.high).toBeLessThanOrEqual(1);
+      expect(interval?.se).toBeCloseTo(((interval?.high ?? 0) - (interval?.low ?? 0)) / (2 * Z95), 12);
+    }
+    // The independent change uses both cuts, so its interval differs from the event interval.
+    expect(intervals?.independent).not.toEqual(intervals?.event);
+    // The same query gives the same three intervals.
+    expect(tankChance(3, two(), 2)?.intervals).toEqual(intervals);
+  });
+
+  it("gives three equal intervals for one cut, and three intervals of 0 to 0 when the days do not change", () => {
+    const alone = tankChance(3, { ...two(), cuts: [cutOf(curveA, sumsA)] }, 2);
+    expect(alone?.intervals).toEqual({ event: alone?.interval, independent: alone?.interval, upper: alone?.interval });
+    const none = { se: 0, low: 0, high: 0, runs: SENSITIVITY_RUNS };
+    expect(tankChance(3, two(), 2, { horizon: 2 })?.intervals).toEqual({ event: none, independent: none, upper: none });
+  });
+
   it("has no interval when one cut has no sums and no counts, and refuses bad runs", () => {
     const { sums: _, ...bare } = cutOf(curveB, sumsB);
     expect(tankChance(3, caseOf(cutOf(curveA, sumsA), bare), 2)?.interval).toBeUndefined();
+    expect(tankChance(3, caseOf(cutOf(curveA, sumsA), bare), 2)?.intervals).toBeUndefined();
     expect(() => tankChance(3, two(), 2, { runs: 0 })).toThrow(RangeError);
     expect(() => tankChance(3, two(), 2, { runs: 2.5 })).toThrow(RangeError);
   });
@@ -149,22 +182,37 @@ describe("the coverage of the interval of a stop of two cuts", () => {
   it("holds the true change in about 95% of the samples (Wilson gate)", () => {
     // The true event curve from the true curves through the same shortfall function, on a fine grid.
     const trueCurve = (rate: number): Survival => [...Array.from({ length: 401 }, (_, index): [number, number] => [index / 10, Math.exp(-rate * (index / 10))]), [1000, 0]];
-    const truth = eventStop(RATES.map(trueCurve), (cuts) => cuts.length > 0);
-    const trueChange = 1 - curveAt(truth, 4) - (1 - curveAt(truth, 2));
+    const curves = RATES.map(trueCurve);
+    const truth = eventStop(curves, (cuts) => cuts.length > 0);
+    const changeOf = (curve: Survival): number => 1 - curveAt(curve, 4) - (1 - curveAt(curve, 2));
+    const trueChange = changeOf(truth);
     expect(trueChange).toBeCloseTo(Math.exp(-0.5) - Math.exp(-1), 12);
+    // Each cut stops the supply alone, so the minimal sets are [0] and [1].
+    const sets = [[0], [1]];
+    const trueChanges = { event: trueChange, independent: changeOf(independentStop(curves, sets)!), upper: changeOf(upperStop(curves, sets)) };
     const started = performance.now();
-    let held = 0;
+    const held = { event: 0, independent: 0, upper: 0 };
     for (let sample = 0; sample < SAMPLES; sample += 1) {
       const caseCuts = caseOf(sampleCut(RATES[0], `a${String(sample)}`, sample % 2 === 0), sampleCut(RATES[1], `b${String(sample)}`, sample % 2 === 1), `sample-${String(sample)}`);
-      const interval = tankChance(2, caseCuts, 2, { runs: RUNS })?.interval;
-      expect(interval?.runs).toBe(RUNS);
-      if (interval !== undefined && interval.low <= trueChange && trueChange <= interval.high) held += 1;
+      const intervals = tankChance(2, caseCuts, 2, { runs: RUNS })?.intervals;
+      expect(intervals?.event.runs).toBe(RUNS);
+      for (const curve of ["event", "independent", "upper"] as const) {
+        const interval = intervals?.[curve];
+        if (interval !== undefined && interval.low <= trueChanges[curve] && trueChanges[curve] <= interval.high) held[curve] += 1;
+      }
     }
     const seconds = (performance.now() - started) / 1000;
-    const band = wilson(held, SAMPLES);
-    // The gate: the Wilson interval of the coverage meets the band 0.92 to 0.98 around 0.95.
-    expect(band.high).toBeGreaterThanOrEqual(0.92);
-    expect(band.low).toBeLessThanOrEqual(0.98);
-    console.info(`coverage ${String(held)}/${String(SAMPLES)}, Wilson ${band.low.toFixed(3)} to ${band.high.toFixed(3)}, ${seconds.toFixed(1)} s`);
+    for (const curve of ["event", "independent", "upper"] as const) {
+      const band = wilson(held[curve], SAMPLES);
+      console.info(`${curve} coverage ${String(held[curve])}/${String(SAMPLES)}, Wilson ${band.low.toFixed(3)} to ${band.high.toFixed(3)}`);
+    }
+    // The gate: the Wilson interval of the coverage meets the band 0.92 to 0.98 around 0.95, for each curve.
+    // On 2026-11-30, the counts were 188, 185 and 188 of 200. The upper curve has no kink in these samples.
+    for (const curve of ["event", "independent", "upper"] as const) {
+      const band = wilson(held[curve], SAMPLES);
+      expect(band.high).toBeGreaterThanOrEqual(0.92);
+      expect(band.low).toBeLessThanOrEqual(0.98);
+    }
+    console.info(`${seconds.toFixed(1)} s`);
   }, 120_000);
 });
