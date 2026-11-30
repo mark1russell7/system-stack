@@ -157,6 +157,7 @@ interface Chance {
   readonly low?: number | undefined;
   readonly high?: number | undefined;
   readonly source?: string | undefined;
+  readonly license?: string | undefined;
   readonly wait?: number | undefined;
   readonly delay?: readonly DelayPoint[] | undefined;
 }
@@ -182,6 +183,7 @@ interface KindChance {
   readonly low?: number | undefined;
   readonly high?: number | undefined;
   readonly source: string;
+  readonly license?: string | undefined;
   readonly wait?: number | undefined;
   readonly delay?: readonly DelayPoint[] | undefined;
 }

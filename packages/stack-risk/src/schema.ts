@@ -25,6 +25,7 @@ const chance = z.strictObject({
   low: z.number().optional(),
   high: z.number().optional(),
   source: z.string().optional(),
+  license: z.string().min(1).optional(),
   wait: z.number().optional(),
   delay: z.array(point).readonly().optional(),
 });
@@ -35,6 +36,7 @@ const kind = z.strictObject({
   low: z.number().optional(),
   high: z.number().optional(),
   source: z.string().min(1),
+  license: z.string().min(1).optional(),
   wait: z.number().optional(),
   delay: z.array(point).readonly().optional(),
 });

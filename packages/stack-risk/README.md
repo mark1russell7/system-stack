@@ -67,6 +67,7 @@ const layer: RiskLayer = {
 | `works` | The chance that the part works at a moment, when each of its needs holds. |
 | `low`, `high` | The ends of the interval of `works`, from 0 to 1, with `low <= works <= high`. The default of each is `works`. |
 | `source` | The source of the number, for example a service agreement or a measured period. |
+| `license` | The license of the source, as a license id of the source gate of `@mark1russell7/guidebook`, for example `public-domain`. |
 | `wait` | The wait of the part before it starts, in seconds, for example the wait of the rank of a copy. The default is 0. |
 | `delay` | The points of the distribution of the time from the end of the wait to the end of the work, when the part works. Each point is `{ within, chance }`: the chance that the time is `within` seconds or less. |
 
@@ -78,6 +79,7 @@ A kind record gives the chance of each part of one kind with no chance record of
 | `works` | The chance that a part of the kind works at a moment, when each of its needs holds. |
 | `low`, `high` | The ends of the interval of `works`, as in a chance record. |
 | `source` | The source of the number. It is necessary, because one default is for many parts. |
+| `license` | The license of the source, as in a chance record. |
 | `wait` | The wait of each part of the kind before it starts, in seconds. The default is 0. |
 | `delay` | The delay points of each part of the kind, as in a chance record. |
 

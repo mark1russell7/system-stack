@@ -44,6 +44,11 @@ export interface Chance {
   readonly high?: number | undefined;
   /** The source of the number, for example the service agreement of a provider or a measured period. */
   readonly source?: string | undefined;
+  /**
+   * The license of the source, as the license id of the source gate of `@mark1russell7/guidebook`, for example
+   * `public-domain` or `cc-by-4.0`. A gate can thus examine each cited chance.
+   */
+  readonly license?: string | undefined;
   /** The wait of the part before it starts, in seconds, for example the wait of the rank of a copy. The default is 0. */
   readonly wait?: number | undefined;
   /**
@@ -68,6 +73,11 @@ export interface KindChance {
   readonly high?: number | undefined;
   /** The source of the number. A default for many parts needs its reason, so the source is necessary. */
   readonly source: string;
+  /**
+   * The license of the source, as the license id of the source gate of `@mark1russell7/guidebook`, for example
+   * `public-domain` or `cc-by-4.0`. A gate can thus examine each cited chance.
+   */
+  readonly license?: string | undefined;
   /** The wait of each part of the kind before it starts, in seconds. The default is 0. */
   readonly wait?: number | undefined;
   /** The distribution of the time of each part of the kind, as in `Chance`. */
@@ -126,8 +136,8 @@ export function partChances(layer: RiskLayer, stack: Stack): Map<string, Chance>
   for (const part of stack.parts) {
     const record = kinds.get(part.kind);
     if (record === undefined || chances.has(part.id)) continue;
-    const { works, low, high, source, wait, delay } = record;
-    chances.set(part.id, { part: part.id, works, low, high, source, wait, delay });
+    const { works, low, high, source, license, wait, delay } = record;
+    chances.set(part.id, { part: part.id, works, low, high, source, license, wait, delay });
   }
   return chances;
 }

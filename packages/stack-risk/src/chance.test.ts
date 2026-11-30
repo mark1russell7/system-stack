@@ -83,12 +83,12 @@ describe("worksChance", () => {
   });
 
   it("uses the kind record of a part with no record of its own, and the record of the part before it", () => {
-    const kinds: RiskLayer = { schema: RISK_SCHEMA, goals: [], chances: [{ part: "b", works: 0.9 }], kinds: [{ kind: "x", works: 0.5, source: "A default" }] };
+    const kinds: RiskLayer = { schema: RISK_SCHEMA, goals: [], chances: [{ part: "b", works: 0.9 }], kinds: [{ kind: "x", works: 0.5, source: "A default", license: "public-domain" }] };
     const result = exact(worksChance(kinds, pair, "a"));
     // b works with 0.9 from its own record, c with 0.5 from its kind. The function a has no record and no kind record.
     expect(result.value).toBeCloseTo(1 - 0.1 * 0.5, 12);
     expect(result.assumed).toEqual([]);
-    expect(partChances(kinds, pair)).toEqual(new Map([["b", { part: "b", works: 0.9 }], ["c", { part: "c", works: 0.5, source: "A default" }]]));
+    expect(partChances(kinds, pair)).toEqual(new Map([["b", { part: "b", works: 0.9 }], ["c", { part: "c", works: 0.5, source: "A default", license: "public-domain" }]]));
     // The first kind record of a kind is used.
     const twice: RiskLayer = { ...kinds, kinds: [{ kind: "x", works: 0.5, source: "A" }, { kind: "x", works: 0.1, source: "B" }] };
     expect(exact(worksChance(twice, pair, "a")).value).toBeCloseTo(0.95, 12);
