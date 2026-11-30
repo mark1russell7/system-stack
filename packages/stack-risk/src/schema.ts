@@ -22,7 +22,21 @@ const point = z.strictObject({
 const chance = z.strictObject({
   part: id,
   works: z.number(),
+  low: z.number().optional(),
+  high: z.number().optional(),
   source: z.string().optional(),
+  license: z.string().min(1).optional(),
+  wait: z.number().optional(),
+  delay: z.array(point).readonly().optional(),
+});
+
+const kind = z.strictObject({
+  kind: id,
+  works: z.number(),
+  low: z.number().optional(),
+  high: z.number().optional(),
+  source: z.string().min(1),
+  license: z.string().min(1).optional(),
   wait: z.number().optional(),
   delay: z.array(point).readonly().optional(),
 });
@@ -42,6 +56,7 @@ export const riskSchema: z.ZodType<RiskLayer> = z.strictObject({
   schema: z.literal(RISK_SCHEMA),
   goals: z.array(goal).readonly(),
   chances: z.array(chance).readonly().optional(),
+  kinds: z.array(kind).readonly().optional(),
   accepted: z.array(accepted).readonly().optional(),
 });
 

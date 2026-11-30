@@ -1,3 +1,5 @@
+import type { Stack } from "@mark1russell7/system-stack";
+
 // The records of the risk add-on. They are one layer of a stack, with the key `risk/1` in `Stack.layers`.
 // A goal tells how many failures a part must survive. The answers are queries over the stack: the layer keeps no list of risks.
 
@@ -36,14 +38,49 @@ export interface Chance {
   readonly part: string;
   /** The chance that the part works at a moment, from 0 to 1, when each of its needs holds. */
   readonly works: number;
+  /** The low end of the interval of the chance, from 0 to `works`. The default is `works`. */
+  readonly low?: number | undefined;
+  /** The high end of the interval of the chance, from `works` to 1. The default is `works`. */
+  readonly high?: number | undefined;
   /** The source of the number, for example the service agreement of a provider or a measured period. */
   readonly source?: string | undefined;
+  /**
+   * The license of the source, as the license id of the source gate of `@mark1russell7/guidebook`, for example
+   * `public-domain` or `cc-by-4.0`. A gate can thus examine each cited chance.
+   */
+  readonly license?: string | undefined;
   /** The wait of the part before it starts, in seconds, for example the wait of the rank of a copy. The default is 0. */
   readonly wait?: number | undefined;
   /**
    * The distribution of the time from the end of the wait to the end of the work of the part, when the part works. The
    * times of the points increase, and their chances do not decrease. No points tell a time of 0.
    */
+  readonly delay?: readonly DelayPoint[] | undefined;
+}
+
+/**
+ * The chance of each part of one kind that has no chance record of its own, for example of each secret or each DNS zone.
+ * A record of a part comes before the record of its kind. Thus a kind record gives a default, and a part record gives an exception.
+ */
+export interface KindChance {
+  /** The `kind` of the parts. */
+  readonly kind: string;
+  /** The chance that a part of the kind works at a moment, from 0 to 1, when each of its needs holds. */
+  readonly works: number;
+  /** The low end of the interval of the chance of each part of the kind, from 0 to `works`. The default is `works`. */
+  readonly low?: number | undefined;
+  /** The high end of the interval of the chance of each part of the kind, from `works` to 1. The default is `works`. */
+  readonly high?: number | undefined;
+  /** The source of the number. A default for many parts needs its reason, so the source is necessary. */
+  readonly source: string;
+  /**
+   * The license of the source, as the license id of the source gate of `@mark1russell7/guidebook`, for example
+   * `public-domain` or `cc-by-4.0`. A gate can thus examine each cited chance.
+   */
+  readonly license?: string | undefined;
+  /** The wait of each part of the kind before it starts, in seconds. The default is 0. */
+  readonly wait?: number | undefined;
+  /** The distribution of the time of each part of the kind, as in `Chance`. */
   readonly delay?: readonly DelayPoint[] | undefined;
 }
 
@@ -64,6 +101,8 @@ export interface RiskLayer {
   readonly schema: typeof RISK_SCHEMA;
   readonly goals: readonly Goal[];
   readonly chances?: readonly Chance[] | undefined;
+  /** The chance of each kind of parts. A part with no chance record gets the record of its kind. */
+  readonly kinds?: readonly KindChance[] | undefined;
   readonly accepted?: readonly Accepted[] | undefined;
 }
 
@@ -82,6 +121,31 @@ export function chancesByPart(layer: RiskLayer): Map<string, Chance> {
   const chances = new Map<string, Chance>();
   for (const chance of layer.chances ?? []) if (!chances.has(chance.part)) chances.set(chance.part, chance);
   return chances;
+}
+
+/**
+ * This function gives the chance record of each part of a stack that has one. It is the record of the part, or else
+ * the record of its kind, with the `id` of the part. The first record of a part or of a kind is used. A part with neither
+ * record is not in the map. The function is pure.
+ */
+export function partChances(layer: RiskLayer, stack: Stack): Map<string, Chance> {
+  const chances = chancesByPart(layer);
+  const kinds = new Map<string, KindChance>();
+  for (const record of layer.kinds ?? []) if (!kinds.has(record.kind)) kinds.set(record.kind, record);
+  if (kinds.size === 0) return chances;
+  for (const part of stack.parts) {
+    const record = kinds.get(part.kind);
+    if (record === undefined || chances.has(part.id)) continue;
+    const { works, low, high, source, license, wait, delay } = record;
+    chances.set(part.id, { part: part.id, works, low, high, source, license, wait, delay });
+  }
+  return chances;
+}
+
+/** This function tells if the interval of a chance record is valid: `low` and `high` are chances, with `low <= works <= high`. */
+export function intervalValid(record: { readonly works: number; readonly low?: number | undefined; readonly high?: number | undefined }): boolean {
+  const { works, low = works, high = works } = record;
+  return isChance(works) && isChance(low) && isChance(high) && low <= works && works <= high;
 }
 
 /** This function tells if a value is a chance: a number from 0 to 1. */
