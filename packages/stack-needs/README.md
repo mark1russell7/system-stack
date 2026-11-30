@@ -19,6 +19,7 @@ Each function is a plain function with no clock, no network and no file.
 | `OpenedWaste` | The containers of one product with no cold storage: the count, the energy of one container, the feed, the energy used and the waste. |
 | `CookFragment` | A fragment of an endurance layer: the resources and one cook converter for each dry resource with a read. It has the form of `EnduranceLayer`. |
 | `CookLine` | The energy, the cook water, the heat to boil, the stove time and the fuel of one pot of one dry food, each a read or a no read. |
+| `WaterTreatFragment` | A fragment of an endurance layer: the resources, the stores of the treatment supplies and one converter for each method with a read. It has the form of `EnduranceLayer`. |
 | `ResourceSubset` | A resource and a wider resource. Each unit of the resource is also a unit of the wider resource, for example `water.bottled` in `water.stored`. |
 | `CitedFormulaWater` | The rule of the mix water of infant formula powder: the resource, the quotes of the source, the cleaning water as a no read and the citation. |
 
@@ -279,6 +280,71 @@ The cited constants:
 
 The two sources are works of the United States federal government (the license `us-public-domain` of guidebook).
 
+## The water of a raw source
+
+Since 0.10.15, `waterTreatFragment` makes raw water safe to drink, as converters of an endurance layer. Raw water is water from a spring, a stream, a pond or rain. Each converter takes raw water (`water.raw`) and a treatment supply. It gives the same volume of safe water in `water.stored`, the resource of the drinking water.
+
+```ts
+import { SUPPLY_CATALOG } from "@mark1russell7/market/supplies";
+import { waterTreatFragment } from "@mark1russell7/stack-needs";
+
+const water = waterTreatFragment({
+  // Made-up amounts: 200 L of raw water, one reverse osmosis filter of 400 L, 50 mL of 6% bleach and 20 tablets of 1 L.
+  raw: { liters: 200, cite: "example.raw" },
+  filter: { rating: "reverse-osmosis", liters: 400, count: 1, cite: "example.filter" },
+  bleach: { percent: 6, milliliters: 50, cite: "example.bleach" },
+  tablet: { liters: 1, count: 20, cite: "example.tablet" },
+  // Made-up stove and share, as in the cook example.
+  boil: {
+    catalog: SUPPLY_CATALOG,
+    stove: { fuel: "fuel.propane", rate: { amount: 227, unit: "g", per: { amount: 90, unit: "min" }, fact: "example.stove" } },
+    share: { value: 0.5, heating: "higher", cite: "example.share" },
+    pot: { value: 2, unit: "L" },
+  },
+});
+// water.layer has the stores of the supplies and the converters treat:filter, treat:bleach, treat:tablet and treat:boil.
+```
+
+The converters:
+
+| Method | One run takes | One run gives |
+| --- | --- | --- |
+| `boil` | The water of one pot and the fuel of the pot | The water of the pot |
+| `filter` | 1 L of raw water and 1 L of filter capacity (`water.filter`), and a chemical dose for a filter that does not remove viruses | 1 L |
+| `bleach` | 1 L of raw water and the cited dose of bleach (`water.bleach`, in `mL`) | 1 L |
+| `tablet` | 1 L of raw water and `1 / liters` tablets (`water.tablet`) | 1 L |
+
+- The boil fuel has the rules of the cook fuel. The heat is the water mass times `WATER_SPECIFIC_HEAT` times the rise to 100 °C. The water mass takes 1 kg/L (`WATER_DENSITY_MAX`).
+- The rolling boil then adds the full stove rate for 1 min (`BOIL_MINUTES`). Above 1000 m (`LONG_BOIL_ELEVATION`), it adds 3 min (`LONG_BOIL_MINUTES`). Below sea level, the fuel is a no read.
+- The steam of the boil takes some water. No cited rate gives it, so the converter gives back all the water of the pot.
+- The capacity of a filter in `L` is a fact of its label, from the caller. Only a reverse osmosis filter removes viruses, so only that class gives safe water alone.
+- Each other class of filter also takes a chemical dose: the bleach dose, else the tablet dose. CDC tells to add a chemical disinfectant after such a filter. With no dose, the filter is a no read.
+- The bleach dose is 0.1 mL/L for 5% to 9% sodium hypochlorite, and 0.5 mL/L for 1%. A different strength is a no read. With the input `cloudy`, the dose is two times the table.
+- CDC and EPA tell to follow the label of a tablet. Thus the liters of one tablet are a fact of the label, from the caller.
+- The wait of 30 min after the bleach (`CHLORINE_WAIT`) does not change the days.
+- The raw water is a store. A source converter of raw water also works, but it makes `enduranceOf` read the days in segments, as for a season.
+
+The gate of the fragment:
+
+- With no raw water, no converter has an input, so the days do not change.
+- With raw water and no fuel, filter capacity, bleach or tablets, the days do not change.
+- When a treatment supply is used up first, the field `binding` of `enduranceOf` names its resource, for example `water.bleach`.
+
+The cited constants:
+
+| Name | Value | Source |
+| --- | --- | --- |
+| `BOIL_MINUTES` | 1 min | The CDC page How to Make Water Safe in an Emergency: "Bring clear water to a rolling boil for 1 minute". The EPA page Emergency Disinfection of Drinking Water gives the same time. |
+| `LONG_BOIL_MINUTES` | 3 min | The CDC page gives 3 minutes above 6,500 feet. The EPA page gives three minutes above its elevation. |
+| `LONG_BOIL_ELEVATION` | 1000 m | The EPA page gives "5,000 feet (1,000 meters)". The two values do not agree, because 5,000 ft is 1524 m. The CDC page gives 6,500 ft (1981.2 m). The model takes the lowest value, because it gives the most fuel. |
+| `BLEACH_DOSES` | 0.1 mL/L (5% to 9%), 0.5 mL/L (1%) | The CDC emergency page. The EPA page checks the first dose: 2 drops for 1 quart or liter of 6% or 8.25% bleach. |
+| `CLOUDY_BLEACH_FACTOR` | 2 | The CDC emergency page: double the bleach for cloudy, murky, colored or very cold water. The EPA page gives the same rule. |
+| `CHLORINE_WAIT` | 30 min | The CDC emergency page gives at least 30 minutes. The EPA page gives 30 minutes. |
+| `FILTER_RATINGS` | 4 classes | The CDC page About Water Treatment Options When Hiking, Camping, or Traveling gives the germs that each class removes. |
+| `FILTER_DISINFECT` | A rule | The CDC emergency page: after a filter, add a chemical disinfectant. |
+
+The CDC and EPA pages are works of the United States federal government (the license `us-public-domain` of guidebook). The CDC terms tell that most of its web content is in the public domain. The EPA disclaimers tell that a document can have other terms. The EPA page has no copyright notice, and the model takes only facts, with a citation.
+
 ## The water of infant formula powder
 
 `formulaMixFragment` turns the infant formula powder of a buy list into one converter of an endurance layer. The converter needs no fuel. One run is 1 kg of powder. The run takes the powder and its mix water, and gives the energy of the powder as ready formula. Thus a powder with no water gives no feed.
@@ -501,4 +567,4 @@ The read goes into `deviceFragment` through the input `needs`. Then the need of 
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation`, `pvcalcRatios` and `PVGIS_SOURCE`. |
+| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `waterTreatFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation`, `pvcalcRatios` and `PVGIS_SOURCE`. |
