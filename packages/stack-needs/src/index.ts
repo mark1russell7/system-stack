@@ -12,3 +12,4 @@ export * from "./warmth.ts";
 export * from "./solar.ts";
 export * from "./water.ts";
 export * from "./heat.ts";
+export * from "./rain.ts";
