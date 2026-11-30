@@ -154,6 +154,33 @@ if (storm !== undefined) {
 }
 ```
 
+## The days for one unit of money
+
+`daysPerDollar(sensitivity, prices, options)` names the next buy. It ranks the inputs of a sensitivity by the days that they add for one unit of money. Since 0.8.25 (M2-days-per-dollar).
+
+- The prices are input data: a `PriceTable` with a currency code and the price of one unit of each input. The caller owns the source of the prices.
+- The key of a price is the key of the input, for example `store:jugs`. The kind and the target are not sufficient, because the inputs of one converter have one target.
+- The function reads the result of `enduranceSensitivity`. It does not calculate the days again.
+- `perUnit` gives the days of each level for one unit of the input. `perDollar` divides them by the price.
+- The rank is by level, as the rank of the sensitivity. It compares the days for one unit of money of the first level, then of the next level. The largest value comes first. Two equal inputs go in the order of their keys.
+- Thus a buy that adds days to a higher level comes before each buy for a lower level.
+- An input with a change of 0 days stays in the rank, after each input that adds days at its level.
+- An input with no price has no rank. It goes in `unpriced` with the reason `no-price`. It does not get a price of 0.
+- A price that is not a finite number more than 0 is a bad price. The input goes in `unpriced` with the reason `bad-price`. The function does not throw, so one bad price does not stop the rank.
+- `unused` names each key of the table that is not the key of an input. Thus an error in a key shows.
+
+```ts
+import { daysPerDollar, enduranceSensitivity, SAMPLE_ENDURANCE } from "@mark1russell7/stack-endurance";
+
+const storm = SAMPLE_ENDURANCE.cases?.find((item) => item.case === "storm");
+if (storm !== undefined) {
+  const sensitivity = enduranceSensitivity(SAMPLE_ENDURANCE, storm, { at: "2026-12-01" });
+  const prices = { currency: "XTS", prices: { "store:jugs": 0.5 } };
+  const rank = daysPerDollar(sensitivity, prices, { levels: SAMPLE_ENDURANCE.levels });
+  // rank.ranked[0] is the next buy. Each input with no price is in rank.unpriced.
+}
+```
+
 ## The joint days
 
 `jointDays(layer, caseCuts, options, needs)` gives the joint days of a set of draws. These are the largest count of days `d` at which each draw of the set holds `d` days together.
@@ -239,7 +266,7 @@ With no horizon, the drink takes all the water for 10 days, and the food gets 0 
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-endurance` | The records of a layer, the endurance, joint days, best endurance, shortfall and sensitivity queries, the gate, the join and a sample. |
+| `@mark1russell7/stack-endurance` | The records of a layer, the endurance, joint days, best endurance, shortfall and sensitivity queries, the rank of a buy by days for one unit of money, the gate, the join and a sample. |
 | `@mark1russell7/stack-endurance/schema` | `enduranceSchema`, the zod schema of a layer, with `parseEndurance`. |
 | `@mark1russell7/stack-endurance/add-on` | `enduranceAddOn`, the add-on in the form of the layer contract of the core. |
 

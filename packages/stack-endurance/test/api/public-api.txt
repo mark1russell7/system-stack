@@ -15,6 +15,8 @@ Converter: build/layer.chunk.d.ts#Converter
 CurveValues: build/index.d.ts#CurveValues
 type Cut: @mark1russell7/system-stack#Cut (external)
 type CutBound: @mark1russell7/system-stack#CutBound (external)
+DaysPerDollar: build/index.d.ts#DaysPerDollar
+DaysPerDollarOptions: build/index.d.ts#DaysPerDollarOptions
 DirectUse: build/layer.chunk.d.ts#DirectUse
 Draw: build/layer.chunk.d.ts#Draw
 DrawBand: build/index.d.ts#DrawBand
@@ -36,6 +38,8 @@ JointDays: build/index.d.ts#JointDays
 MINIMAL_STOP_CUTS: build/index.d.ts#MINIMAL_STOP_CUTS
 MonthDay: build/layer.chunk.d.ts#MonthDay
 OutlookOptions: build/index.d.ts#OutlookOptions
+PriceTable: build/index.d.ts#PriceTable
+PricedInput: build/index.d.ts#PricedInput
 type Prior: @mark1russell7/system-stack#Prior (external)
 RateRange: build/index.d.ts#RateRange
 Resource: build/layer.chunk.d.ts#Resource
@@ -60,6 +64,8 @@ StopCurveOptions: build/index.d.ts#StopCurveOptions
 StopCurves: build/index.d.ts#StopCurves
 Store: build/layer.chunk.d.ts#Store
 type Survival: @mark1russell7/system-stack#Survival (external)
+UnpricedInput: build/index.d.ts#UnpricedInput
+UnpricedReason: build/index.d.ts#UnpricedReason
 YEAR_STARTS: build/index.d.ts#YEAR_STARTS
 YearCase: build/index.d.ts#YearCase
 YearShortfall: build/index.d.ts#YearShortfall
@@ -72,6 +78,7 @@ caseShortfall: build/index.d.ts#caseShortfall
 caseStopped: build/index.d.ts#caseStopped
 checkEndurance: build/index.d.ts#checkEndurance
 curveFault: @mark1russell7/system-stack#curveFault (external)
+daysPerDollar: build/index.d.ts#daysPerDollar
 drawDemand: build/index.d.ts#drawDemand
 enduranceOf: build/index.d.ts#enduranceOf
 enduranceSensitivity: build/index.d.ts#enduranceSensitivity
@@ -158,6 +165,21 @@ export interface CurveValues {
   readonly upper: number;
 }
 
+### build/index.d.ts#DaysPerDollar
+export interface DaysPerDollar {
+  readonly case: string;
+  readonly at: IsoDate;
+  readonly currency: string;
+  readonly ranked: readonly PricedInput[];
+  readonly unpriced: readonly UnpricedInput[];
+  readonly unused: readonly string[];
+}
+
+### build/index.d.ts#DaysPerDollarOptions
+export interface DaysPerDollarOptions {
+  readonly levels: readonly string[];
+}
+
 ### build/index.d.ts#DrawBand
 export interface DrawBand {
   readonly shorter: BandValues;
@@ -223,6 +245,23 @@ export declare const MINIMAL_STOP_CUTS = 12;
 
 ### build/index.d.ts#OutlookOptions
 export type OutlookOptions = YearShortfallOptions;
+
+### build/index.d.ts#PriceTable
+export interface PriceTable {
+  readonly currency: string;
+  readonly prices: Readonly<Record<string, number>>;
+}
+
+### build/index.d.ts#PricedInput
+export interface PricedInput {
+  readonly id: string;
+  readonly kind: SensitivityKind;
+  readonly target: string;
+  readonly field: string;
+  readonly price: number;
+  readonly perUnit: Readonly<Record<string, number>>;
+  readonly perDollar: Readonly<Record<string, number>>;
+}
 
 ### build/index.d.ts#RateRange
 export interface RateRange {
@@ -342,6 +381,19 @@ export interface StopCurves {
   readonly bound: CutBound$1;
 }
 
+### build/index.d.ts#UnpricedInput
+export interface UnpricedInput {
+  readonly id: string;
+  readonly kind: SensitivityKind;
+  readonly target: string;
+  readonly field: string;
+  readonly perUnit: Readonly<Record<string, number>>;
+  readonly reason: UnpricedReason;
+}
+
+### build/index.d.ts#UnpricedReason
+export type UnpricedReason = "no-price" | "bad-price";
+
 ### build/index.d.ts#YEAR_STARTS
 export declare const YEAR_STARTS = 12;
 
@@ -391,6 +443,9 @@ export declare function caseStopped(caseCuts: CaseCuts, options: Pick<CaseOption
 
 ### build/index.d.ts#checkEndurance
 export declare function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceFault[];
+
+### build/index.d.ts#daysPerDollar
+export declare function daysPerDollar(sensitivity: Sensitivity, prices: PriceTable, options: DaysPerDollarOptions): DaysPerDollar;
 
 ### build/index.d.ts#drawDemand
 export declare function drawDemand(draw: Draw, caseCuts: CaseCuts): number;

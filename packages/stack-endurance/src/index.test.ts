@@ -24,6 +24,7 @@ describe("the root entry", () => {
       "hasEnduranceError",
       "joinEndurance",
       "enduranceSensitivity",
+      "daysPerDollar",
     ] as const) {
       expect(entry[name], name).toBeTypeOf("function");
     }
