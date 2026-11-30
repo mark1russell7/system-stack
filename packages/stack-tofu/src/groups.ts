@@ -1,4 +1,4 @@
-import type { TofuFault } from "./check.ts";
+import type { TofuFault } from "./codes.ts";
 import {
   BUILTIN_PROVIDER,
   copyName,

@@ -1,10 +1,12 @@
 import { dayNumber, stopped, type Stack } from "@mark1russell7/system-stack";
-import { canRun, deviceKey, inputsOf, isSource } from "./converter.ts";
+import { canRun, deviceKey, giftNeed, giftResource, inputsOf, isSource, monthlyShares, shareOf } from "./converter.ts";
 import { largestFit, type Try } from "./fit.ts";
 import type { CaseCuts, Converter, DirectUse, Draw, DrawEndurance, Endurance, EnduranceLayer, Harvest, IsoDate, Season } from "./layer.ts";
+import { dayOf, monthEdges, monthOf } from "./calendar.ts";
 import { inputClosure as closureOf } from "./program.ts";
 import { type ChargeRest, seasonDraw, storeCapacities } from "./seasonal.ts";
 import { bestShare } from "./share.ts";
+import { drawDemand, type SeasonSupply } from "./supply.ts";
 
 // The endurance query: the days that each draw holds when a case stops its supply.
 
@@ -44,52 +46,13 @@ export function caseStopped(caseCuts: CaseCuts, options: Pick<CaseOptions, "stac
   return out;
 }
 
-/** This function gives the day number of a date, or throws a `RangeError` for a date that is not `YYYY-MM-DD`. */
-function dayOf(date: IsoDate): number {
-  const day = dayNumber(date);
-  if (day === undefined) throw new RangeError(`The date "${date}" is not a date YYYY-MM-DD.`);
-  return day;
-}
-
-const DAY_MS = 86_400_000;
-
-/** This function gives the month of the day `day` after the start, 0 for January (M2-solar). It throws a `RangeError` for a bad date. */
-export function monthOf(start: IsoDate, day: number): number {
-  dayOf(start);
-  return new Date(Date.parse(`${start}T00:00:00Z`) + Math.floor(day) * DAY_MS).getUTCMonth();
-}
-
-/**
- * This function gives the days from the start to the first day of each month, in increasing order (M2-solar). Each
- * day is more than 0 and less than the horizon. It throws a `RangeError` for a date that is not `YYYY-MM-DD`.
- */
-export function monthEdges(start: IsoDate, horizon: number): number[] {
-  dayOf(start);
-  const first = Date.parse(`${start}T00:00:00Z`);
-  const date = new Date(first);
-  const out: number[] = [];
-  for (let month = date.getUTCMonth() + 1; ; month += 1) {
-    const day = Math.round((Date.UTC(date.getUTCFullYear(), month, 1) - first) / DAY_MS);
-    if (!(day < horizon)) break;
-    out.push(day);
-  }
-  return out;
-}
-
-/** This function gives the shares `monthly` of each device key of the converters with a limit and shares (M2-solar). */
-export function monthlyShares(converters: Iterable<Converter>): Map<string, readonly number[]> {
-  const out = new Map<string, readonly number[]>();
-  for (const converter of converters) if (converter.monthly !== undefined && converter.perDay !== undefined) out.set(deviceKey(converter), converter.monthly);
-  return out;
-}
-
-/** This function gives the share of the device-days of a key in a month: its share `monthly`, or 1. */
-export function shareOf(shares: ReadonlyMap<string, readonly number[]>, key: string, month: number): number {
-  return shares.get(key)?.[month] ?? 1;
-}
-
 // The rule of a source is in converter.ts, with canRun. The root entry gives it (M2-solar).
 export { isSource };
+
+// The helpers that program.ts, seasonal.ts and share.ts also use are in leaf modules, so these files do not import endurance.ts. The root entry gives them from here.
+export { giftNeed, giftResource, monthlyShares, shareOf } from "./converter.ts";
+export { monthEdges, monthOf } from "./calendar.ts";
+export { drawDemand, type HarvestLot, type SeasonSupply } from "./supply.ts";
 
 /**
  * This function gives the amount of each resource in the stores at a date, by the code of the resource.
@@ -108,11 +71,6 @@ export function storeAmounts(layer: EnduranceLayer, at: IsoDate, stoppedParts: R
   return out;
 }
 
-/** This function gives the amount of a need for each day in a case: the rate of the draw times the factor of the case. */
-export function drawDemand(draw: Draw, caseCuts: CaseCuts): number {
-  return draw.perDay * (caseCuts.factors?.[draw.need] ?? 1);
-}
-
 /**
  * This function gives the draws that take from the stores in a case: each draw whose supply stops, with a demand more than 0.
  * The sequence is by the level (the order of `levels`), then by the code of the need.
@@ -125,16 +83,6 @@ export function caseDraws(layer: EnduranceLayer, caseCuts: CaseCuts, stoppedPart
   return layer.draws
     .filter((draw) => stoppedParts.has(draw.supply) && drawDemand(draw, caseCuts) > 0)
     .sort((a, b) => rank(a.level) - rank(b.level) || (a.need < b.need ? -1 : a.need > b.need ? 1 : 0));
-}
-
-/** This function gives the need that a converter gives, or `undefined` when it gives a resource. */
-export function giftNeed(converter: Converter): string | undefined {
-  return "need" in converter.gives ? converter.gives.need : undefined;
-}
-
-/** This function gives the resource that a converter gives, or `undefined` when it gives a need. */
-export function giftResource(converter: Converter): string | undefined {
-  return "resource" in converter.gives ? converter.gives.resource : undefined;
 }
 
 /** The converters of a case that make each resource, in the order of the layer, by the code of the resource. */
@@ -423,27 +371,6 @@ function sowings(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, stock
   }
   for (const store of stores) stock.set(store.resource, store.left);
   return { harvests: out, lots };
-}
-
-/** A lot of a harvest that the draws can take: its resource, its day, its spoil day (Infinity for none) and its amount. */
-export interface HarvestLot {
-  readonly resource: string;
-  readonly day: number;
-  readonly spoils: number;
-  readonly amount: number;
-}
-
-/** The supply of a case with a season: the stocks after the sowings, the sowings, and the lots of the harvests before the horizon. */
-export interface SeasonSupply {
-  /** The stock of each resource of the stores at `at`, less the inputs of the sowings. */
-  readonly stock: Map<string, number>;
-  readonly harvests: Harvest[];
-  /** The rest of each harvest after the later sowings, in the order of its day. Each lot has a day before the horizon and an amount more than 0. */
-  readonly lots: readonly HarvestLot[];
-  /** The horizon in days (`horizon` of the options, default `SEASON_HORIZON_DAYS`). */
-  readonly horizon: number;
-  /** The first day of the event (`start` of the options, or `at`). The shares `monthly` read the month of each day from it (M2-solar). */
-  readonly start: IsoDate;
 }
 
 /**

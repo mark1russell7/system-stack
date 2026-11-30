@@ -1,6 +1,6 @@
 // The events of the OE-417 annual summaries of DOE that are a physical attack on the grid with a loss of customers or load.
 // Each row is as the summary of its year prints it: the times are local times, and the counts are the text of the summary.
-import type { Oe417Event, Oe417File, Oe417Year } from "./oe417.ts";
+import type { Oe417Event, Oe417File, Oe417Year } from "./oe417-types.ts";
 
 /** The annual summary of each year that the events come from: its id at DOE, its address and the archived copy that was read. */
 export const OE417_FILES: Readonly<Record<string, Oe417File>> = {
