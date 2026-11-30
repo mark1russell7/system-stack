@@ -1,0 +1,117 @@
+import { quantity } from "@mark1russell7/quantity";
+import { cmp, equals, fromFloat, fromNumber, sub, toNumber, ZERO } from "@mark1russell7/rational";
+import { describe, expect, it } from "vitest";
+import { loanBalance, loanPayment, loanProblems, optionCosts, optionProblems, type LoanTerms, type SpendOption } from "./capital.ts";
+
+/**
+ * The fixed-rate loan of the sample Loan Estimate H-24(B) of Regulation Z (12 CFR 1026, appendix H), a work of the
+ * US government in the public domain: files.consumerfinance.gov/f/201403_cfpb_loan-estimate_fixed-rate-loan-sample-H24B.pdf,
+ * SHA-256 243551dbce6362e616328924eaf5b1818b734883d43ec91a73c160e5da52b385. Page 2 gives the loan amount $162,000, the
+ * interest rate 3.875 % and the monthly principal and interest $761.78. Page 4 gives $15,773 of principal paid off in 5 years.
+ */
+const H24B: LoanTerms = { principal: quantity(162000, "USD"), rate: 0.03875, months: 360 };
+
+/** This function rounds a number to the cent. */
+const cents = (value: number): number => Math.round(value * 100) / 100;
+
+describe("the payment of a loan", () => {
+  it("gives the monthly payment of the published sample H-24(B) to the cent", () => {
+    const loan = loanPayment(H24B);
+    expect(loan.payment.unit).toBe("USD/mo");
+    expect(cents(loan.payment.value)).toBe(761.78);
+  });
+
+  it("gives the principal paid off in 5 years of the published sample H-24(B) to the dollar", () => {
+    const paid = sub(fromNumber(162000), loanBalance(H24B, 60));
+    expect(Math.round(toNumber(paid))).toBe(15773);
+  });
+
+  it("gives a balance of exactly 0 after the last payment, and the principal before the first", () => {
+    expect(equals(loanBalance(H24B, 360), ZERO)).toBe(true);
+    expect(equals(loanBalance(H24B, 0), fromNumber(162000))).toBe(true);
+    expect(cmp(loanBalance(H24B, 180), loanBalance(H24B, 179))).toBe(-1);
+  });
+
+  it("gives the sum of the payments and the interest", () => {
+    const loan = loanPayment(H24B);
+    expect(loan.total.unit).toBe("USD");
+    expect(loan.total.value).toBeCloseTo(loan.payment.value * 360, 6);
+    expect(loan.interest.value).toBeCloseTo(loan.total.value - 162000, 6);
+  });
+
+  it("gives the principal divided by the count of months for a rate of 0", () => {
+    const loan = loanPayment({ principal: quantity(1200, "USD"), rate: 0, months: 12 });
+    expect(equals(loan.exact, fromNumber(100))).toBe(true);
+    expect(loan.interest.value).toBe(0);
+    expect(equals(loanBalance({ principal: quantity(1200, "USD"), rate: 0, months: 12 }, 5), fromNumber(700))).toBe(true);
+  });
+
+  it("refuses terms that are not valid", () => {
+    expect(loanProblems({ principal: quantity(0, "USD"), rate: -0.1, months: 1.5 })).toEqual([
+      "The principal is 0. It must be a finite amount more than 0.",
+      "The rate is -0.1. It must be a finite fraction of 0 or more.",
+      "The count of months is 1.5. It must be a whole number of 1 or more.",
+    ]);
+    expect(() => loanPayment({ principal: quantity(100, "USD"), rate: 0.05, months: 0 })).toThrow(RangeError);
+    expect(() => loanBalance(H24B, 361)).toThrow(RangeError);
+  });
+});
+
+/** Two sample options with no place and no person: a generator bought with cash, and a battery bought with a loan. */
+const GENERATOR: SpendOption = {
+  id: "generator",
+  title: "A portable generator",
+  price: { low: quantity(900, "USD"), high: quantity(1300, "USD") },
+  running: { low: quantity(10, "USD/mo"), high: quantity(25, "USD/mo") },
+  removed: { kind: "unread", note: "The sample has no read." },
+};
+const BATTERY: SpendOption = {
+  id: "battery",
+  title: "A home battery",
+  price: { low: quantity(12000, "USD"), high: quantity(15000, "USD") },
+  loan: { principal: quantity(10000, "USD"), rate: 0.08, months: 120 },
+  removed: { kind: "derived", value: 0.5, source: "A sample value." },
+  max: 1,
+};
+
+describe("the costs of an option", () => {
+  it("gives the price at the start and the running cost of each month for an option with no loan", () => {
+    expect(optionCosts(GENERATOR)).toEqual({ start: [900, 1300], month: [10, 25] });
+  });
+
+  it("moves the principal of a loan from the start to the payments of each month", () => {
+    const costs = optionCosts(BATTERY);
+    expect(costs.start).toEqual([2000, 5000]);
+    const month = costs.month;
+    expect(month).not.toBeNull();
+    const exact = costs.loan?.exact ?? ZERO;
+    // The interval holds the exact payment.
+    expect(cmp(fromFloat(month?.[0] ?? Infinity), exact)).toBeLessThanOrEqual(0);
+    expect(cmp(fromFloat(month?.[1] ?? -Infinity), exact)).toBeGreaterThanOrEqual(0);
+    expect(cents(month?.[0] ?? 0)).toBe(121.33);
+  });
+
+  it("converts a cost in another unit of time to each month", () => {
+    const yearly: SpendOption = { ...GENERATOR, running: { low: quantity(120, "USD/yr"), high: quantity(120, "USD/yr") } };
+    const month = optionCosts(yearly).month;
+    expect(month?.[0]).toBeCloseTo(10, 9);
+    expect(month?.[1]).toBeCloseTo(10, 9);
+  });
+
+  it("refuses an option that is not valid", () => {
+    expect(optionProblems({ ...GENERATOR, price: { low: quantity(5, "EUR"), high: quantity(6, "EUR") } }, "USD")).toEqual([
+      "The option generator: the price is in EUR, and it does not convert to USD.",
+    ]);
+    expect(optionProblems({ ...GENERATOR, price: { low: quantity(9, "USD"), high: quantity(8, "USD") } }, "USD")).toEqual([
+      "The option generator: the low end of the price is more than its high end.",
+    ]);
+    expect(optionProblems({ ...BATTERY, loan: { principal: quantity(13000, "USD"), rate: 0.08, months: 120 } }, "USD")).toEqual([
+      "The option battery: the principal of the loan is more than the low end of the price.",
+    ]);
+    expect(optionProblems({ ...BATTERY, removed: { kind: "cited", value: -1, source: "x" }, max: 0 }, "USD")).toEqual([
+      "The option battery: the removed risk is -1. It must be a finite number of 0 or more.",
+      "The option battery: the largest count of units is 0. It must be a whole number of 1 or more.",
+    ]);
+    expect(() => optionCosts({ ...GENERATOR, price: { low: quantity(5, "EUR"), high: quantity(6, "EUR") } })).toThrow(RangeError);
+  });
+});
