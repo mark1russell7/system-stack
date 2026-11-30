@@ -640,8 +640,8 @@ importers:
   packages/stack-yields:
     dependencies:
       '@mark1russell7/guidebook':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.11.2
+        version: 0.11.2
       '@mark1russell7/market':
         specifier: ^0.12.0
         version: 0.12.0
@@ -1002,6 +1002,10 @@ packages:
 
   '@mark1russell7/geo@0.5.25':
     resolution: {integrity: sha512-TVtKQSZuYj956Xx1I9habtarI2kcwoE9mGDZaREIGqDaPl9rLj4iyyjLSLyYbz1h4zXy8/EA1XpyWm6b4PgN3Q==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/guidebook@0.11.2':
+    resolution: {integrity: sha512-JkmVzRB3teJ4PCw7OaxrVCHr8Uiv9BKEirL3w/oxnrFwddOGvI6ir+ROP++S8YnxvPujkmf3xu76Rk7C2QaVBA==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/guidebook@0.4.0':
@@ -2661,6 +2665,10 @@ snapshots:
       '@mark1russell7/predicates': 0.1.5
     transitivePeerDependencies:
       - zod
+
+  '@mark1russell7/guidebook@0.11.2':
+    dependencies:
+      '@mark1russell7/text': 0.0.28
 
   '@mark1russell7/guidebook@0.4.0': {}
 
