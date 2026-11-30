@@ -260,9 +260,11 @@ export function capitalProblems(input: CapitalInput): string[] {
 }
 
 /**
- * This function gives the plan that removes the most risk for each dollar, in a spend limit and a monthly income.
+ * This function gives a greedy plan in a spend limit and a monthly income: the order by removed risk for each share of a budget.
  * It uses the budgeted greedy choice of `@mark1russell7/strategy-search` with two budgets: the start and each month.
- * Each cost is the high end of its interval. An option with an unread risk is apart, because it has no number.
+ * The choice has no bound to the best plan. Each cost is the high end of its interval.
+ * The totals have outward rounding, and a unit that takes a total past a budget is not in the plan.
+ * An option with an unread risk is apart, because it has no number.
  * The plan gives facts and costs only. It gives no advice.
  */
 export function capitalPlan(input: CapitalInput): CapitalPlan {
@@ -296,20 +298,26 @@ export function capitalPlan(input: CapitalInput): CapitalPlan {
   const value = (selection: Selection): number[] => [removedOf(selection), -spentOf(selection, "start"), -spentOf(selection, "month")];
   const run = items.length === 0 ? undefined : greedy({ items, budget, value, start: free });
   const ids = [...Object.entries(free).flatMap(([id, units]) => Array.from({ length: units }, () => id)), ...(run?.picks.map((pick) => pick.id) ?? [])];
-  const order = ids.map((id): CapitalStep => {
+  const steps = ids.map((id): CapitalStep => {
     const cost = costs.get(id);
     return { id, start: cost?.start ?? null, month: cost?.month ?? null, removed: worth.get(id)?.value ?? 0 };
   });
+  const order: CapitalStep[] = [];
   const units: Record<string, number> = {};
   const kinds = { cited: 0, derived: 0 };
   let start: Interval = [0, 0];
   let month: Interval = [0, 0];
-  for (const step of order) {
+  for (const step of steps) {
+    // The greedy choice compares floats with a tolerance. The rounded totals decide, so the money left is 0 or more.
+    const nextStart = interval.add(start, step.start);
+    const nextMonth = interval.add(month, step.month);
+    if (nextStart === null || nextMonth === null || nextStart[1] > budget.start || nextMonth[1] > budget.month) continue;
+    order.push(step);
     units[step.id] = (units[step.id] ?? 0) + 1;
     const kind = worth.get(step.id)?.kind;
     if (kind !== undefined) kinds[kind] += step.removed;
-    start = interval.add(start, step.start);
-    month = interval.add(month, step.month);
+    start = nextStart;
+    month = nextMonth;
   }
   return {
     order,

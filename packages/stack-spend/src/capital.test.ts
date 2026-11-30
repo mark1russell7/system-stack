@@ -165,6 +165,19 @@ describe("the capital plan", () => {
     }
   });
 
+  it("does not spend more than a budget when the sum of the costs rounds past it", () => {
+    const cheap = (id: string, price: number): SpendOption => ({ id, title: id, price: { low: quantity(price, "USD"), high: quantity(price, "USD") }, removed: { kind: "cited", value: 1, source: "A sample value." } });
+    // The sum of the doubles 0.1 and 0.2 is more than the double 0.3, so the second unit does not fit.
+    const plan = capitalPlan({ options: [cheap("a", 0.1), cheap("b", 0.2)], limit: quantity(0.3, "USD"), income: quantity(0, "USD/mo") });
+    expect(plan.units).toEqual({ a: 1 });
+    expect(plan.left.start).toBeGreaterThanOrEqual(0);
+    for (const limit of [0.3, 0.6, 0.7, 1.1, 3.3]) {
+      const many = [cheap("a", 0.1), cheap("b", 0.2), { ...cheap("c", 0.7), max: 3 }, { ...cheap("d", 1.1), max: 2 }];
+      const left = capitalPlan({ options: many, limit: quantity(limit, "USD"), income: quantity(0, "USD/mo") }).left;
+      expect(left.start, `limit ${String(limit)}`).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it("refuses an input that is not valid", () => {
     expect(capitalProblems({ options: [FILTER, FILTER], limit: quantity(10, "USD/mo"), income: quantity(-1, "USD/mo") })).toEqual([
       "The limit is in USD/mo, and it does not convert to USD.",

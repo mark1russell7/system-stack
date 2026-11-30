@@ -567,7 +567,7 @@ A test compares the payment with the sample Loan Estimate H-24(B) of Regulation 
 
 ### The plan in a limit and an income
 
-`capitalPlan` gives the plan that removes the most risk for each dollar. It has two budgets: the spend limit at the start and the income of each month.
+`capitalPlan` gives a greedy plan: the order by removed risk for each share of a budget. It has two budgets: the spend limit at the start and the income of each month.
 
 ```ts
 import { capitalPlan } from "@mark1russell7/stack-spend/capital";
@@ -579,6 +579,8 @@ const plan = capitalPlan({ options, limit: quantity(6000, "USD"), income: quanti
 
 - The choice is the budgeted greedy choice of `@mark1russell7/strategy-search` with two budgets.
 - Each cost is the high end of its interval, so the plan does not spend more than a budget.
+- The totals have outward rounding. A unit that takes a total past a budget is not in the plan.
+- The greedy choice has no bound to the best plan.
 - An option with an unread risk is apart, because it has no number. An option that costs more than a budget is apart too.
 - A free option comes first in the order.
 - The plan gives prices and an order of purchases only. It gives no advice.
