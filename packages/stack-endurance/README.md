@@ -100,6 +100,8 @@ A cut can have no `duration`, as before a source gives its curve. Then each draw
 
 The gate checks the counts of a cut (`Cut.counts`) with `countsFault` of the core. Counts that do not give the curve of the cut, or counts on a cut with no curve, are the error `endurance-curve`. Since 0.8.27.
 
+The gate checks the sums of a cut (`Cut.sums`) with `sumsFault` of the core in the same way. Since 0.8.30.
+
 Since 0.8.4, `stopCurves`, `caseShortfall` and `yearShortfall` give a `bound`: the weakest bound of the curves that the result uses (`weakestBound` of the core). A cut with no `bound` has a law. The shortfall does not decrease when a cut lasts longer, so the bound of each curve carries to the result.
 
 | Bounds of the curves | Bound of the result |
@@ -146,9 +148,10 @@ Two groups of cuts that share no minimal set are independent, so the independent
 - The rank is by level, as the take order. It compares the sum of the changes of the first level, then of the next level, and so on. The largest sum comes first. Two equal inputs go in the order of their keys.
 - `chance` gives the chance that the draw gets its need through the event (`lasts` of `caseOutlook`), before and after the step. It also gives the values at the two ends of the sampling bands of the cuts, before and after the step. The change of the chance is the change of the point values.
 - `chance.interval` gives the 95% interval of the change (`ChanceInterval`: `se`, `low` and `high`). Since 0.8.27 (M2-sensitivity-interval).
-  - The stop of the draw must use one cut (`stopCuts`), and that cut must have counts (`Cut.counts` of the core) with no fault. Else the interval is absent.
-  - The change is a weighted sum of the chances of the Kaplan-Meier curve of the counts at up to four days. A read between two points of the curve has a weight on each point.
-  - The variance of the sum uses the covariance of each two chances: `survivalDifference` of rigor-statistics gives the Greenwood variance of each chance and each difference.
+  - The stop of the draw must use one cut (`stopCuts`). That cut must have sums (`Cut.sums` of the core) or counts (`Cut.counts`) with no fault. Else the interval is absent.
+  - Since 0.8.30, the sums give the interval with no counts. When a cut has good sums and good counts, the sums come first. The two give the same interval.
+  - The change is a weighted sum of the chances of the Kaplan-Meier curve at up to four days. A read between two points of the curve has a weight on each point.
+  - `survivalCombination` of rigor-statistics gives the Greenwood error of the sum. The covariance of the chances at two days `a <= b` is `S(a) * S(b) * V(a)`.
   - A stop of two or more cuts has no interval. Its event curve and upper curve are not smooth functions of the curves of the cuts. Its independent curve has a term for each state of the cuts.
 
 An example on the sample:

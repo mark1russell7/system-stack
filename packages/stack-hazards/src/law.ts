@@ -1,5 +1,5 @@
-import { kaplanMeier, survivalAt, survivalBand, survivalQuantile, type SurvivalCurve } from "@mark1russell7/rigor-statistics";
-import type { DurationBand, DurationCounts, Survival } from "@mark1russell7/system-stack";
+import { greenwoodRead, kaplanMeier, survivalAt, survivalBand, survivalQuantile, type SurvivalCurve } from "@mark1russell7/rigor-statistics";
+import type { DurationBand, DurationCounts, DurationSums, Survival } from "@mark1russell7/system-stack";
 import type { OutageEvent } from "./outages.ts";
 
 // The curves of a law of a duration from events: the Kaplan-Meier estimate of rigor-statistics, read at fixed days, in the form of the core.
@@ -58,6 +58,20 @@ export function countsOf(curve: SurvivalCurve): DurationCounts {
   return { steps: curve.steps.map((step) => [step.time, step.atRisk, step.events] as const), last: curve.last };
 }
 
+/**
+ * This function gives the Greenwood sums of a curve in days, as a `DurationSums` of the core. Since 0.7.17.
+ * The item `i` is the sum of `greenwoodRead` of rigor-statistics at the day of the point `i` of `survivalOf` with the same options.
+ * A point after the largest observed time has the chance 0, so it gets the sum at that time. That sum has no effect.
+ * stack-endurance reads the interval of a change of the chance from the sums. They are the short form of `countsOf`.
+ *
+ * @param curve - The Kaplan-Meier curve, in days
+ * @param options - The form of the curve, as for `survivalOf`
+ */
+export function sumsOf(curve: SurvivalCurve, options: SurvivalOptions = {}): DurationSums {
+  const total = greenwoodRead(curve, curve.last)?.sum ?? 0;
+  return survivalOf(curve, options).map(([day]) => (day > curve.last ? total : (greenwoodRead(curve, day)?.sum ?? total)));
+}
+
 /** This function gives the points of a curve of the core from the chance `read` of a Kaplan-Meier curve at each day. */
 function curvePoints(name: string, curve: SurvivalCurve, read: (time: number) => number | undefined, options: SurvivalOptions): Survival {
   const days = options.days ?? LAW_DAYS;
@@ -102,6 +116,8 @@ export interface RegionCurve {
   readonly band: DurationBand;
   /** The Kaplan-Meier table of `curve` (`countsOf`). Since 0.7.14. */
   readonly counts: DurationCounts;
+  /** The Greenwood sums of `curve` (`sumsOf`), one for each point of `curve`. Since 0.7.17. */
+  readonly sums: DurationSums;
 }
 
 /**
@@ -127,6 +143,7 @@ export function outageCurves(events: readonly OutageEvent[], region: (area: stri
       curve: survivalOf(estimate, options),
       band: bandOf(estimate, options),
       counts: countsOf(estimate),
+      sums: sumsOf(estimate, options),
       count: estimate.count,
       censored: estimate.censored,
       open: survivalAt(estimate, estimate.last) ?? 0,

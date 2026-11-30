@@ -1,6 +1,6 @@
 import type { Source } from "@mark1russell7/guidebook";
 import type { GammaRates } from "@mark1russell7/rigor-statistics";
-import type { DurationBand, DurationCounts, Part, Survival } from "@mark1russell7/system-stack";
+import type { DurationBand, DurationCounts, DurationSums, Part, Survival } from "@mark1russell7/system-stack";
 
 // The model of the hazard cases: the reference parts of the public supplies, the sources, the cuts and the laws of their durations.
 
@@ -109,6 +109,12 @@ export interface DurationLaw {
    * Each code is a code of `curves`. A law with no counts, or a region with no counts, has no interval of a change of its chance.
    */
   readonly counts?: Readonly<Record<string, DurationCounts>> | undefined;
+  /**
+   * The Greenwood sums of the curve of each region, by the code of the region (`DurationSums` of the core). Since 0.7.17.
+   * Each array has one sum for each point of the curve of its region, in the same order. It is the short form of `counts`.
+   * A law with no sums and no counts, or a region with neither, has no interval of a change of its chance.
+   */
+  readonly sums?: Readonly<Record<string, DurationSums>> | undefined;
 }
 
 /** No law of a duration: no source with a law is read yet. A cut with no law has no curve, so its draws are no read, not a pass. */

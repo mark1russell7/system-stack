@@ -110,6 +110,22 @@ describe("checkEndurance", () => {
     expect(lone.find((fault) => fault.code === "endurance-curve")).toMatchObject({ level: "error", at: `storm/${first.part}` });
   });
 
+  it("passes sums of the form of the curve, and refuses sums with a fault or with no curve", () => {
+    const storm = SAMPLE_ENDURANCE.cases?.[0];
+    if (storm === undefined) throw new Error("no case");
+    const first = storm.cuts[0] as (typeof storm.cuts)[number];
+    // The made-up sample of the counts: the Greenwood sum is 1/30 from 1 day, 1/6 from 2 days and 2/3 from 4 days.
+    const curve = [[0, 1], [1, 5 / 6], [2, 1 / 2], [4, 1 / 4], [5, 1 / 4], [10, 0]] as const;
+    const sums = [0, 1 / 30, 1 / 6, 2 / 3, 2 / 3, 2 / 3];
+    const withCut = (cut: typeof first): EnduranceLayer => ({ ...SAMPLE_ENDURANCE, cases: [{ ...storm, cuts: [cut, ...storm.cuts.slice(1)] }, ...(SAMPLE_ENDURANCE.cases ?? []).slice(1)] });
+    expect(codes(withCut({ ...first, duration: curve, sums }))).toEqual([]);
+    const wrong = checkEndurance(withCut({ ...first, duration: curve, sums: sums.slice(1) }), SAMPLE_ENDURANCE_STACK);
+    expect(wrong.find((fault) => fault.code === "endurance-curve")?.message).toMatch(/sums of the cut .*The sums have 5 items, but the curve has 6 points/);
+    const { duration: _, ...bare } = first;
+    const lone = checkEndurance(withCut({ ...bare, sums }), SAMPLE_ENDURANCE_STACK);
+    expect(lone.find((fault) => fault.code === "endurance-curve")).toMatchObject({ level: "error", at: `storm/${first.part}` });
+  });
+
   it("refuses a cut with a bound that is not a value of CUT_BOUNDS, and passes each value", () => {
     const storm = SAMPLE_ENDURANCE.cases?.[0];
     if (storm === undefined) throw new Error("no case");

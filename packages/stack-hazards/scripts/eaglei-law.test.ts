@@ -1,10 +1,14 @@
+import { readFileSync } from "node:fs";
+import { Z95 } from "@mark1russell7/rigor-statistics";
+import { sumsFault } from "@mark1russell7/system-stack";
 import { describe, expect, it } from "vitest";
 import { checkHazards } from "../src/check.ts";
-import { HAZARDS_SCHEMA } from "../src/hazard.ts";
+import * as LAW_MODULE from "../src/eaglei-law.ts";
+import { HAZARDS_SCHEMA, type DurationLaw } from "../src/hazard.ts";
 import { outageCurves } from "../src/law.ts";
 import type { OutageEvent } from "../src/outages.ts";
 import { EAGLE_ARTICLE, LAWS_SCHEMA, type EagleLaws } from "./eaglei-fit.ts";
-import { EAGLEI_SOURCE_ID, MIN_EVENTS, STORM_EVENTS_SOURCE_ID, ZONE_COUNTY_SOURCE_ID, causeSourceId, eagleLaw, lawModule } from "./eaglei-law.ts";
+import { EAGLEI_SOURCE_ID, MIN_EVENTS, STORM_EVENTS_SOURCE_ID, ZONE_COUNTY_SOURCE_ID, bandSums, causeSourceId, eagleLaw, lawModule, moduleLaw, withBandSums } from "./eaglei-law.ts";
 
 // Made-up states: the codes 98 and 99 are not codes of states. The state 98 has too few events for a curve.
 const event = (area: string, minutes: number, censored = false): OutageEvent => ({ area, start: 0, seconds: minutes * 60, peak: 10, censored });
@@ -131,5 +135,82 @@ describe("lawModule", () => {
     const storms = /export const STORM_EVENTS_SOURCE: HazardSource = (\{[\s\S]*?\n\});/u.exec(text)?.[1] ?? "";
     expect(JSON.parse(storms)).toEqual(result.causes.storms);
     expect(text).not.toContain("met.flood");
+  });
+});
+
+describe("the Greenwood sums of a law (Since 0.7.17)", () => {
+  it("gives the sums of each state and of each storm case in the law, and writes them in the module", () => {
+    const result = eagleLaw(record());
+    const regions = record().regions;
+    expect(result.law.sums).toEqual({ "99": regions["99"]?.sums });
+    expect(sumsFault(result.law.curves["99"] ?? [], result.law.sums?.["99"] ?? [])).toBeUndefined();
+    expect(result.causes.laws["met.tornado"]?.law.sums).toEqual({ "99": regions["99"]?.sums });
+    const text = lawModule(result);
+    expect(text).toContain(`    "99": ${JSON.stringify(result.law.sums?.["99"])},`);
+    expect(text).toContain(`      "99": ${JSON.stringify(result.law.sums?.["99"])},`);
+    expect(text).not.toContain("the sums come from the bands");
+    expect(lawModule(result, { sumsFromBands: true })).toContain("the sums come from the bands");
+  });
+
+  it("recovers the sums of a fit from its band (bandSums), to 12 digits", () => {
+    const region = record().regions["99"];
+    if (region === undefined) throw new Error("no region");
+    const read = bandSums(region.curve, region.band);
+    expect(read).toHaveLength(region.sums.length);
+    for (const [index, sum] of region.sums.entries()) expect(read?.[index], String(index)).toBeCloseTo(sum, 12);
+    // withBandSums gives the same sums to a law that has none.
+    const result = eagleLaw(record());
+    const { sums: _, ...bare } = result.law;
+    const filled = withBandSums({ ...result, law: bare }).law.sums?.["99"] ?? [];
+    for (const [index, sum] of region.sums.entries()) expect(filled[index], String(index)).toBeCloseTo(sum, 12);
+  });
+
+  it("gives no sums for a band with other days, another length or a chance out of the band", () => {
+    const region = record().regions["99"];
+    if (region === undefined) throw new Error("no region");
+    const { curve, band } = region;
+    expect(bandSums(curve, { low: band.low.slice(1), high: band.high })).toBeUndefined();
+    expect(bandSums(curve, { low: band.low.map(([day, chance]) => [day + 1, chance] as const), high: band.high })).toBeUndefined();
+    expect(bandSums(curve, { low: band.high, high: band.low })).toBeUndefined();
+    const result = eagleLaw(record());
+    const { sums: _, bands: __, ...bare } = result.law;
+    expect(() => withBandSums({ ...result, law: bare })).toThrow(RangeError);
+  });
+});
+
+describe("the module src/eaglei-law.ts", () => {
+  const file = readFileSync(new URL("../src/eaglei-law.ts", import.meta.url), "utf8");
+  const laws = (): [string, DurationLaw][] => [["grid", LAW_MODULE.EAGLEI_GRID_LAW], ...Object.entries(LAW_MODULE.EAGLEI_CAUSE_LAWS)];
+
+  it("is the text of lawModule for its own values, with the sums from the bands", () => {
+    expect(lawModule(moduleLaw(LAW_MODULE), { sumsFromBands: true })).toBe(file);
+  });
+
+  it("has sums that give back each band of the law, to 2e-15", () => {
+    // The proof that the inverse of bandSums is exact: the log-log band of survivalBand from (S, V) is the band of the module.
+    let points = 0;
+    for (const [name, law] of laws()) {
+      for (const [code, curve] of Object.entries(law.curves)) {
+        const sums = law.sums?.[code];
+        const band = law.bands?.[code];
+        expect(sums, `${name} ${code}`).toBeDefined();
+        expect(sumsFault(curve, sums ?? []), `${name} ${code}`).toBeUndefined();
+        for (const [index, [, chance]] of curve.entries()) {
+          const width = chance > 0 && chance < 1 ? (Z95 * Math.sqrt(sums?.[index] ?? Number.NaN)) / Math.abs(Math.log(chance)) : 0;
+          const low = chance > 0 && chance < 1 ? chance ** Math.exp(width) : chance;
+          const high = chance > 0 && chance < 1 ? chance ** Math.exp(-width) : chance;
+          expect(Math.abs(low - (band?.low[index]?.[1] ?? Number.NaN)), `${name} ${code} ${String(index)}`).toBeLessThanOrEqual(2e-15);
+          expect(Math.abs(high - (band?.high[index]?.[1] ?? Number.NaN)), `${name} ${code} ${String(index)}`).toBeLessThanOrEqual(2e-15);
+          points += 1;
+        }
+      }
+    }
+    expect(points).toBe(4045);
+  });
+
+  it("keeps its size under the gate of the sums", () => {
+    // Before the sums (0.7.16), the module had 378453 bytes. The sums of 53 states and 5 storm cases add 83856 bytes (462309).
+    // The limit is 378453 + 83856 + a margin of 8000 bytes for a new fit with a few more points: 470309 bytes.
+    expect(Buffer.byteLength(file, "utf8")).toBeLessThanOrEqual(470_309);
   });
 });

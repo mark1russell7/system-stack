@@ -17,6 +17,7 @@ CutFollows: build/index.d.ts#CutFollows
 DEFAULT_MAX_SETS: build/index.d.ts#DEFAULT_MAX_SETS
 DurationBand: build/index.d.ts#DurationBand
 DurationCounts: build/index.d.ts#DurationCounts
+DurationSums: build/index.d.ts#DurationSums
 FAULT_LEVELS: build/reach.chunk.d.ts#FAULT_LEVELS
 Fault: build/reach.chunk.d.ts#Fault
 FaultLevel: build/reach.chunk.d.ts#FaultLevel
@@ -94,6 +95,7 @@ readLayer: @mark1russell7/coeval/layers#readLayer (external)
 smallestStop: build/index.d.ts#smallestStop
 stopSets: build/index.d.ts#stopSets
 stopped: build/index.d.ts#stopped
+sumsFault: build/index.d.ts#sumsFault
 survivalAt: build/index.d.ts#survivalAt
 weakestBound: build/index.d.ts#weakestBound
 working: build/index.d.ts#working
@@ -157,6 +159,7 @@ export interface Cut {
   readonly bound?: CutBound | undefined;
   readonly band?: DurationBand | undefined;
   readonly counts?: DurationCounts | undefined;
+  readonly sums?: DurationSums | undefined;
   readonly source: string;
   readonly follows?: CutFollows | undefined;
 }
@@ -186,6 +189,9 @@ export interface DurationCounts {
   readonly steps: readonly (readonly [days: number, atRisk: number, events: number])[];
   readonly last: number;
 }
+
+### build/index.d.ts#DurationSums
+export type DurationSums = readonly number[];
 
 ### build/index.d.ts#FollowSide
 export type FollowSide = "upper" | "lower";
@@ -328,6 +334,9 @@ export declare function stopSets(stack: Stack, part: string, options?: StopOptio
 
 ### build/index.d.ts#stopped
 export declare function stopped(stack: Stack, down: Iterable<string>): string[];
+
+### build/index.d.ts#sumsFault
+export declare function sumsFault(curve: Survival, sums: DurationSums): string | undefined;
 
 ### build/index.d.ts#survivalAt
 export declare function survivalAt(curve: Survival, days: number): number;
