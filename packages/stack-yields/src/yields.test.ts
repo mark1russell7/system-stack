@@ -178,6 +178,14 @@ describe("checkYields", () => {
     const sources = YIELD_CATALOG.sources.map((source) => (source.id === "nass-pots-2024" ? { ...source, license: "no-such-license" as never } : source));
     expect(checkYields({ ...YIELD_CATALOG, sources }).length).toBeGreaterThan(0);
   });
+
+  it("keeps the evidence of the grant of reuse with credit (M2-grow-home-license)", () => {
+    const vce = YIELD_CATALOG.sources.find((source) => source.id === "vce-426-331");
+    expect(vce?.license).toBe("reuse-with-credit");
+    expect(vce?.note).toContain("reprint");
+    const bare = YIELD_CATALOG.sources.map((source) => (source.id === "vce-426-331" ? { ...source, note: "" } : source));
+    expect(checkYields({ ...YIELD_CATALOG, sources: bare }).map((each) => `${each.code} ${each.id}`)).toEqual(["missing-field vce-426-331"]);
+  });
 });
 
 describe("the yields of a home garden (M2-grow-home)", () => {
