@@ -142,12 +142,18 @@ tokenRequest: build/gcp-stop.d.ts#tokenRequest
 ## ./capital (build/capital.d.ts): names
 
 AmountRange: build/capital.d.ts#AmountRange
+CapitalApart: build/capital.d.ts#CapitalApart
+CapitalInput: build/capital.d.ts#CapitalInput
+CapitalPlan: build/capital.d.ts#CapitalPlan
+CapitalStep: build/capital.d.ts#CapitalStep
 LoanPayment: build/capital.d.ts#LoanPayment
 LoanTerms: build/capital.d.ts#LoanTerms
 OptionCosts: build/capital.d.ts#OptionCosts
 RemovedKind: build/capital.d.ts#RemovedKind
 RemovedRisk: build/capital.d.ts#RemovedRisk
 SpendOption: build/capital.d.ts#SpendOption
+capitalPlan: build/capital.d.ts#capitalPlan
+capitalProblems: build/capital.d.ts#capitalProblems
 loanBalance: build/capital.d.ts#loanBalance
 loanPayment: build/capital.d.ts#loanPayment
 loanProblems: build/capital.d.ts#loanProblems
@@ -163,6 +169,40 @@ export declare function spendAddOn(options: SpendOptions): StackJoiner<SpendLaye
 export interface AmountRange {
   readonly low: Quantity;
   readonly high: Quantity;
+}
+
+### build/capital.d.ts#CapitalApart
+export interface CapitalApart {
+  readonly id: string;
+  readonly reason: "unread" | "too-costly";
+}
+
+### build/capital.d.ts#CapitalInput
+export interface CapitalInput {
+  readonly options: readonly SpendOption[];
+  readonly limit: Quantity;
+  readonly income: Quantity;
+  readonly currency?: string;
+}
+
+### build/capital.d.ts#CapitalPlan
+export interface CapitalPlan {
+  readonly order: readonly CapitalStep[];
+  readonly units: Readonly<Record<string, number>>;
+  readonly start: Interval;
+  readonly month: Interval;
+  readonly removed: number;
+  readonly kinds: Readonly<Record<"cited" | "derived", number>>;
+  readonly left: Readonly<Record<"start" | "month", number>>;
+  readonly apart: readonly CapitalApart[];
+}
+
+### build/capital.d.ts#CapitalStep
+export interface CapitalStep {
+  readonly id: string;
+  readonly start: Interval;
+  readonly month: Interval;
+  readonly removed: number;
 }
 
 ### build/capital.d.ts#LoanPayment
@@ -211,6 +251,12 @@ export interface SpendOption {
   readonly removed: RemovedRisk;
   readonly max?: number;
 }
+
+### build/capital.d.ts#capitalPlan
+export declare function capitalPlan(input: CapitalInput): CapitalPlan;
+
+### build/capital.d.ts#capitalProblems
+export declare function capitalProblems(input: CapitalInput): string[];
 
 ### build/capital.d.ts#loanBalance
 export declare function loanBalance(terms: LoanTerms, paid: number): Rational;

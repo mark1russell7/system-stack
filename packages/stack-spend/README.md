@@ -27,7 +27,7 @@ An alert stops nothing, so an alert is not a limit. A balance that gets money au
 | `@mark1russell7/stack-spend/schema` | `spendSchema` and `parseSpend` for a layer, and `readsSchema` and `parseReads` for a list of reads. |
 | `@mark1russell7/stack-spend/add-on` | `spendAddOn`, the add-on in the form of the layer contract of the core. |
 | `@mark1russell7/stack-spend/gcp-stop` | A stop for a project of Google Cloud: the function that removes the billing account at the amount, and the script that makes it. |
-| `@mark1russell7/stack-spend/capital` | Spend options with a price, a running cost, a loan and the risk that each removes. The exact payment and balance of a loan. |
+| `@mark1russell7/stack-spend/capital` | Spend options with a price, a running cost, a loan and the risk that each removes. The exact payment and balance of a loan. The plan in a limit and an income. |
 
 The root entry has no schema library. Thus a page that only shows the cost of a month gets no zod.
 
@@ -564,6 +564,24 @@ const costs = optionCosts({
 - The entry gives facts and costs only. It gives no advice.
 
 A test compares the payment with the sample Loan Estimate H-24(B) of Regulation Z. The payment is $761.78 for each month. The principal paid in 5 years is $15,773.
+
+### The plan in a limit and an income
+
+`capitalPlan` gives the plan that removes the most risk for each dollar. It has two budgets: the spend limit at the start and the income of each month.
+
+```ts
+import { capitalPlan } from "@mark1russell7/stack-spend/capital";
+
+const plan = capitalPlan({ options, limit: quantity(6000, "USD"), income: quantity(200, "USD/mo") });
+// plan.order: the units in the order of purchase. plan.start and plan.month: the totals as intervals.
+// plan.removed: the total removed risk. plan.apart: the options that the plan does not choose.
+```
+
+- The choice is the budgeted greedy choice of `@mark1russell7/strategy-search` with two budgets.
+- Each cost is the high end of its interval, so the plan does not spend more than a budget.
+- An option with an unread risk is apart, because it has no number. An option that costs more than a budget is apart too.
+- A free option comes first in the order.
+- The plan gives prices and an order of purchases only. It gives no advice.
 
 ## The read of JSON
 
