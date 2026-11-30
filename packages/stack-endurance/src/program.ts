@@ -1,7 +1,6 @@
 import type { Constraint } from "@mark1russell7/linear";
 import { add, div, mul, neg, ONE, type Rational, ZERO } from "@mark1russell7/rational";
-import { canRun, deviceKey, inputsOf } from "./converter.ts";
-import { giftNeed, giftResource } from "./endurance.ts";
+import { canRun, deviceKey, giftNeed, giftResource, inputsOf } from "./converter.ts";
 import type { Converter, DirectUse, Draw, EnduranceLayer } from "./layer.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
 

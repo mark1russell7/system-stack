@@ -1,7 +1,8 @@
 import { type Objective, solveLexicographic } from "@mark1russell7/linear";
 import { add, div, equals, mul, neg, ONE, type Rational, sign, sub, toNumber, ZERO } from "@mark1russell7/rational";
-import { deviceKey, isSource } from "./converter.ts";
-import { drawDemand, giftResource, type HarvestLot, monthEdges, monthlyShares, monthOf, type SeasonSupply, shareOf } from "./endurance.ts";
+import { monthEdges, monthOf } from "./calendar.ts";
+import { deviceKey, giftResource, isSource, monthlyShares, shareOf } from "./converter.ts";
+import { drawDemand, type HarvestLot, type SeasonSupply } from "./supply.ts";
 import type { CaseCuts, Converter, Draw, DrawEndurance, EnduranceLayer, IsoDate } from "./layer.ts";
 import { type CaseParts, caseParts, deviceUse, drawBlock, type DrawBlock, fewestRow, partsOf, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";

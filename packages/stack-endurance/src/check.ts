@@ -1,6 +1,6 @@
 import { stronglyConnectedComponents } from "@mark1russell7/collections/graph";
 import { bandFault, countsFault, CUT_BOUNDS, curveFault, dayNumber, intervalFault, isCutBound, type Fault, type Stack } from "@mark1russell7/system-stack";
-import { giftNeed, giftResource } from "./endurance.ts";
+import { giftNeed, giftResource } from "./converter.ts";
 import type { Converter, EnduranceLayer } from "./layer.ts";
 
 // The gate of an endurance layer: the meaning of a layer with a correct form, for its base stack.

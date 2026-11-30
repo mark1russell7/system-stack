@@ -91,15 +91,15 @@ OE417_WINDOW_SEED: build/index.d.ts#OE417_WINDOW_SEED
 OE417_YEARS: build/index.d.ts#OE417_YEARS
 Observation: build/index.d.ts#Observation
 Oe417Cell: build/index.d.ts#Oe417Cell
-Oe417Event: build/index.d.ts#Oe417Event
-Oe417File: build/index.d.ts#Oe417File
+type Oe417Event: build/index.d.ts#Oe417Event
+type Oe417File: build/index.d.ts#Oe417File
 Oe417Grid: build/index.d.ts#Oe417Grid
 Oe417PriorOptions: build/index.d.ts#Oe417PriorOptions
 Oe417Read: build/index.d.ts#Oe417Read
 Oe417Rows: build/index.d.ts#Oe417Rows
 Oe417Window: build/index.d.ts#Oe417Window
 Oe417WindowOptions: build/index.d.ts#Oe417WindowOptions
-Oe417Year: build/index.d.ts#Oe417Year
+type Oe417Year: build/index.d.ts#Oe417Year
 OutageCount: build/index.d.ts#OutageCount
 OutageEvent: build/index.d.ts#OutageEvent
 OutageOptions: build/index.d.ts#OutageOptions
@@ -725,7 +725,7 @@ export interface Oe417Cell {
 }
 
 ### build/index.d.ts#Oe417Event
-export interface Oe417Event {
+interface Oe417Event {
   readonly year: number;
   readonly began: string | null;
   readonly restored: string | null;
@@ -736,7 +736,7 @@ export interface Oe417Event {
 }
 
 ### build/index.d.ts#Oe417File
-export interface Oe417File {
+interface Oe417File {
   readonly id: number;
   readonly format: string;
   readonly url: string;
@@ -788,7 +788,7 @@ export interface Oe417WindowOptions {
 }
 
 ### build/index.d.ts#Oe417Year
-export interface Oe417Year {
+interface Oe417Year {
   readonly rows: number;
   readonly copies: number;
   readonly attacks: number;
