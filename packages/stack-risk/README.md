@@ -132,10 +132,30 @@ The gate examines the design: each part of the stack is in operation. A fault of
 | `chance-none` | A goal has a chance, and a part of its paths has no chance record of the part or of its kind. |
 | `chance-low` | The low end of the chance that a part works is less than the chance of its goal. With a limit of time, the part must also end in time. |
 | `no-read` | A search passed its limit, so the gate has no result for the goal. |
+| `goal-hazard` | The chance of a goal in each hazard case is not from 0 to 1. |
+| `case-none` | A goal has a chance in each hazard case, and the gate got no case. |
+| `case-low` | In a hazard case, the low end of the chance that a part works is less than the field `hazard` of its goal. |
 
 The gate reports only the smallest sets. When the failure of one part stops a part, each larger set with that part is not a second fault.
 
 An accepted risk that names no stop set is a fault. Thus a record cannot stay after a change of the stack removed its risk.
+
+## The chance in a hazard case
+
+`worksChance` takes the failure of each part as independent. A hazard case cuts some parts at the same time, for example the power, the network and the cell network of one home. The chance with no case can thus hide a common cause.
+
+`caseChances(layer, stack, part, cases)` gives the chance of a part in each case. Each part that the case cuts is down, and each other part keeps its chance. A case is `CaseCuts` of the core, for example from `hazardCase` of `@mark1russell7/stack-hazards`. `worstCase` gives the case with the smallest low end.
+
+```ts
+import { caseChances, SAMPLE_RISK, worstCase } from "@mark1russell7/stack-risk";
+import { SAMPLE_STACK } from "@mark1russell7/system-stack";
+
+const storm = { case: "met.storm", title: "Storm", cuts: [{ part: "home-power", title: "No power", source: "An example" }] };
+worstCase(caseChances(SAMPLE_RISK, SAMPLE_STACK, "alert", [storm]))?.cut;
+// => ["home-power"]
+```
+
+A goal with the field `hazard` holds the worst case: `checkRisk(layer, stack, { today, cases })` examines the low end of the chance in each case. Give the cases of the region of the stack.
 
 ## The state at this time
 
