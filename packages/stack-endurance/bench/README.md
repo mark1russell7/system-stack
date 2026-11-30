@@ -8,9 +8,13 @@ Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each p
 - The value of a case in a job is the median time of one call over the children of its arm.
 - An A/A arm repeats the case of 12 cuts. Its spread is the noise of the job.
 - `limits.json` keeps the frozen limit of each case, with its values, the commit and the date. The rule is `runLimit`: the worst value of 5 runs or more plus their spread.
-- The runners of CI have different CPU models. The frozen limits hold 57 jobs of 10 runs on 6 CPU models. The timed code of the 2 commits of these runs is the same.
+- The runners of CI have different CPU models. The frozen limits hold 60 jobs of 10 runs on 7 CPU models. The 10 runs time one commit (1fc2fb9).
+- On 2026-11-30, the freeze of 60 jobs replaces the freeze of 57 jobs of 2026-11-29. The timed code changed in 0.8.20 to 0.8.27, and the warm start of `@mark1russell7/linear` 0.1.3 changed the engines. So the stamp changed, and the old limits held code that they did not time.
+- In the freeze of 60 jobs, the limits over all the jobs are 1.62 ms (m4), 10.60 ms (m8), 95.05 ms (m12), 91.12 ms (m14) and 37.61 ms (`best`). The limit of `best` is 17.6% lower than in the freeze of 57 jobs. Its group limit is 11% to 34% lower on each of the 4 models with a group limit. The group limit of `best` on the EPYC 7763 is 26.1 ms.
+- In the freeze of 60 jobs, the EPYC 7763, the EPYC 9V45, the EPYC 9V74 and the Xeon 6975P-C have a group limit. The Xeon 8573C, the Xeon 8370C and the Xeon 6973P-C get the ceiling.
+- Ten runs of one commit need a branch for each pair of runs. The concurrency group of `bench.yml` keeps 1 running run and 1 pending run of each branch, and a newer pending run cancels the older one.
 - On 2026-11-29, the freeze of 57 jobs replaces the freeze of 36 jobs of 2026-11-26. The changes to the timed code in 0.8.18 and 0.8.19 changed the stamp. The old limits then held code that they did not time.
-- The case `best` changed the stamp, so the freeze of 2026-11-26 replaced the freeze of 84 jobs of 14 runs. The facts below that name a freeze of 36, 60, 78 or 84 jobs are of the earlier freezes.
+- The case `best` changed the stamp, so the freeze of 2026-11-26 replaced the freeze of 84 jobs of 14 runs. The facts below that name a freeze of 36, 57, 78 or 84 jobs are of the earlier freezes. So is a freeze of 60 jobs before 2026-11-30.
 - In the freeze of 57 jobs, the limits over all the jobs are 1.65 ms (m4), 11.18 ms (m8), 95.54 ms (m12), 95.16 ms (m14) and 45.63 ms (`best`). The group limit of `best` on the EPYC 7763 is 29.2 ms.
 - In the freeze of 57 jobs, the EPYC 9V45 has a group limit for the first time. The Xeon 8573C and the Xeon 6973P-C get the ceiling.
 - In the freeze of 2026-11-26, the limit of `best` is 45.6 ms over all the jobs: the worst value 30.0 ms plus the spread 15.7 ms. On the EPYC 7763, the limit of `best` is 31.6 ms.
