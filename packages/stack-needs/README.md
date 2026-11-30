@@ -346,6 +346,63 @@ The cited constants:
 
 The CDC and EPA pages are works of the United States federal government (the license `us-public-domain` of guidebook). The CDC terms tell that most of its web content is in the public domain. The EPA disclaimers tell that a document can have other terms. The EPA page has no copyright notice, and the model takes only facts, with a citation.
 
+## The rain of a roof
+
+Since 0.10.17, `rainCatchFragment` gives the catch of rain from a roof into a tank, as a source converter of an endurance layer. It has the form of `solarConverter`: a limit `perDay` for the wettest month, and the share of each month in `monthly`. One run gives 1 L of raw water (`water.raw`), so the treatment converters of `waterTreatFragment` take it.
+
+```ts
+import { INCH_MM, rainCatchFragment, waterTreatFragment } from "@mark1russell7/stack-needs";
+
+// Made-up values: a roof of 120 m², the rain of each month in inches, and a tank of 2000 L.
+const inches = [3, 3, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3];
+const rain = rainCatchFragment({
+  area: { squareMeters: 120, cite: "example.roof" },
+  rain: { millimeters: inches.map((value) => value * INCH_MM), cite: "example.normals" },
+  firstFlush: { litersPerSquareMeter: 0.4, cite: "example.flush" },
+  events: { counts: [10, 9, 11, 11, 11, 10, 10, 9, 8, 8, 9, 10], cite: "example.normals" },
+  tank: { capacity: 2000, cite: "example.tank" },
+});
+// rain.layer has the store rain:tank (capacity 2000 L) and the source converter rain:catch.
+const treat = waterTreatFragment({ bleach: { percent: 6, milliliters: 500, cite: "example.bleach" } });
+// Join the two layers and a drinking draw. The bleach converter takes the raw water of the tank.
+```
+
+The catch of one month, in `L`:
+
+- The gross volume is the area times the rain: 1 mm of rain on 1 m² is 1 L.
+- The runoff is the gross volume times the runoff coefficient.
+- The first flush is the events times the first flush of 1 m² times the area. The net volume is the runoff minus the first flush, and not less than 0.
+- The tank takes at most its capacity in one event. Thus the net volume is not more than the events times the capacity.
+- The catch of one day is the net volume divided by the days of the month. February has 29 days, so a year with no leap day gets less water.
+
+The rules of the model:
+
+- The place is input data. The caller gives the rain of each month with its citation, for example from the U.S. Climate Normals of NOAA (`NOAA_NORMALS_SOURCE`). For an inch, multiply by `INCH_MM`.
+- No federal page that we read gives a runoff coefficient for each roof kind. The caller gives the coefficient of a roof kind with its citation. Without it, the model takes `RAIN_COLLECTION_EFFICIENCY`, the low end of the DOE range.
+- No federal page that we read gives a first-flush volume. Thus the first flush is an input of the caller. The DOE range already includes the loss of the first flush, so a first flush of the caller counts it two times. This is the safe side.
+- Without the input `events`, the first flush counts one event on each day of the month, and the tank fills one time in a month. Each choice gives less water.
+- The model spreads the catch of a month evenly on its days.
+- The tank is a store of raw water with a capacity. It takes the charge of the converter on the days that no draw takes it. The input `liters` of the tank is its water at the start. Do not also give the input `raw` of `waterTreatFragment`. The stores of one resource all have a capacity, or none has one.
+- Rain water is raw water. `RAIN_TREAT_RULE` and `RAIN_FIRST_FLUSH_RULE` are cited use rules in the result. They do not change a value.
+- The converter needs `@mark1russell7/stack-endurance` 0.8.21 or later, for the charge of a store with a capacity.
+
+The gate of the fragment:
+
+- With no tank, or a tank of capacity 0, the fragment has no store and no converter, so the days do not change.
+- A month with no rain has the share 0, so it adds nothing.
+- A probe of the tests holds a hand-computed month: area times rain times coefficient, minus the first flush.
+
+The constants:
+
+| Name | Value | Source |
+| --- | --- | --- |
+| `RAIN_COLLECTION_EFFICIENCY` | 0.75 | The DOE page Rainwater Harvesting Systems Technology Review of FEMP: "Typical system efficiency is between 0.75 and 0.9". The losses include the roof material and the first flush. The model takes the low end. |
+| `RAIN_GALLONS_PER_INCH_SQUARE_FOOT` | 144 / 231, approximately 0.6234 gal | The sizes of the units: `INCH_MM`, `SQUARE_FOOT_M2` and `GALLON_L` are exact by definition. The DOE page gives 0.62 (`RAIN_GALLONS_CHECK`). |
+| `RAIN_TREAT_RULE` | A rule | The CDC page Collecting Rainwater and Your Health: rain water is not necessarily safe to drink without the removal of germs and chemicals. |
+| `RAIN_FIRST_FLUSH_RULE` | A rule | The same CDC page: the device sends the first rain of a storm away from the system. |
+
+The DOE, CDC and NOAA pages are works of the United States federal government (the license `us-public-domain` of guidebook). The pages have no copyright notice. The model takes only facts and short rules, with a citation.
+
 ## The water of infant formula powder
 
 `formulaMixFragment` turns the infant formula powder of a buy list into one converter of an endurance layer. The converter needs no fuel. One run is 1 kg of powder. The run takes the powder and its mix water, and gives the energy of the powder as ready formula. Thus a powder with no water gives no feed.
@@ -627,4 +684,4 @@ The EIA, DOE, EPA and CPSC pages are works of the United States federal governme
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `waterTreatFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, `heatStoveFragment` and its constants, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation`, `pvcalcRatios` and `PVGIS_SOURCE`. |
+| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `waterTreatFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, `heatStoveFragment` and its constants, `rainCatchFragment` and its constants, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation`, `pvcalcRatios` and `PVGIS_SOURCE`. |

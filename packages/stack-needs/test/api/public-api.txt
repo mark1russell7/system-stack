@@ -20,6 +20,7 @@ CALORIE_CHAIN: build/index.d.ts#CALORIE_CHAIN
 CALORIE_SEXES: build/index.d.ts#CALORIE_SEXES
 CALORIE_TABLES: build/index.d.ts#CALORIE_TABLES
 CDC_EMERGENCY_WATER_SOURCE: build/index.d.ts#CDC_EMERGENCY_WATER_SOURCE
+CDC_RAINWATER_SOURCE: build/index.d.ts#CDC_RAINWATER_SOURCE
 CDC_TRAVEL_WATER_SOURCE: build/index.d.ts#CDC_TRAVEL_WATER_SOURCE
 CFR_107_10_SOURCE: build/index.d.ts#CFR_107_10_SOURCE
 CHLORINE_WAIT: build/index.d.ts#CHLORINE_WAIT
@@ -59,6 +60,7 @@ DGA_CALORIES: build/index.d.ts#DGA_CALORIES
 DGA_SOURCE: build/index.d.ts#DGA_SOURCE
 DIRECT_USES: build/index.d.ts#DIRECT_USES
 DOE_ENERGY_COSTS_SOURCE: build/index.d.ts#DOE_ENERGY_COSTS_SOURCE
+DOE_RAINWATER_SOURCE: build/index.d.ts#DOE_RAINWATER_SOURCE
 DailyNeed: build/index.d.ts#DailyNeed
 DailyNeedCode: build/index.d.ts#DailyNeedCode
 DailyNeedFinding: build/index.d.ts#DailyNeedFinding
@@ -104,6 +106,7 @@ FragmentDirectUse: build/index.d.ts#FragmentDirectUse
 FragmentDraw: build/index.d.ts#FragmentDraw
 FragmentResource: build/index.d.ts#FragmentResource
 FragmentStore: build/index.d.ts#FragmentStore
+GALLON_L: build/index.d.ts#GALLON_L
 GiftNoRead: build/index.d.ts#GiftNoRead
 HOURS_IN_DAY: build/index.d.ts#HOURS_IN_DAY
 HeatConverter: build/index.d.ts#HeatConverter
@@ -125,6 +128,7 @@ HouseholdFragmentNoRead: build/index.d.ts#HouseholdFragmentNoRead
 HouseholdFragmentRead: build/index.d.ts#HouseholdFragmentRead
 HouseholdFragmentResult: build/index.d.ts#HouseholdFragmentResult
 HouseholdStoresResult: build/index.d.ts#HouseholdStoresResult
+INCH_MM: build/index.d.ts#INCH_MM
 INFANT_FEEDINGS: build/index.d.ts#INFANT_FEEDINGS
 INFANT_MONTHS: build/index.d.ts#INFANT_MONTHS
 InfantFeeding: build/index.d.ts#InfantFeeding
@@ -154,6 +158,7 @@ NEEDS_CODES: build/index.d.ts#NEEDS_CODES
 NEED_SUPPLIES: build/index.d.ts#NEED_SUPPLIES
 NIST_SI_GUIDE_SOURCE: build/index.d.ts#NIST_SI_GUIDE_SOURCE
 NIST_WEBBOOK_WATER_SOURCE: build/index.d.ts#NIST_WEBBOOK_WATER_SOURCE
+NOAA_NORMALS_SOURCE: build/index.d.ts#NOAA_NORMALS_SOURCE
 NO_COOK: build/index.d.ts#NO_COOK
 NWS_ALARMS_SOURCE: build/index.d.ts#NWS_ALARMS_SOURCE
 NWS_RECEIVERS_SOURCE: build/index.d.ts#NWS_RECEIVERS_SOURCE
@@ -167,13 +172,33 @@ PROPANE_LIQUID_FUEL: build/index.d.ts#PROPANE_LIQUID_FUEL
 PVGIS_SOURCE: build/index.d.ts#PVGIS_SOURCE
 Person: build/index.d.ts#Person
 PropaneHeaterInput: build/index.d.ts#PropaneHeaterInput
+RAIN_COLLECTION_EFFICIENCY: build/index.d.ts#RAIN_COLLECTION_EFFICIENCY
+RAIN_FIRST_FLUSH_RULE: build/index.d.ts#RAIN_FIRST_FLUSH_RULE
+RAIN_GALLONS_CHECK: build/index.d.ts#RAIN_GALLONS_CHECK
+RAIN_GALLONS_PER_INCH_SQUARE_FOOT: build/index.d.ts#RAIN_GALLONS_PER_INCH_SQUARE_FOOT
+RAIN_TREAT_RULE: build/index.d.ts#RAIN_TREAT_RULE
 RAW_WATER: build/index.d.ts#RAW_WATER
 RESOURCE_SUBSETS: build/index.d.ts#RESOURCE_SUBSETS
+RainAreaInput: build/index.d.ts#RainAreaInput
+RainCatchFragment: build/index.d.ts#RainCatchFragment
+RainCatchInput: build/index.d.ts#RainCatchInput
+RainCatchResult: build/index.d.ts#RainCatchResult
+RainConverter: build/index.d.ts#RainConverter
+RainEventsInput: build/index.d.ts#RainEventsInput
+RainFirstFlushInput: build/index.d.ts#RainFirstFlushInput
+RainGift: build/index.d.ts#RainGift
+RainMonth: build/index.d.ts#RainMonth
+RainNormalsInput: build/index.d.ts#RainNormalsInput
+RainRule: build/index.d.ts#RainRule
+RainRunoffInput: build/index.d.ts#RainRunoffInput
+RainTankInput: build/index.d.ts#RainTankInput
+RainTankStore: build/index.d.ts#RainTankStore
 RawWaterInput: build/index.d.ts#RawWaterInput
 ReferenceNeed: build/index.d.ts#ReferenceNeed
 ReferencePart: build/index.d.ts#ReferencePart
 ResourceSubset: build/index.d.ts#ResourceSubset
 SEA_LEVEL_TIME_ELEVATION: build/index.d.ts#SEA_LEVEL_TIME_ELEVATION
+SQUARE_FOOT_M2: build/index.d.ts#SQUARE_FOOT_M2
 STORED_WATER: build/index.d.ts#STORED_WATER
 STORE_BRAND_INFANT_SOURCE: build/index.d.ts#STORE_BRAND_INFANT_SOURCE
 STORE_BRAND_LABEL: build/index.d.ts#STORE_BRAND_LABEL
@@ -240,6 +265,7 @@ isActivityLevel: build/index.d.ts#isActivityLevel
 lightHours: build/index.d.ts#lightHours
 lightNeed: build/index.d.ts#lightNeed
 pvcalcRatios: build/index.d.ts#pvcalcRatios
+rainCatchFragment: build/index.d.ts#rainCatchFragment
 solarConverter: build/index.d.ts#solarConverter
 subsetConverters: build/index.d.ts#subsetConverters
 warmthHeat: build/index.d.ts#warmthHeat
@@ -295,6 +321,9 @@ export declare const CALORIE_TABLES: readonly CalorieTable[];
 
 ### build/index.d.ts#CDC_EMERGENCY_WATER_SOURCE
 export declare const CDC_EMERGENCY_WATER_SOURCE: Source;
+
+### build/index.d.ts#CDC_RAINWATER_SOURCE
+export declare const CDC_RAINWATER_SOURCE: Source;
 
 ### build/index.d.ts#CDC_TRAVEL_WATER_SOURCE
 export declare const CDC_TRAVEL_WATER_SOURCE: Source;
@@ -569,6 +598,9 @@ export declare const DIRECT_USES: readonly FragmentDirectUse[];
 ### build/index.d.ts#DOE_ENERGY_COSTS_SOURCE
 export declare const DOE_ENERGY_COSTS_SOURCE: Source;
 
+### build/index.d.ts#DOE_RAINWATER_SOURCE
+export declare const DOE_RAINWATER_SOURCE: Source;
+
 ### build/index.d.ts#DailyNeed
 export interface DailyNeed {
   readonly code: string;
@@ -832,6 +864,9 @@ export interface FragmentStore {
   readonly amount: number;
 }
 
+### build/index.d.ts#GALLON_L
+export declare const GALLON_L = 3.785411784;
+
 ### build/index.d.ts#GiftNoRead
 export interface GiftNoRead {
   readonly product: string;
@@ -997,6 +1032,9 @@ export interface HouseholdStoresResult {
   readonly storesRead: boolean;
 }
 
+### build/index.d.ts#INCH_MM
+export declare const INCH_MM = 25.4;
+
 ### build/index.d.ts#INFANT_FEEDINGS
 export declare const INFANT_FEEDINGS: readonly ["breast-milk", "formula", "food"];
 
@@ -1132,6 +1170,9 @@ export declare const NIST_SI_GUIDE_SOURCE: Source;
 ### build/index.d.ts#NIST_WEBBOOK_WATER_SOURCE
 export declare const NIST_WEBBOOK_WATER_SOURCE: Source;
 
+### build/index.d.ts#NOAA_NORMALS_SOURCE
+export declare const NOAA_NORMALS_SOURCE: Source;
+
 ### build/index.d.ts#NO_COOK
 export declare const NO_COOK = "food.no-cook";
 
@@ -1192,11 +1233,138 @@ export interface PropaneHeaterInput extends HeaterBase {
   readonly vented?: boolean | undefined;
 }
 
+### build/index.d.ts#RAIN_COLLECTION_EFFICIENCY
+export declare const RAIN_COLLECTION_EFFICIENCY: CookConstant;
+
+### build/index.d.ts#RAIN_FIRST_FLUSH_RULE
+export declare const RAIN_FIRST_FLUSH_RULE: RainRule;
+
+### build/index.d.ts#RAIN_GALLONS_CHECK
+export declare const RAIN_GALLONS_CHECK: CookCheck;
+
+### build/index.d.ts#RAIN_GALLONS_PER_INCH_SQUARE_FOOT
+export declare const RAIN_GALLONS_PER_INCH_SQUARE_FOOT: number;
+
+### build/index.d.ts#RAIN_TREAT_RULE
+export declare const RAIN_TREAT_RULE: RainRule;
+
 ### build/index.d.ts#RAW_WATER
 export declare const RAW_WATER = "water.raw";
 
 ### build/index.d.ts#RESOURCE_SUBSETS
 export declare const RESOURCE_SUBSETS: readonly ResourceSubset[];
+
+### build/index.d.ts#RainAreaInput
+export interface RainAreaInput {
+  readonly squareMeters: number;
+  readonly cite: string;
+}
+
+### build/index.d.ts#RainCatchFragment
+export interface RainCatchFragment {
+  readonly schema: "endurance/1";
+  readonly levels: readonly string[];
+  readonly resources: readonly FragmentResource[];
+  readonly stores: readonly RainTankStore[];
+  readonly draws: readonly never[];
+  readonly converters: readonly RainConverter[];
+}
+
+### build/index.d.ts#RainCatchInput
+export interface RainCatchInput {
+  readonly area: RainAreaInput;
+  readonly rain: RainNormalsInput;
+  readonly runoff?: RainRunoffInput | undefined;
+  readonly firstFlush?: RainFirstFlushInput | undefined;
+  readonly events?: RainEventsInput | undefined;
+  readonly tank?: RainTankInput | undefined;
+  readonly device?: string | undefined;
+  readonly prefix?: string | undefined;
+}
+
+### build/index.d.ts#RainCatchResult
+export interface RainCatchResult {
+  readonly layer: RainCatchFragment;
+  readonly months: readonly RainMonth[];
+  readonly coefficient: RainRunoffInput;
+  readonly rules: readonly RainRule[];
+}
+
+### build/index.d.ts#RainConverter
+export interface RainConverter {
+  readonly id: string;
+  readonly device: string;
+  readonly takes: readonly never[];
+  readonly gives: RainGift;
+  readonly perDay: number;
+  readonly monthly: readonly number[];
+}
+
+### build/index.d.ts#RainEventsInput
+export interface RainEventsInput {
+  readonly counts: readonly number[];
+  readonly cite: string;
+}
+
+### build/index.d.ts#RainFirstFlushInput
+export interface RainFirstFlushInput {
+  readonly litersPerSquareMeter: number;
+  readonly cite: string;
+}
+
+### build/index.d.ts#RainGift
+export interface RainGift {
+  readonly resource: string;
+  readonly amount: 1;
+}
+
+### build/index.d.ts#RainMonth
+export interface RainMonth {
+  readonly month: number;
+  readonly rain: number;
+  readonly gross: number;
+  readonly runoff: number;
+  readonly flush: number;
+  readonly cap: number;
+  readonly net: number;
+  readonly perDay: number;
+}
+
+### build/index.d.ts#RainNormalsInput
+export interface RainNormalsInput {
+  readonly millimeters: readonly number[];
+  readonly cite: string;
+}
+
+### build/index.d.ts#RainRule
+export interface RainRule {
+  readonly id: string;
+  readonly text: string;
+  readonly source: Source;
+  readonly locator: string;
+}
+
+### build/index.d.ts#RainRunoffInput
+export interface RainRunoffInput {
+  readonly value: number;
+  readonly cite: string;
+  readonly roof?: string | undefined;
+}
+
+### build/index.d.ts#RainTankInput
+export interface RainTankInput {
+  readonly capacity: number;
+  readonly liters?: number | undefined;
+  readonly cite: string;
+}
+
+### build/index.d.ts#RainTankStore
+export interface RainTankStore {
+  readonly id: string;
+  readonly resource: string;
+  readonly amount: number;
+  readonly capacity: number;
+}
 
 ### build/index.d.ts#RawWaterInput
 export interface RawWaterInput {
@@ -1223,6 +1391,9 @@ export interface ResourceSubset {
 
 ### build/index.d.ts#SEA_LEVEL_TIME_ELEVATION
 export declare const SEA_LEVEL_TIME_ELEVATION: CookConstant;
+
+### build/index.d.ts#SQUARE_FOOT_M2
+export declare const SQUARE_FOOT_M2 = 0.09290304;
 
 ### build/index.d.ts#STORED_WATER
 export declare const STORED_WATER = "water.stored";
@@ -1540,6 +1711,9 @@ export declare function lightNeed(hours: LightHours): DailyNeed;
 
 ### build/index.d.ts#pvcalcRatios
 export declare function pvcalcRatios(energy: readonly number[], daily: readonly number[]): number[];
+
+### build/index.d.ts#rainCatchFragment
+export declare function rainCatchFragment(input: RainCatchInput): RainCatchResult;
 
 ### build/index.d.ts#solarConverter
 export declare function solarConverter(input: SolarPanelInput): SolarConverterResult;
