@@ -215,7 +215,7 @@ interface Charges {
 /**
  * This function adds the charge of each store with a capacity in the segments before `through` (M2-solar-charge).
  * Each source has one charge column in each segment before the last one: no take of the program uses the charge of the last one.
- * The level at the start of a segment is the amount of the lot, plus the charges and less the takes of the segments before it.
+ * The level at the start of a segment is the amount of the lot plus the charges of the segments before it, less their takes.
  * - The takes of a segment are not more than the level at its start.
  * - The level at the start of a segment plus its charge is not more than the capacity.
  * Thus each order of the takes and the charges in a segment is a plan. The caller adds the charge columns to the rows of the device-days.
