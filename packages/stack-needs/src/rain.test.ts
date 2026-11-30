@@ -8,11 +8,15 @@ import {
   INCH_MM,
   NOAA_NORMALS_SOURCE,
   RAIN_COLLECTION_EFFICIENCY,
+  RAIN_FIRST_FLUSH_INPUT,
   RAIN_FIRST_FLUSH_RULE,
+  RAIN_FIRST_FLUSH_VOLUME,
+  RAIN_ROOF_LOSSES,
   RAIN_GALLONS_PER_INCH_SQUARE_FOOT,
   RAIN_TREAT_RULE,
   rainCatchFragment,
   SQUARE_FOOT_M2,
+  USACE_RAINWATER_SOURCE,
   type RainCatchInput,
 } from "./rain.ts";
 import { STORED_WATER, WATER_NEED } from "./uses.ts";
@@ -161,7 +165,24 @@ describe("the constants of rainCatchFragment", () => {
   });
 
   it("cites each source with its publisher and terms", () => {
-    const sources = [DOE_RAINWATER_SOURCE, CDC_RAINWATER_SOURCE, NOAA_NORMALS_SOURCE];
+    const sources = [DOE_RAINWATER_SOURCE, CDC_RAINWATER_SOURCE, NOAA_NORMALS_SOURCE, USACE_RAINWATER_SOURCE];
     expect(checkSources(sources, { require: ["by", "terms"], https: true, at: "2026-11-30" })).toEqual([]);
+  });
+
+  it("gives the first flush of the Army Corps of Engineers: 10 gal for each 1,000 sq ft, in L for each m²", () => {
+    expect(RAIN_FIRST_FLUSH_VOLUME.value).toBeCloseTo(0.40746, 5);
+    expect(RAIN_FIRST_FLUSH_VOLUME.value * 1000 * SQUARE_FOOT_M2).toBeCloseTo(10 * GALLON_L, 12);
+    expect(RAIN_FIRST_FLUSH_INPUT).toEqual({ litersPerSquareMeter: RAIN_FIRST_FLUSH_VOLUME.value, cite: USACE_RAINWATER_SOURCE.id });
+    const january = rainCatchFragment({ ...probe, firstFlush: RAIN_FIRST_FLUSH_INPUT }).months[0];
+    expect(january?.flush).toBeCloseTo(5 * RAIN_FIRST_FLUSH_VOLUME.value * 100, 12);
+  });
+
+  it("gives each cited roof loss a valid range, and keeps the default coefficient", () => {
+    for (const loss of RAIN_ROOF_LOSSES) {
+      expect(0 <= loss.low && loss.low <= loss.high && loss.high <= 1).toBe(true);
+      expect(loss.source).toBe(USACE_RAINWATER_SOURCE);
+    }
+    expect(RAIN_ROOF_LOSSES.map((loss) => loss.roof)).toEqual(["any", "composite-shingle"]);
+    expect(rainCatchFragment({ ...probe, runoff: undefined }).coefficient.value).toBe(RAIN_COLLECTION_EFFICIENCY.value);
   });
 });
