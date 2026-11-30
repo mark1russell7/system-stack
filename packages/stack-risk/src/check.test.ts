@@ -241,6 +241,21 @@ describe("checkRisk", () => {
       expect(check(risk({ goals, kinds, chances: [{ part: "d", works: 0.5 }] }), small).map((fault) => fault.code)).toEqual(["chance-low"]);
     });
 
+    it("compares the goal with the low end of the chance, and refuses an interval that does not hold the chance", () => {
+      const goals = [{ part: "a", survives: 0, chance: 0.9 }];
+      const chances = ["b", "c", "d"].map((part) => ({ part, works: 0.99, low: 0.95 }));
+      expect(check(risk({ goals, chances }), small)).toEqual([]);
+      const low = check(risk({ goals, chances: chances.map((entry) => ({ ...entry, low: 0.8 })) }), small);
+      expect(low.map((fault) => fault.code)).toEqual(["chance-low"]);
+      // The low end: d works with 0.8, and one of b and c: 0.8 * (1 - 0.2 * 0.2) = 0.768.
+      expect(low[0]?.message).toMatch(/^The chance that "a" works is 0\.98\d+, with the low end 0\.768\d*\. The goal is 0\.9\.$/);
+      const bad = check(risk({ goals, chances: [{ part: "b", works: 0.9, high: 0.8 }], kinds: [{ kind: "x", works: 0.9, low: 0.95, source: "A" }] }), small);
+      expect(bad).toEqual([
+        { level: "error", code: "chance-range", at: "b", message: 'The chance 0.9 (0.9 to 0.8) of "b" is not from 0 to 1, with low <= works <= high.' },
+        { level: "error", code: "chance-range", at: "x", message: 'The chance 0.9 (0.95 to 0.9) of the kind "x" is not from 0 to 1, with low <= works <= high.' },
+      ]);
+    });
+
     it("refuses a kind with no part, a second record of a kind, a kind chance out of the range and a bad kind wait", () => {
       const kinds = [
         { kind: "y", works: 0.9, source: "A" },

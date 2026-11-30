@@ -22,6 +22,8 @@ const point = z.strictObject({
 const chance = z.strictObject({
   part: id,
   works: z.number(),
+  low: z.number().optional(),
+  high: z.number().optional(),
   source: z.string().optional(),
   wait: z.number().optional(),
   delay: z.array(point).readonly().optional(),
@@ -30,6 +32,8 @@ const chance = z.strictObject({
 const kind = z.strictObject({
   kind: id,
   works: z.number(),
+  low: z.number().optional(),
+  high: z.number().optional(),
   source: z.string().min(1),
   wait: z.number().optional(),
   delay: z.array(point).readonly().optional(),

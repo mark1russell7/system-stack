@@ -65,6 +65,7 @@ const layer: RiskLayer = {
 | --- | --- |
 | `part` | The `id` of the part. |
 | `works` | The chance that the part works at a moment, when each of its needs holds. |
+| `low`, `high` | The ends of the interval of `works`, from 0 to 1, with `low <= works <= high`. The default of each is `works`. |
 | `source` | The source of the number, for example a service agreement or a measured period. |
 | `wait` | The wait of the part before it starts, in seconds, for example the wait of the rank of a copy. The default is 0. |
 | `delay` | The points of the distribution of the time from the end of the wait to the end of the work, when the part works. Each point is `{ within, chance }`: the chance that the time is `within` seconds or less. |
@@ -75,6 +76,7 @@ A kind record gives the chance of each part of one kind with no chance record of
 | --- | --- |
 | `kind` | The `kind` of the parts. |
 | `works` | The chance that a part of the kind works at a moment, when each of its needs holds. |
+| `low`, `high` | The ends of the interval of `works`, as in a chance record. |
 | `source` | The source of the number. It is necessary, because one default is for many parts. |
 | `wait` | The wait of each part of the kind before it starts, in seconds. The default is 0. |
 | `delay` | The delay points of each part of the kind, as in a chance record. |
@@ -116,7 +118,7 @@ The gate examines the design: each part of the stack is in operation. A fault of
 | `goal-within` | The limit of time of a goal is not a time of 0 or more, or the goal has no chance. |
 | `chance-part` | A chance record names no part of the stack, or a kind record names a kind with no part. |
 | `chance-duplicate` | Two chance records name one part, or two kind records name one kind. |
-| `chance-range` | The chance of a part or of a kind is not from 0 to 1. |
+| `chance-range` | The chance of a part or of a kind is not from 0 to 1, or its interval does not hold it. |
 | `chance-delay` | The wait of a part or of a kind is not a time of 0 or more, or its delay points are not in order. |
 | `accept-part` | An accepted risk names a part with no goal. |
 | `accept-stop` | An accepted risk names no part, or a part that is not in the stack. |
@@ -126,7 +128,7 @@ The gate examines the design: each part of the stack is in operation. A fault of
 | `accept-old` | The acceptance of a stop set ended before the date of the check. |
 | `accept-unused` | An accepted risk names a set that is no stop set of its goal. |
 | `chance-none` | A goal has a chance, and a part of its paths has no chance record of the part or of its kind. |
-| `chance-low` | The chance that a part works is less than the chance of its goal. With a limit of time, the part must also end in time. |
+| `chance-low` | The low end of the chance that a part works is less than the chance of its goal. With a limit of time, the part must also end in time. |
 | `no-read` | A search passed its limit, so the gate has no result for the goal. |
 
 The gate reports only the smallest sets. When the failure of one part stops a part, each larger set with that part is not a second fault.
@@ -174,6 +176,8 @@ const chance = worksChance(SAMPLE_RISK, SAMPLE_STACK, "alert");
 // => {
 //   kind: "exact",
 //   value: 0.9649835920528091,
+//   low: 0.9649835920528091,
+//   high: 0.9649835920528091,
 //   importance: [
 //     { part: "reader", importance: 0.9948284454152673 },
 //     { part: "phone", importance: 0.9698327558319689 },
@@ -188,7 +192,8 @@ const chance = worksChance(SAMPLE_RISK, SAMPLE_STACK, "alert");
 - Each part works or fails alone. A shared cause of failure is thus a part of the stack: a provider, an account or a power feed.
 - The value is exact. A part that two paths share counts one time.
 - The importance of a part is the chance when the part works, minus the chance when the part fails. The list starts with the largest importance.
-- A part with no chance record has the chance 1, and `assumed` names it. The gate gives the fault `chance-none` for such a part.
+- A part with no chance record has the chance 1 in `value`, and `assumed` names it. The gate gives the fault `chance-none` for such a part.
+- `low` and `high` are the ends of the interval of the value, from the ends of each record. A part in `assumed` has the chance 0 in `low`, because its chance is not known.
 
 The sample shows where work helps most. The two copies of the program and the two message services have a small importance. The reader and the phone have a large one.
 

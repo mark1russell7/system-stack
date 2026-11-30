@@ -1,6 +1,6 @@
 import { dayNumber, partsById, stopSets, works, type Fault, type Stack } from "@mark1russell7/system-stack";
 import { worksChance } from "./chance.ts";
-import { delayFault, firstGoals, isChance, type Accepted, type RiskLayer } from "./layer.ts";
+import { delayFault, firstGoals, intervalValid, isChance, type Accepted, type RiskLayer } from "./layer.ts";
 
 // The gate of the risk layer. A gate that passes tells that each goal holds: no set of parts stops a part with fewer
 // failures than its goal permits, unless a record accepts the set, and each chance is not less than its goal.
@@ -73,6 +73,17 @@ function setText(parts: readonly string[]): string {
   return `[${parts.map((id) => `"${id}"`).join(", ")}]`;
 }
 
+/** This function gives the text of a chance and of its interval for a message, for example `0.9` or `0.9 (0.8 to 0.95)`. */
+function chanceText(record: { readonly works: number; readonly low?: number | undefined; readonly high?: number | undefined }): string {
+  const { works, low, high } = record;
+  return low === undefined && high === undefined ? String(works) : `${String(works)} (${String(low ?? works)} to ${String(high ?? works)})`;
+}
+
+/** This function gives the rule of an interval for a message, when the record has an interval. */
+function rangeText(record: { readonly low?: number | undefined; readonly high?: number | undefined }): string {
+  return record.low === undefined && record.high === undefined ? "" : ", with low <= works <= high";
+}
+
 /** This function gives one key for each set of parts. The sequence of the parts does not change the key. */
 function setKey(parts: readonly string[]): string {
   return JSON.stringify([...new Set(parts)].sort());
@@ -90,7 +101,7 @@ function setKey(parts: readonly string[]): string {
  * - `goal-within`: the limit of time of a goal is not a time of 0 or more, or the goal has no chance.
  * - `chance-part`: a chance record names no part of the stack, or a kind record names a kind with no part.
  * - `chance-duplicate`: two chance records name one part, or two kind records name one kind.
- * - `chance-range`: the chance of a part or of a kind is not from 0 to 1.
+ * - `chance-range`: the chance of a part or of a kind is not from 0 to 1, or its interval does not hold it.
  * - `chance-delay`: the wait of a part or of a kind is not a time of 0 or more. Or its delay points are not in order.
  * - `accept-part`: an accepted risk names a part with no goal.
  * - `accept-stop`: an accepted risk names no part, or a part that is not in the stack.
@@ -102,7 +113,7 @@ function setKey(parts: readonly string[]): string {
  * - `accept-old`: the acceptance of a stop set ended before `today`.
  * - `accept-unused`: an accepted risk names a set that is no stop set of its goal. Remove the record.
  * - `chance-none`: a goal has a chance, and a part of its paths has no chance record of the part or of its kind.
- * - `chance-low`: the chance that a part works is less than the chance of its goal. With a limit of time, the part
+ * - `chance-low`: the low end of the chance that a part works is less than the chance of its goal. With a limit of time, the part
  *   must also end its work in time.
  * - `no-read`: a search passed its limit. The gate has no result for the goal, so it does not pass.
  *
@@ -130,8 +141,8 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     }
     chanceParts.add(at);
     if (!parts.has(at)) add("chance-part", at, `A chance record names "${at}", which is no part of the stack.`);
-    if (!isChance(chance.works)) {
-      add("chance-range", at, `The chance ${String(chance.works)} of "${at}" is not from 0 to 1.`);
+    if (!intervalValid(chance)) {
+      add("chance-range", at, `The chance ${chanceText(chance)} of "${at}" is not from 0 to 1${rangeText(chance)}.`);
       chancesValid = false;
     }
     const fault = delayFault(chance);
@@ -151,8 +162,8 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     }
     kindRecords.add(at);
     if (!kinds.has(at)) add("chance-part", at, `A kind record names the kind "${at}", and no part of the stack has it.`);
-    if (!isChance(record.works)) {
-      add("chance-range", at, `The chance ${String(record.works)} of the kind "${at}" is not from 0 to 1.`);
+    if (!intervalValid(record)) {
+      add("chance-range", at, `The chance ${chanceText(record)} of the kind "${at}" is not from 0 to 1${rangeText(record)}.`);
       chancesValid = false;
     }
     const fault = delayFault({ part: `kind ${at}`, works: record.works, wait: record.wait, delay: record.delay });
@@ -238,9 +249,10 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     if (chance.kind === "budget") add("no-read", at, `The calculation of the chance of "${at}" passed its limit. The gate has no result for this goal.`);
     else if (chance.assumed.length > 0) {
       add("chance-none", at, `The goal of "${at}" has a chance, and these parts of its paths have no chance record of the part or of its kind: ${setText(chance.assumed)}.`, { parts: chance.assumed });
-    } else if (chance.value < goal.chance) {
+    } else if (chance.low < goal.chance) {
       const what = within === undefined ? "works" : `works and ends within ${String(within)} seconds`;
-      add("chance-low", at, `The chance that "${at}" ${what} is ${String(chance.value)}. The goal is ${String(goal.chance)}.`);
+      const value = chance.low === chance.value ? String(chance.value) : `${String(chance.value)}, with the low end ${String(chance.low)}`;
+      add("chance-low", at, `The chance that "${at}" ${what} is ${value}. The goal is ${String(goal.chance)}.`);
     }
   }
 

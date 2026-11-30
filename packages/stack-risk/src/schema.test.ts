@@ -27,6 +27,8 @@ describe("parseRisk", () => {
     const kinds = [{ kind: "secret", works: 1, source: "A secret fails only through its store, which is a part." }];
     expect(parseRisk({ schema: "risk/1", goals: [], kinds })).toEqual({ ok: true, layer: { schema: "risk/1", goals: [], kinds } });
     expect(parseRisk({ schema: "risk/1", goals: [], kinds: [{ kind: "secret", works: 1 }] }).ok).toBe(false);
+    const ends = { schema: "risk/1", goals: [], chances: [{ part: "a", works: 0.9, low: 0.8, high: 0.95 }], kinds: [{ kind: "x", works: 0.9, low: 0.8, high: 0.95, source: "A" }] };
+    expect(parseRisk(ends)).toEqual({ ok: true, layer: ends });
     expect(parseRisk({ schema: "risk/1", goals: [], kinds: [{ kind: "secret", works: 1, source: "" }] }).ok).toBe(false);
   });
 

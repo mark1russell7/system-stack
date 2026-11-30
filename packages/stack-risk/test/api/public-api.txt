@@ -31,6 +31,7 @@ delayFault: build/layer.chunk.d.ts#delayFault
 firstGoals: build/layer.chunk.d.ts#firstGoals
 goalStates: build/index.d.ts#goalStates
 inTimeChance: build/layer.chunk.d.ts#inTimeChance
+intervalValid: build/layer.chunk.d.ts#intervalValid
 isChance: build/layer.chunk.d.ts#isChance
 joinRisk: build/index.d.ts#joinRisk
 partChances: build/layer.chunk.d.ts#partChances
@@ -121,6 +122,8 @@ export interface SharedCauseFit {
 export type WorksChance = {
   readonly kind: "exact";
   readonly value: number;
+  readonly low: number;
+  readonly high: number;
   readonly importance: readonly PartImportance[];
   readonly assumed: readonly string[];
 } | {
@@ -151,6 +154,8 @@ interface Accepted {
 interface Chance {
   readonly part: string;
   readonly works: number;
+  readonly low?: number | undefined;
+  readonly high?: number | undefined;
   readonly source?: string | undefined;
   readonly wait?: number | undefined;
   readonly delay?: readonly DelayPoint[] | undefined;
@@ -174,6 +179,8 @@ interface Goal {
 interface KindChance {
   readonly kind: string;
   readonly works: number;
+  readonly low?: number | undefined;
+  readonly high?: number | undefined;
   readonly source: string;
   readonly wait?: number | undefined;
   readonly delay?: readonly DelayPoint[] | undefined;
@@ -202,6 +209,13 @@ declare function firstGoals(layer: RiskLayer): readonly Goal[];
 
 ### build/layer.chunk.d.ts#inTimeChance
 declare function inTimeChance(chance: Chance | undefined, within: number | undefined): number;
+
+### build/layer.chunk.d.ts#intervalValid
+declare function intervalValid(record: {
+  readonly works: number;
+  readonly low?: number | undefined;
+  readonly high?: number | undefined;
+}): boolean;
 
 ### build/layer.chunk.d.ts#isChance
 declare function isChance(value: number): boolean;

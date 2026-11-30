@@ -38,6 +38,10 @@ export interface Chance {
   readonly part: string;
   /** The chance that the part works at a moment, from 0 to 1, when each of its needs holds. */
   readonly works: number;
+  /** The low end of the interval of the chance, from 0 to `works`. The default is `works`. */
+  readonly low?: number | undefined;
+  /** The high end of the interval of the chance, from `works` to 1. The default is `works`. */
+  readonly high?: number | undefined;
   /** The source of the number, for example the service agreement of a provider or a measured period. */
   readonly source?: string | undefined;
   /** The wait of the part before it starts, in seconds, for example the wait of the rank of a copy. The default is 0. */
@@ -58,6 +62,10 @@ export interface KindChance {
   readonly kind: string;
   /** The chance that a part of the kind works at a moment, from 0 to 1, when each of its needs holds. */
   readonly works: number;
+  /** The low end of the interval of the chance of each part of the kind, from 0 to `works`. The default is `works`. */
+  readonly low?: number | undefined;
+  /** The high end of the interval of the chance of each part of the kind, from `works` to 1. The default is `works`. */
+  readonly high?: number | undefined;
   /** The source of the number. A default for many parts needs its reason, so the source is necessary. */
   readonly source: string;
   /** The wait of each part of the kind before it starts, in seconds. The default is 0. */
@@ -118,9 +126,16 @@ export function partChances(layer: RiskLayer, stack: Stack): Map<string, Chance>
   for (const part of stack.parts) {
     const record = kinds.get(part.kind);
     if (record === undefined || chances.has(part.id)) continue;
-    chances.set(part.id, { part: part.id, works: record.works, source: record.source, wait: record.wait, delay: record.delay });
+    const { works, low, high, source, wait, delay } = record;
+    chances.set(part.id, { part: part.id, works, low, high, source, wait, delay });
   }
   return chances;
+}
+
+/** This function tells if the interval of a chance record is valid: `low` and `high` are chances, with `low <= works <= high`. */
+export function intervalValid(record: { readonly works: number; readonly low?: number | undefined; readonly high?: number | undefined }): boolean {
+  const { works, low = works, high = works } = record;
+  return isChance(works) && isChance(low) && isChance(high) && low <= works && works <= high;
 }
 
 /** This function tells if a value is a chance: a number from 0 to 1. */

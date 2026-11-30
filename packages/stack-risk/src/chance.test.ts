@@ -27,7 +27,7 @@ describe("worksChance", () => {
   });
 
   it("uses the chance 1 for the part itself when it has no record, and does not put it in assumed", () => {
-    expect(worksChance(layer({}), stack({ id: "a", kind: "x" }), "a")).toEqual({ kind: "exact", value: 1, importance: [{ part: "a", importance: 1 }], assumed: [] });
+    expect(worksChance(layer({}), stack({ id: "a", kind: "x" }), "a")).toEqual({ kind: "exact", value: 1, low: 1, high: 1, importance: [{ part: "a", importance: 1 }], assumed: [] });
   });
 
   it("gives the chance that one of two parts works, and the importance of each part", () => {
@@ -49,7 +49,7 @@ describe("worksChance", () => {
   });
 
   it("gives 0 and two empty lists for a part that cannot work", () => {
-    const none = { kind: "exact", value: 0, importance: [], assumed: [] };
+    const none = { kind: "exact", value: 0, low: 0, high: 0, importance: [], assumed: [] };
     expect(worksChance(layer({ b: 0.9 }), pair, "not-a-part")).toEqual(none);
     expect(worksChance(layer({ b: 0.9 }), pair, "a", { down: ["a"] })).toEqual(none);
     expect(worksChance(layer({ b: 0.9 }), pair, "a", { down: ["b", "c"] })).toEqual(none);
@@ -92,6 +92,41 @@ describe("worksChance", () => {
     // The first kind record of a kind is used.
     const twice: RiskLayer = { ...kinds, kinds: [{ kind: "x", works: 0.5, source: "A" }, { kind: "x", works: 0.1, source: "B" }] };
     expect(exact(worksChance(twice, pair, "a")).value).toBeCloseTo(0.95, 12);
+  });
+
+  it("gives the interval of the chance from the ends of each record", () => {
+    const records: RiskLayer = { schema: RISK_SCHEMA, goals: [], chances: [{ part: "b", works: 0.9, low: 0.8, high: 0.95 }, { part: "c", works: 0.8 }] };
+    const result = exact(worksChance(records, pair, "a"));
+    expect(result.value).toBeCloseTo(0.98, 12);
+    expect(result.low).toBeCloseTo(1 - 0.2 * 0.2, 12);
+    expect(result.high).toBeCloseTo(1 - 0.05 * 0.2, 12);
+    const bad: RiskLayer = { ...records, chances: [{ part: "b", works: 0.9, low: 0.95 }] };
+    expect(() => worksChance(bad, pair, "a")).toThrow('The chance 0.9 of "b" is not from 0 to 1, with low <= works <= high.');
+  });
+
+  it("gives the low end 0 when each path has a part with no record", () => {
+    // The probe of the class: the part d has no record, and each path of a needs it. The chance 1 of d hid it in `value`.
+    const result = exact(worksChance(layer({ b: 0.9, c: 0.9 }), shared([{ any: ["b", "c"] }]), "a"));
+    expect(result.assumed).toEqual(["d"]);
+    expect(result.value).toBeCloseTo(0.99, 12);
+    expect(result.low).toBe(0);
+    expect(result.high).toBeCloseTo(0.99, 12);
+  });
+
+  it("keeps low <= value <= high, with or without a record of each part", () => {
+    const ends = fc.tuple(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }));
+    fc.assert(
+      fc.property(fc.tuple(ends, ends, ends), fc.boolean(), (all, cited) => {
+        const chances = ["b", "c", "d"].flatMap((part, at) => {
+          if (!cited && part === "d") return [];
+          const [low = 0, works = 0, high = 0] = [...(all[at] ?? [])].sort((x, y) => x - y);
+          return [{ part, low, works, high }];
+        });
+        const result = exact(worksChance({ schema: RISK_SCHEMA, goals: [], chances }, shared([{ any: ["b", "c"] }]), "a"));
+        expect(result.low).toBeLessThanOrEqual(result.value + 1e-12);
+        expect(result.value).toBeLessThanOrEqual(result.high + 1e-12);
+      }),
+    );
   });
 
   it("gives the same chance from a kind record as from equal records of each part", () => {
