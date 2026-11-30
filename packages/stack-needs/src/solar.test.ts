@@ -1,6 +1,6 @@
 import { checkEndurance, ENDURANCE_SCHEMA, enduranceOf, type CaseCuts, type EnduranceLayer } from "@mark1russell7/stack-endurance";
 import { describe, expect, it } from "vitest";
-import { dailyIrradiation, POWER_NEED, PVGIS_SOURCE, solarConverter, type MonthIrradiation } from "./solar.ts";
+import { dailyIrradiation, POWER_NEED, PVGIS_SOURCE, pvcalcRatios, solarConverter, type MonthIrradiation } from "./solar.ts";
 
 // The sample answers of PVGIS 5.2 (PVGIS_SOURCE) at the neutral point 39.05, -95.68 of the fixture of `@procedures/geo`, read on 2026-11-29.
 // The database is PVGIS-NSRDB with the years 2005 to 2015. The plane has a slope of 36 degrees to the south.
@@ -70,6 +70,27 @@ describe("solarConverter", () => {
     expect(() => solarConverter({ id: "x", peakWatts: 1000, daily, ratio: 1.2 })).toThrow(RangeError);
     expect(() => solarConverter({ id: "x", peakWatts: 1000, daily, ratio: [RATIO] })).toThrow(RangeError);
     expect(() => solarConverter({ id: "x", peakWatts: 1000, daily: daily.map(() => 0), ratio: RATIO })).toThrow(/no energy/);
+  });
+
+  it("gives each month of the sample within 3 % of PVcalc with the ratios of pvcalcRatios (M2-solar-heat)", () => {
+    const daily = dailyIrradiation(rows);
+    const ratios = pvcalcRatios(PVCALC_DAY, daily);
+    const monthly = solarConverter({ id: "roof", peakWatts: 1000, daily, ratio: ratios });
+    const errors = monthly.energy.map((wh, index) => Math.abs(wh / (1000 * (PVCALC_DAY[index] as number)) - 1));
+    expect(Math.max(...errors)).toBeLessThan(0.03);
+    // The heat loss: the ratio of the hot months is less than the ratio of the cold months.
+    expect(ratios[6] as number).toBeLessThan(ratios[0] as number);
+    expect(ratios.every((ratio) => ratio > 0.7 && ratio < 0.9)).toBe(true);
+  });
+
+  it("refuses the energy and the irradiation of two different planes, and keeps a month with no sun", () => {
+    const daily = dailyIrradiation(rows);
+    expect(() => pvcalcRatios(PVCALC_DAY.slice(1), daily)).toThrow(RangeError);
+    expect(() => pvcalcRatios(PVCALC_DAY, daily.map(() => -1))).toThrow(RangeError);
+    expect(() => pvcalcRatios(PVCALC_DAY.map((kwh) => kwh * 2), daily)).toThrow(/same plane/);
+    expect(() => pvcalcRatios(PVCALC_DAY, daily.map((kwh, index) => (index === 11 ? 0 : kwh)))).toThrow(/no irradiation/);
+    const night = pvcalcRatios(PVCALC_DAY.map((kwh, index) => (index === 11 ? 0 : kwh)), daily.map((kwh, index) => (index === 11 ? 0 : kwh)));
+    expect(night[11]).toBe(1);
   });
 
   it("cites PVGIS with its license", () => {
