@@ -350,7 +350,7 @@ function clampOf(before: number, after: number, horizon: number): (value: number
  * - When the days do not change in the horizon, the change is 0 in each run. Then the interval is 0 to 0 with no runs.
  * - The seed is the hash of the case, the need and the input. Thus the same query gives the same interval.
  */
-function bootstrapInterval(cuts: ManyCuts, before: number, after: number, horizon: number, runs: number, seed: number): ChanceInterval {
+function cutsChangeInterval(cuts: ManyCuts, before: number, after: number, horizon: number, runs: number, seed: number): ChanceInterval {
   if (before === after || (before >= horizon && after >= horizon)) return { se: 0, low: 0, high: 0, runs };
   const lasts = (curve: Survival, days: number): number => (days >= horizon ? 1 : 1 - survivalAt(curve, days));
   const statistic = (chances: readonly (readonly number[])[]): number => {
@@ -449,7 +449,7 @@ export function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, 
           ? undefined
           : read.kind === "one"
             ? changeInterval(read.curve, from.days, to.days, horizon, moved.event)
-            : bootstrapInterval(read.cuts, from.days, to.days, horizon, runs, seedOf(canonicalJson([caseCuts.case, need, variant.id])));
+            : cutsChangeInterval(read.cuts, from.days, to.days, horizon, runs, seedOf(canonicalJson([caseCuts.case, need, variant.id])));
       const chance =
         from === undefined || to === undefined || moved === undefined
           ? {}
