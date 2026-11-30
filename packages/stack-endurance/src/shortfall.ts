@@ -466,10 +466,15 @@ function supplyReach(supply: string, options: Pick<CaseOptions, "stack">): Set<s
   return reach;
 }
 
-/** The curves of the stop of a draw, and the indexes in `CaseCuts.cuts` of the cuts that the stop uses. */
+/**
+ * The curves of the stop of a draw, and the indexes in `CaseCuts.cuts` of the cuts that the stop uses.
+ * `curvesWith` gives the curves of the stop for other curves of the used cuts, in the order of `used`.
+ */
 interface StopRead {
   readonly curves: StopCurves;
   readonly used: readonly number[];
+  readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
+  readonly eventWith: (curves: readonly Survival[]) => Survival;
 }
 
 function stopReadWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions, stoppedOf: StoppedOf): StopRead | undefined {
@@ -488,17 +493,30 @@ function stopReadWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions,
   if (unsourced.length > 0 && (sets === undefined || sets.some((set) => set.some((index) => unsourced.includes(index))))) return undefined;
   // A cut with no curve is in no minimal set here, so it does not change a stop. The curves do not include it.
   const kept = given.flatMap((curve, index) => (curve === undefined ? [] : [index]));
-  const curves = kept.map((index) => given[index] ?? []);
+  const base = kept.map((index) => given[index] ?? []);
   const keptStops = (cuts: readonly number[]): boolean => stops(cuts.map((index) => kept[index] ?? -1));
   const keptSets = sets?.map((set) => set.map((index) => kept.indexOf(index)));
-  const upper = upperStop(curves, keptSets);
-  const independent = independentStop(curves, keptSets, budgetsOf(options).maxWork);
+  const { maxWork } = budgetsOf(options);
   // A cut in no minimal set does not change a stop, so its bound does not weaken the bound of the stop.
   const used = sets === undefined ? kept : kept.filter((index) => sets.some((set) => set.includes(index)));
   const bound = weakestBound(used.map((index) => caseCuts.cuts[relevant[index] ?? -1]?.bound ?? "law"));
+  const curvesOf = (curves: readonly Survival[]): StopCurves => {
+    const upper = upperStop(curves, keptSets);
+    const independent = independentStop(curves, keptSets, maxWork);
+    return { event: eventStop(curves, keptStops), independent: independent ?? upper, upper, coarse: keptSets === undefined, independentUpper: independent === undefined, bound };
+  };
+  // The place of each used cut in the list of the kept curves.
+  const places = used.map((index) => kept.indexOf(index));
+  const changed = (curves: readonly Survival[]): Survival[] => {
+    const out = [...base];
+    for (const [at, place] of places.entries()) out[place] = curves[at] ?? base[place] ?? [];
+    return out;
+  };
   return {
-    curves: { event: eventStop(curves, keptStops), independent: independent ?? upper, upper, coarse: keptSets === undefined, independentUpper: independent === undefined, bound },
+    curves: curvesOf(base),
     used: used.map((index) => relevant[index] ?? -1),
+    curvesWith: (curves) => curvesOf(changed(curves)),
+    eventWith: (curves) => eventStop(changed(curves), keptStops),
   };
 }
 
@@ -539,6 +557,41 @@ export function stopCurves(caseCuts: CaseCuts, draw: Draw, options: StopCurveOpt
 export function stopCuts(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions = {}): readonly number[] | undefined {
   budgetsOf(options);
   return stopReadWith(caseCuts, draw, options, stoppedMemo(caseCuts, options))?.used;
+}
+
+/**
+ * The cuts of the stop of a draw, and a function that gives the curves of the stop for other curves of these cuts. Since 0.8.31.
+ * A parametric bootstrap draws the curve of each used cut, and `curvesWith` gives the curves of the stop of each draw.
+ */
+export interface StopRebuild {
+  /** The cuts that the stop uses, as indexes in `caseCuts.cuts`: the result of `stopCuts`. */
+  readonly used: readonly number[];
+  /** The curves of the stop (`stopCurves`) with the curves of the cuts in the case. */
+  readonly curves: StopCurves;
+  /**
+   * This function gives the curves of the stop when each used cut has the curve at its place in `used`. Each other cut keeps its curve.
+   * The minimal sets, the budgets and the bound are those of `curves`. Each curve must be good for `checkEndurance`.
+   */
+  readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
+  /** This function gives only the `event` curve of `curvesWith`. It does not calculate the other two curves, so it costs less. */
+  readonly eventWith: (curves: readonly Survival[]) => Survival;
+}
+
+/**
+ * This function gives the cuts of the stop of a draw and the curves of the stop for other curves of these cuts. Since 0.8.31.
+ *
+ * - The sets of cuts come from the needs and the parts of the case, not from the curves. Thus one search of the sets serves each call of `curvesWith`.
+ * - `curvesWith` uses the same functions as `stopCurves`: `eventStop`, `independentStop` and `upperStop`.
+ * - The result is `undefined` when `stopCurves` gives `undefined`.
+ *
+ * @param caseCuts - The case
+ * @param draw - The draw
+ * @param options - The stack or the parts that are also down, and the budgets: as for `stopCurves`
+ * @throws RangeError for a bad `maxSets` or `maxWork`
+ */
+export function stopRebuild(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions = {}): StopRebuild | undefined {
+  budgetsOf(options);
+  return stopReadWith(caseCuts, draw, options, stoppedMemo(caseCuts, options));
 }
 
 /** The shortfall of each level, in user-days, and the draws that the query cannot read. */

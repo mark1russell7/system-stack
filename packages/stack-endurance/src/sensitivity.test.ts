@@ -281,7 +281,7 @@ describe("the interval of the change of the chance (M2-sensitivity-interval)", (
     expect(compared).toBe(42);
   });
 
-  it("has no interval for a cut with no counts, with counts that have a fault, or for a stop of two cuts", () => {
+  it("has no interval for a cut with no counts, with counts that have a fault, or for a stop of two cuts with a cut that has no reads", () => {
     expect(tankChance(small(1.5), { ...counted, cuts: counted.cuts.map(({ counts: _, ...cut }) => cut) }, 2.5)?.interval).toBeUndefined();
     expect(byId(enduranceSensitivity(single, out, { at: AT }).inputs, "store:tank").needs[0]?.chance?.interval).toBeUndefined();
     const wrong: CaseCuts = { ...counted, cuts: counted.cuts.map((cut) => ({ ...cut, counts: { steps: [[1, 6, 1]], last: 5 } })) };
@@ -292,6 +292,7 @@ describe("the interval of the change of the chance (M2-sensitivity-interval)", (
     expect(tankChance(small(1.5), { ...counted, cuts: counted.cuts.map(({ counts: _, ...cut }) => ({ ...cut, sums: short })) }, 2.5)?.interval).toBeUndefined();
     expect(tankChance(small(1.5), { ...counted, cuts: counted.cuts.map((cut) => ({ ...cut, sums: short })) }, 2.5)?.interval?.se).toBeCloseTo(Math.sqrt(11 / 216), 12);
     // The main needs the feed, and the case cuts both. Each cut stops the supply alone, so the stop uses two cuts.
+    // The cut of the feed has no sums and no counts, so the bootstrap of two cuts has no reads of it.
     const stack: Stack = { schema: STACK_SCHEMA, parts: [{ id: "main", kind: "water", needs: ["feed"] }, { id: "feed", kind: "power" }] };
     const two: CaseCuts = { ...counted, cuts: [...counted.cuts, { part: "feed", title: "No feed", duration: EVEN, source: "test" }] };
     const draw = small(1.5).draws[0]!;

@@ -1,9 +1,10 @@
-import { greenwoodRead, kaplanMeier, survivalCombination, Z95, type GreenwoodRead, type SurvivalCurve, type SurvivalTerm, type TimeToEvent } from "@mark1russell7/rigor-statistics";
+import { canonicalJson, seedOf } from "@mark1russell7/rigor-generators";
+import { greenwoodRead, kaplanMeier, survivalBootstrap, survivalCombination, Z95, type GreenwoodRead, type SurvivalCurve, type SurvivalTerm, type TimeToEvent } from "@mark1russell7/rigor-statistics";
 import { countsFault, sumsFault, type DurationCounts, type DurationSums } from "@mark1russell7/system-stack";
 import { deviceKey } from "./converter.ts";
 import { enduranceOf, type CaseOptions } from "./endurance.ts";
-import type { CaseCuts, Converter, Endurance, EnduranceLayer, IsoDate, Survival } from "./layer.ts";
-import { caseOutlook, stopCuts, type CurveValues, type DrawBand, type DrawOutlook, type ShortfallOptions, type StopCurveOptions } from "./shortfall.ts";
+import type { CaseCuts, Converter, Cut, Endurance, EnduranceLayer, IsoDate, Survival } from "./layer.ts";
+import { caseOutlook, stopRebuild, survivalAt, type CurveValues, type DrawBand, type DrawOutlook, type ShortfallOptions, type StopCurveOptions, type StopRebuild } from "./shortfall.ts";
 
 // The sensitivity of a layer (M2-endurance-sensitivity): the change in the days of each draw for one step of each input.
 // The core names no topic. An input is the amount of a store, the rate of a draw or a parameter of a converter.
@@ -11,25 +12,46 @@ import { caseOutlook, stopCuts, type CurveValues, type DrawBand, type DrawOutloo
 /** The default step of `enduranceSensitivity`: 1 unit of each input. */
 export const SENSITIVITY_STEP = 1;
 
-/** The options of `enduranceSensitivity`: the options of a case, the horizon of the chance, and the step. */
+/**
+ * The default count of the runs of the bootstrap of the interval of a stop of two or more cuts (`SensitivityOptions.runs`). Since 0.8.31.
+ * One call on a test layer of one store, one draw and two cuts of 10 points each took approximately 40 ms at this default.
+ * The time is near the runs times the inputs whose step changes the days.
+ */
+export const SENSITIVITY_RUNS = 1000;
+
+/** The options of `enduranceSensitivity`: the options of a case, the horizon of the chance, the step and the runs of the bootstrap. */
 export interface SensitivityOptions extends CaseOptions, ShortfallOptions {
   /** The step of each input, a number more than 0, in the unit of the input. The default is `SENSITIVITY_STEP`. */
   readonly step?: number | undefined;
+  /**
+   * The count of the runs of the bootstrap of the interval of a stop of two or more cuts, a whole number from 1. Since 0.8.31.
+   * The default is `SENSITIVITY_RUNS`. The cost of the interval of each draw and each input is near this count times one `eventStop`.
+   */
+  readonly runs?: number | undefined;
 }
 
 /** The kind of an input: the amount of a store, the rate of a draw, or a parameter of a converter. */
 export type SensitivityKind = "store" | "draw" | "converter";
 
 /**
- * The 95% interval of the change of the chance (`SensitivityChance.change`), from the sampling error of the curve of one cut. Since 0.8.27.
- * The ends are the change minus and plus `Z95` times `se`, clamped to 0 to 1, or to -1 to 0 for a change down.
- * It is a Wald interval. Near the ends of the range, its coverage can be less than 95%.
+ * The 95% interval of the change of the chance (`SensitivityChance.change`), from the sampling error of the curves of the cuts. Since 0.8.27.
+ *
+ * - With one cut, the ends are the change minus and plus `Z95` times `se`. It is a Wald interval.
+ *   Near the ends of the range, its coverage can be less than 95%.
+ * - With two or more cuts, the ends come from a parametric bootstrap of the curves of the cuts (since 0.8.31). Refer to `enduranceSensitivity`.
+ * - The ends are clamped to 0 to 1, or to -1 to 0 for a change down.
  */
 export interface ChanceInterval {
-  /** The Greenwood standard error of the change. It includes the covariance of the chances of the curve at the days before and after the step. */
+  /**
+   * The standard error of the change. With one cut, it is the Greenwood standard error.
+   * It includes the covariance of the chances of the curve at the days before and after the step.
+   * With two or more cuts, it is the width of the bootstrap interval before the clamp, divided by `2 * Z95`.
+   */
   readonly se: number;
   readonly low: number;
   readonly high: number;
+  /** The count of the runs of the bootstrap, for a stop of two or more cuts. With one cut, it is absent. Since 0.8.31. */
+  readonly runs?: number | undefined;
 }
 
 /**
@@ -44,13 +66,14 @@ export interface SensitivityChance {
   /** The chance after the step minus the chance before it, for each curve. It is the change of the point values. */
   readonly change: CurveValues;
   /**
-   * The 95% interval of `change`, when the stop of the draw uses one cut. Since 0.8.27.
-   * That cut must have sums (`Cut.sums`) or counts (`Cut.counts`) with no fault.
-   * With one cut, the three curves of the stop are the curve of the cut, so the three changes are equal.
-   * Without sums and counts, the interval is also absent. Since 0.8.30, the sums give the interval with no counts.
+   * The 95% interval of `change.event`. Since 0.8.27.
+   * Each cut that the stop of the draw uses must have sums (`Cut.sums`) or counts (`Cut.counts`) with no fault.
+   * Without sums and counts, the interval is absent. Since 0.8.30, the sums give the interval with no counts.
    *
-   * With two or more cuts, the interval is absent. The event curve and the upper curve are not smooth functions of the curves
-   * of the cuts (a maximum, and a sum with a limit). The independent curve is a polynomial with a term for each state of the cuts.
+   * - With one cut, the three curves of the stop are the curve of the cut, so the three changes are equal.
+   *   The interval comes from the delta method (`survivalCombination`).
+   * - With two or more cuts, the curves of the stop are not smooth functions of the curves of the cuts. Thus the delta method does not apply.
+   *   The interval comes from a parametric bootstrap of the curves of the cuts (since 0.8.31). It is for `change.event` only.
    */
   readonly interval?: ChanceInterval | undefined;
   /** The values before the step at the two ends of the sampling bands of the cuts (`DrawOutlook.band`). */
@@ -221,18 +244,51 @@ function countsRead(counts: DurationCounts): (day: number) => GreenwoodRead | un
 }
 
 /**
- * This function gives the curve of the one cut of the stop of a draw, when that cut has sums or counts with no fault.
+ * This function gives the curve of one cut with the Greenwood reads of its estimate, when the cut has sums or counts with no fault.
  * The sums come first, because they are the short form. A cut with sums that have a fault uses its counts.
  */
-function readCurveOf(layer: EnduranceLayer, caseCuts: CaseCuts, need: string, options: StopCurveOptions): ReadCurve | undefined {
-  const draw = layer.draws.find((item) => item.need === need);
-  const used = draw === undefined ? undefined : stopCuts(caseCuts, draw, options);
-  if (used === undefined || used.length !== 1) return undefined;
-  const cut = caseCuts.cuts[used[0] ?? -1];
+function readCurveOf(cut: Cut | undefined): ReadCurve | undefined {
   if (cut?.duration === undefined) return undefined;
   if (cut.sums !== undefined && sumsFault(cut.duration, cut.sums) === undefined) return { curve: cut.duration, read: sumsRead(cut.duration, cut.sums) };
   if (cut.counts !== undefined && countsFault(cut.duration, cut.counts) === undefined) return { curve: cut.duration, read: countsRead(cut.counts) };
   return undefined;
+}
+
+/**
+ * The stop of a draw with two or more cuts, and the Greenwood reads of each used cut at each point of its curve.
+ * The lists of reads are in the order of `used`.
+ * The chance of each read is the chance of the curve at the point. A point after the last observed day of the counts has the sum of the point before it.
+ */
+interface ManyCuts {
+  readonly stop: StopRebuild;
+  readonly reads: readonly (readonly GreenwoodRead[])[];
+}
+
+/** The reads of the stop of a draw: the curve of its one cut, or the reads of its two or more cuts. */
+type StopReads = { readonly kind: "one"; readonly curve: ReadCurve } | { readonly kind: "many"; readonly cuts: ManyCuts };
+
+/** This function gives a Greenwood read at each point of the curve of a cut. The sums do not decrease, so a rounding below the sum before it is lifted. */
+function pointReads(curve: ReadCurve): GreenwoodRead[] {
+  let sum = 0;
+  return curve.curve.map(([time, chance]) => {
+    sum = Math.max(sum, (time > 0 ? curve.read(time)?.sum : undefined) ?? sum);
+    return { time, chance, sum };
+  });
+}
+
+/**
+ * This function gives the reads of the stop of a draw, when each cut that the stop uses has sums or counts with no fault.
+ * With one used cut, it gives the curve of that cut. With two or more used cuts, it gives the reads of each cut at the points of its curve.
+ */
+function stopReadsOf(layer: EnduranceLayer, caseCuts: CaseCuts, need: string, options: StopCurveOptions): StopReads | undefined {
+  const draw = layer.draws.find((item) => item.need === need);
+  const stop = draw === undefined ? undefined : stopRebuild(caseCuts, draw, options);
+  if (stop === undefined || stop.used.length === 0) return undefined;
+  const curves = stop.used.map((index) => readCurveOf(caseCuts.cuts[index]));
+  if (curves.some((curve) => curve === undefined)) return undefined;
+  const [first] = curves;
+  if (curves.length === 1 && first !== undefined) return { kind: "one", curve: first };
+  return { kind: "many", cuts: { stop, reads: curves.map((curve) => (curve === undefined ? [] : pointReads(curve))) } };
 }
 
 /**
@@ -273,9 +329,38 @@ function changeInterval(curve: ReadCurve, before: number, after: number, horizon
   add(before, 1);
   add(after, -1);
   const { se } = survivalCombination(terms);
-  const [floor, ceiling]: [number, number] = (after >= horizon ? Infinity : after) >= (before >= horizon ? Infinity : before) ? [0, 1] : [-1, 0];
-  const clamp = (value: number): number => Math.min(ceiling, Math.max(floor, value));
+  const clamp = clampOf(before, after, horizon);
   return { se, low: clamp(change - Z95 * se), high: clamp(change + Z95 * se) };
+}
+
+/** This function clamps an end of an interval of a change to 0 to 1, or to -1 to 0 for a change down. A read at or after the horizon is the last read. */
+function clampOf(before: number, after: number, horizon: number): (value: number) => number {
+  const [floor, ceiling]: [number, number] = (after >= horizon ? Infinity : after) >= (before >= horizon ? Infinity : before) ? [0, 1] : [-1, 0];
+  return (value) => Math.min(ceiling, Math.max(floor, value));
+}
+
+/**
+ * This function gives the interval of the change of the chance of the event curve.
+ * The interval comes from a parametric bootstrap of the curves of two or more cuts.
+ *
+ * - Each run draws the curve of each used cut with `survivalDraw` of rigor-statistics, at the points of its curve.
+ * - The run makes the event curve of the stop from the drawn curves, with the same minimal sets (`StopRebuild.eventWith`).
+ * - It reads the chance before and after the step as `caseOutlook` reads `lasts`. The statistic is the change.
+ * - The interval is the percentile interval of `survivalBootstrap`, clamped as the interval of one cut.
+ * - When the days do not change in the horizon, the change is 0 in each run. Then the interval is 0 to 0 with no runs.
+ * - The seed is the hash of the case, the need and the input. Thus the same query gives the same interval.
+ */
+function cutsChangeInterval(cuts: ManyCuts, before: number, after: number, horizon: number, runs: number, seed: number): ChanceInterval {
+  if (before === after || (before >= horizon && after >= horizon)) return { se: 0, low: 0, high: 0, runs };
+  const lasts = (curve: Survival, days: number): number => (days >= horizon ? 1 : 1 - survivalAt(curve, days));
+  const statistic = (chances: readonly (readonly number[])[]): number => {
+    const curves = cuts.reads.map((reads, k): Survival => reads.map((read, at): [number, number] => [read.time, chances[k]?.[at] ?? 0]));
+    const event = cuts.stop.eventWith(curves);
+    return lasts(event, after) - lasts(event, before);
+  };
+  const { low, high } = survivalBootstrap(cuts.reads, statistic, { runs, seed });
+  const clamp = clampOf(before, after, horizon);
+  return { se: (high - low) / (2 * Z95), low: clamp(low), high: clamp(high), runs };
 }
 
 /** This function compares two inputs for the rank: the sums of the levels in the order of the levels, the largest first, then the key. */
@@ -308,10 +393,19 @@ function rankOrder(levels: readonly string[]): (a: SensitivityInput, b: Sensitiv
  * - The days are exact for the inputs. `chance` is the chance that a draw gets its need through the event. It comes
  *   from `caseOutlook` with the share `take`, before and after the step, with the bands of the cuts. The change of the
  *   chance is the change of the point values.
- * - The change has a 95% interval (`SensitivityChance.interval`) when the stop of the draw uses one cut (`stopCuts`) with sums or counts.
- *   A stop of two or more cuts has no interval. A cut with no sums and no counts, or with only reads that have a fault, also has no interval.
+ * - The change has a 95% interval (`SensitivityChance.interval`) when each cut of the stop of the draw (`stopCuts`) has sums or counts.
+ *   A cut with no sums and no counts, or with only reads that have a fault, gives no interval.
+ * - With one cut, the interval comes from the delta method of the Greenwood sums.
+ * - With two or more cuts, the interval comes from a parametric bootstrap of the curves of the cuts (`survivalBootstrap` of rigor-statistics).
+ *   Each run draws each curve, makes the event curve of the stop from the drawn curves, and reads the change. The draws of the cuts are independent.
+ * - The bootstrap interval is for `change.event` only. The type has one interval, so the independent and upper curves have none.
+ * - The bootstrap is correct only for large samples. At a kink of the event curve, its coverage is less than 95%.
+ *   An example is two cuts with equal curves under a maximum: the coverage of a percentile interval is near 0.89 there.
+ * - The seed of the bootstrap is the hash of the case, the need and the input. The same query gives the same interval.
  *
- * The cost is one `enduranceOf` and one `caseOutlook` for each input, and one `stopCuts` for each draw of the base. The function is pure.
+ * The cost is one `enduranceOf` and one `caseOutlook` for each input, and one `stopRebuild` for each draw of the base.
+ * With two or more cuts, the interval of each draw and each input adds `runs` draws of the curves and `runs` uses of `eventStop`.
+ * The function is pure.
  *
  * @param layer - The endurance layer
  * @param caseCuts - The case
@@ -320,15 +414,17 @@ function rankOrder(levels: readonly string[]): (a: SensitivityInput, b: Sensitiv
  * @throws RangeError for a step that is not a finite number more than 0, and for the errors of `enduranceOf` and `caseOutlook`
  */
 export function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, options: SensitivityOptions): Sensitivity {
-  const { step: given, ...caseOptions } = options;
+  const { step: given, runs: givenRuns, ...caseOptions } = options;
   const step = given ?? SENSITIVITY_STEP;
   if (!(step > 0) || !Number.isFinite(step)) throw new RangeError(`The step ${String(given)} is not a finite number more than 0.`);
+  const runs = givenRuns ?? SENSITIVITY_RUNS;
+  if (!Number.isInteger(runs) || runs < 1) throw new RangeError(`The option runs is ${String(givenRuns)}: it is not a whole number from 1.`);
   const base = enduranceOf(layer, caseCuts, caseOptions);
   const outlookOf = (changed: EnduranceLayer): Map<string, DrawOutlook> => new Map(caseOutlook(changed, caseCuts, { ...caseOptions, share: "take" }).draws.map((draw) => [draw.need, draw] as const));
   const baseOutlook = outlookOf(layer);
   // The stop of each draw uses the same cuts before and after the step, so the curve with its reads comes from the base.
   const counted = new Map([...baseOutlook.keys()].flatMap((need) => {
-    const read = readCurveOf(layer, caseCuts, need, caseOptions);
+    const read = stopReadsOf(layer, caseCuts, need, caseOptions);
     return read === undefined ? [] : [[need, read] as const];
   }));
   const horizon = caseOptions.horizon ?? Infinity;
@@ -348,7 +444,12 @@ export function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, 
       const to = outlook?.get(need);
       const read = counted.get(need);
       const moved = from === undefined || to === undefined ? undefined : minus(to.lasts, from.lasts);
-      const interval = read === undefined || from === undefined || to === undefined || moved === undefined ? undefined : changeInterval(read, from.days, to.days, horizon, moved.event);
+      const interval =
+        read === undefined || from === undefined || to === undefined || moved === undefined
+          ? undefined
+          : read.kind === "one"
+            ? changeInterval(read.curve, from.days, to.days, horizon, moved.event)
+            : cutsChangeInterval(read.cuts, from.days, to.days, horizon, runs, seedOf(canonicalJson([caseCuts.case, need, variant.id])));
       const chance =
         from === undefined || to === undefined || moved === undefined
           ? {}

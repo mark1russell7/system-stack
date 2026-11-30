@@ -47,6 +47,7 @@ Resource: build/layer.chunk.d.ts#Resource
 SAMPLE_ENDURANCE: build/index.d.ts#SAMPLE_ENDURANCE
 SAMPLE_ENDURANCE_STACK: build/index.d.ts#SAMPLE_ENDURANCE_STACK
 SEASON_HORIZON_DAYS: build/index.d.ts#SEASON_HORIZON_DAYS
+SENSITIVITY_RUNS: build/index.d.ts#SENSITIVITY_RUNS
 SENSITIVITY_STEP: build/index.d.ts#SENSITIVITY_STEP
 SHARES: build/index.d.ts#SHARES
 Season: build/layer.chunk.d.ts#Season
@@ -63,6 +64,7 @@ ShortfallDays: build/index.d.ts#ShortfallDays
 ShortfallOptions: build/index.d.ts#ShortfallOptions
 StopCurveOptions: build/index.d.ts#StopCurveOptions
 StopCurves: build/index.d.ts#StopCurves
+StopRebuild: build/index.d.ts#StopRebuild
 Store: build/layer.chunk.d.ts#Store
 type Survival: @mark1russell7/system-stack#Survival (external)
 UnpricedInput: build/index.d.ts#UnpricedInput
@@ -103,6 +105,7 @@ shareOf: build/index.d.ts#shareOf
 sowDays: build/index.d.ts#sowDays
 stopCurves: build/index.d.ts#stopCurves
 stopCuts: build/index.d.ts#stopCuts
+stopRebuild: build/index.d.ts#stopRebuild
 storeAmounts: build/index.d.ts#storeAmounts
 survivalAt: @mark1russell7/system-stack#survivalAt (external)
 survivalQuantile: build/index.d.ts#survivalQuantile
@@ -165,6 +168,7 @@ export interface ChanceInterval {
   readonly se: number;
   readonly low: number;
   readonly high: number;
+  readonly runs?: number | undefined;
 }
 
 ### build/index.d.ts#CurveValues
@@ -289,6 +293,9 @@ export declare const SAMPLE_ENDURANCE_STACK: Stack;
 ### build/index.d.ts#SEASON_HORIZON_DAYS
 export declare const SEASON_HORIZON_DAYS = 730;
 
+### build/index.d.ts#SENSITIVITY_RUNS
+export declare const SENSITIVITY_RUNS = 1e3;
+
 ### build/index.d.ts#SENSITIVITY_STEP
 export declare const SENSITIVITY_STEP = 1;
 
@@ -352,6 +359,7 @@ export interface SensitivityNeed {
 ### build/index.d.ts#SensitivityOptions
 export interface SensitivityOptions extends CaseOptions, ShortfallOptions {
   readonly step?: number | undefined;
+  readonly runs?: number | undefined;
 }
 
 ### build/index.d.ts#Share
@@ -389,6 +397,14 @@ export interface StopCurves {
   readonly coarse: boolean;
   readonly independentUpper: boolean;
   readonly bound: CutBound$1;
+}
+
+### build/index.d.ts#StopRebuild
+export interface StopRebuild {
+  readonly used: readonly number[];
+  readonly curves: StopCurves;
+  readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
+  readonly eventWith: (curves: readonly Survival[]) => Survival;
 }
 
 ### build/index.d.ts#UnpricedInput
@@ -525,6 +541,9 @@ export declare function stopCurves(caseCuts: CaseCuts, draw: Draw, options?: Sto
 
 ### build/index.d.ts#stopCuts
 export declare function stopCuts(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): readonly number[] | undefined;
+
+### build/index.d.ts#stopRebuild
+export declare function stopRebuild(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): StopRebuild | undefined;
 
 ### build/index.d.ts#storeAmounts
 export declare function storeAmounts(layer: EnduranceLayer, at: IsoDate, stoppedParts?: ReadonlySet<string>): Map<string, number>;
