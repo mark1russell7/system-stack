@@ -172,6 +172,7 @@ householdFragment: build/index.d.ts#householdFragment
 isActivityLevel: build/index.d.ts#isActivityLevel
 lightHours: build/index.d.ts#lightHours
 lightNeed: build/index.d.ts#lightNeed
+pvcalcRatios: build/index.d.ts#pvcalcRatios
 solarConverter: build/index.d.ts#solarConverter
 subsetConverters: build/index.d.ts#subsetConverters
 warmthHeat: build/index.d.ts#warmthHeat
@@ -1119,6 +1120,9 @@ export declare function lightHours(input: LightHoursInput): LightHours;
 
 ### build/index.d.ts#lightNeed
 export declare function lightNeed(hours: LightHours): DailyNeed;
+
+### build/index.d.ts#pvcalcRatios
+export declare function pvcalcRatios(energy: readonly number[], daily: readonly number[]): number[];
 
 ### build/index.d.ts#solarConverter
 export declare function solarConverter(input: SolarPanelInput): SolarConverterResult;

@@ -493,6 +493,7 @@ The read goes into `deviceFragment` through the input `needs`. Then the need of 
 - The energy of one day is the peak power times the irradiation times the ratio. One run of the converter is 1 Wh of the need `power.electric` (`POWER_NEED`).
 - The limit `perDay` is the energy of the best month. The shares `monthly` give each month as a part of it.
 - The ratio is one value or 12 values. One value misses the heat loss of each month. At the sample point of PVGIS, the worst month is wrong by approximately 8 %.
+- `pvcalcRatios` gives the 12 ratios from the answer of PVcalc of PVGIS (since 0.10.14). The ratio of a month is `E_d` of PVcalc divided by the daily irradiation on the same plane. It includes the heat loss of each month at the place. Ask PVcalc with `peakpower=1`, the plane of the panel and the losses of the system. A gate holds each month of the sample within 3 % of PVcalc.
 - A battery is a store with no charge from the panel. This is the safe side. A battery with a capacity and a charge is the item M2-solar-charge.
 - The source of the sample of the tests is PVGIS 5.2 of the Joint Research Centre (`PVGIS_SOURCE`, license `cc-by-4.0`). The point and the panel of a user are input data.
 
@@ -500,4 +501,4 @@ The read goes into `deviceFragment` through the input `needs`. Then the need of 
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation` and `PVGIS_SOURCE`. |
+| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation`, `pvcalcRatios` and `PVGIS_SOURCE`. |

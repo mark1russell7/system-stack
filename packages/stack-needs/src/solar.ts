@@ -100,6 +100,37 @@ export function dailyIrradiation(rows: readonly MonthIrradiation[]): number[] {
   });
 }
 
+/**
+ * This function gives the performance ratio of each month from the answer of PVcalc of PVGIS (since 0.10.14).
+ * The ratio of a month is the energy of PVcalc divided by the irradiation of the month on the same plane.
+ * The ratio of PVcalc includes the heat loss of each month at the place, from the temperature of the place.
+ * Ask PVcalc for the plane of the panel and the losses of the system, with `peakpower=1`.
+ * A month with no irradiation and no energy gets the ratio 1, because its energy is 0 with each ratio.
+ *
+ * @param energy - `E_d` of each month of PVcalc: the energy of one day of 1 kWp in kWh, January first, 12 values.
+ * @param daily - The mean irradiation of one day of each month on the plane of the panel in kWh/m², for example from `dailyIrradiation`.
+ * @returns 12 ratios for the input `ratio` of `solarConverter`.
+ * @throws RangeError when a list is not 12 values of 0 or more, or when a ratio is more than 1.
+ * It also throws when a month has energy and no irradiation. The cause is often an energy and an irradiation of two different planes.
+ */
+export function pvcalcRatios(energy: readonly number[], daily: readonly number[]): number[] {
+  for (const [name, values] of [["energy", energy], ["irradiation", daily]] as const) {
+    if (values.length !== 12 || values.some((value) => !Number.isFinite(value) || value < 0)) {
+      throw new RangeError(`The ${name} is 12 values for one day, each 0 or more.`);
+    }
+  }
+  return energy.map((kwh, index) => {
+    const sun = daily[index] as number;
+    if (sun === 0) {
+      if (kwh === 0) return 1;
+      throw new RangeError(`The month ${index + 1} has energy and no irradiation.`);
+    }
+    const ratio = kwh / sun;
+    if (ratio === 0 || ratio > 1) throw new RangeError(`The ratio of the month ${index + 1} is ${ratio}. A ratio is more than 0 and at most 1: use the same plane for the energy and the irradiation.`);
+    return ratio;
+  });
+}
+
 /** This function gives the 12 ratios of the input, or throws a RangeError. */
 function ratiosOf(ratio: number | readonly number[]): readonly number[] {
   const all = typeof ratio === "number" ? Array.from({ length: 12 }, () => ratio) : ratio;
@@ -113,6 +144,7 @@ function ratiosOf(ratio: number | readonly number[]): readonly number[] {
  * This function gives the source converter of a fixed panel: the energy of one day of each month, and its shares.
  * The energy of one day is `peakWatts` times `daily` (the hours at 1000 W/m²) times the ratio of the month.
  * One ratio for the year misses the heat loss of each month. With PVGIS at a sample point, a month is wrong by at most approximately 8 %.
+ * The 12 ratios of `pvcalcRatios` include the heat loss of each month.
  *
  * @throws RangeError when the peak power is not more than 0, or when `daily` is not 12 values of 0 or more.
  * It also throws when a ratio is not valid, or when no month gives energy.
