@@ -84,6 +84,74 @@ export const RAIN_COLLECTION_EFFICIENCY: CookConstant = {
   note: "The page prints the high end as 0.9,5: the 5 is a stray mark. The model takes the low end of the range.",
 };
 
+/**
+ * The source of the first-flush volume and of the roof losses: a rain water bulletin of the U.S. Army Corps of Engineers.
+ * The PDF has 61 pages. The locators give the page of the PDF file.
+ */
+export const USACE_RAINWATER_SOURCE: Source = {
+  id: "usace-pwtb-200-1-75",
+  title: "Public Works Technical Bulletin 200-1-75, Rainwater Harvesting for Army Installations, U.S. Army Corps of Engineers",
+  url: "https://www.wbdg.org/FFC/ARMYCOE/PWTB/pwtb_200_1_75.pdf",
+  license: "us-public-domain",
+  checked: "2026-11-30",
+  by: "U.S. Army Corps of Engineers",
+  terms: "https://www.usa.gov/government-copyright",
+  note: "A work of the federal government on the WBDG site. The SHA-256 of the PDF that was read is 88d6e9076214b510d66340cf04475f65265a619846c7a70876e1538eb1603bdb.",
+};
+
+/**
+ * The first flush of one rain event: 10 US gallons for each 1,000 square feet of the catch area, approximately 0.407 L for each m².
+ * The bulletin gives it as a minimum. The value in `L/m²` comes from the exact sizes of the units.
+ */
+export const RAIN_FIRST_FLUSH_VOLUME: CookConstant = {
+  value: (10 * GALLON_L) / (1000 * SQUARE_FOOT_M2),
+  unit: "L/m2",
+  source: USACE_RAINWATER_SOURCE,
+  locator: "PDF page 30, First-Flush Diverters: to divert a minimum of 10 gal for every 1000 sq ft",
+  note: "10 gal times GALLON_L, divided by 1,000 sq ft times SQUARE_FOOT_M2. The bulletin gives a minimum, so a larger device diverts more.",
+};
+
+/** The first flush of `RAIN_FIRST_FLUSH_VOLUME`, as the input `firstFlush` of `rainCatchFragment`. */
+export const RAIN_FIRST_FLUSH_INPUT: RainFirstFlushInput = { litersPerSquareMeter: RAIN_FIRST_FLUSH_VOLUME.value, cite: USACE_RAINWATER_SOURCE.id };
+
+/** A cited loss of the rain on a roof from its material, as a share of the rain, with a range. */
+export interface RainRoofLoss {
+  /** The roof kind of the loss, or `any` for a range over the materials. */
+  readonly roof: string;
+  /** The low end of the loss, from 0 to 1. */
+  readonly low: number;
+  /** The high end of the loss, from 0 to 1. */
+  readonly high: number;
+  readonly source: Source;
+  readonly locator: string;
+  readonly note: string;
+}
+
+/**
+ * The cited losses of the rain on a roof from its material. The model does not use them, so the default coefficient does not change.
+ * A material loss is one part of the losses of a system. Thus `1 - low` is a high limit of the coefficient of the roof, not a coefficient.
+ *
+ * The range of `any` goes to a loss of 70%. That is more than the loss 25% of `RAIN_COLLECTION_EFFICIENCY`. For a porous roof, give a lower coefficient.
+ */
+export const RAIN_ROOF_LOSSES: readonly RainRoofLoss[] = [
+  {
+    roof: "any",
+    low: 0.2,
+    high: 0.7,
+    source: USACE_RAINWATER_SOURCE,
+    locator: "PDF page 27, before the section Roofing Materials: can range from 20 to 70 percent",
+    note: "The loss of potentially collected rain water from the roof material: absorption, texture, inefficient flow and evaporation.",
+  },
+  {
+    roof: "composite-shingle",
+    low: 0.1,
+    high: 0.1,
+    source: USACE_RAINWATER_SOURCE,
+    locator: "PDF page 27, Composite or Asphalt Shingle: Composite roofs have an approximate 10-percent loss",
+    note: "The bulletin gives one approximate value. It also says that composite shingles are not right for drinking water.",
+  },
+];
+
 /** A cited rule for the use of rain water. The rule is data for the caller. It does not change a value of the model. */
 export interface RainRule {
   readonly id: string;
@@ -101,7 +169,7 @@ export const RAIN_TREAT_RULE: RainRule = {
   locator: "Rainwater is not necessarily safe to drink without first removing germs and chemicals from it.",
 };
 
-/** The rule of the first-flush device. */
+/** The rule of the first-flush device. The volume of the first flush is `RAIN_FIRST_FLUSH_VOLUME`. */
 export const RAIN_FIRST_FLUSH_RULE: RainRule = {
   id: "rain-first-flush",
   text: "A first-flush device sends the first rain of each storm away from the tank.",
@@ -268,9 +336,10 @@ function monthsOf(values: readonly number[], what: string): readonly number[] {
  *
  * - The rain of a month on the area gives the gross volume: 1 mm of rain on 1 m² is 1 L.
  * - The runoff is the gross volume times the runoff coefficient. The default coefficient is `RAIN_COLLECTION_EFFICIENCY`, the low end of the DOE range.
- *   No federal page that we read gives a coefficient for each roof kind. Thus the caller gives the coefficient of a roof kind, with its citation.
- * - The first flush of a month is the events times the first flush of 1 m² times the area. No federal page that we read gives a first-flush volume.
- *   Thus the first flush is an input of the caller, with its citation. The net volume is the runoff minus the flush, and not less than 0.
+ *   No federal source that we read gives a coefficient for each roof kind. `RAIN_ROOF_LOSSES` gives the cited material losses.
+ *   The caller gives the coefficient of a roof kind, with its citation.
+ * - The first flush of a month is the events times the first flush of 1 m² times the area. The default is no first flush.
+ *   `RAIN_FIRST_FLUSH_INPUT` gives the cited minimum of the Army Corps of Engineers. The net volume is the runoff minus the flush, and not less than 0.
  * - The tank takes at most its capacity in one rain event. Thus the net volume of a month is not more than the events times the capacity.
  * - Without the input `events`, the first flush counts one event on each day of the month, and the tank fills one time in the month.
  *   Each choice gives less water, so each is the safe side. A day with rain counts as one event, so a storm of many days counts many first flushes.

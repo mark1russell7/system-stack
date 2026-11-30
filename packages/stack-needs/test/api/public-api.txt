@@ -176,9 +176,12 @@ PVGIS_SOURCE: build/index.d.ts#PVGIS_SOURCE
 Person: build/index.d.ts#Person
 PropaneHeaterInput: build/index.d.ts#PropaneHeaterInput
 RAIN_COLLECTION_EFFICIENCY: build/index.d.ts#RAIN_COLLECTION_EFFICIENCY
+RAIN_FIRST_FLUSH_INPUT: build/index.d.ts#RAIN_FIRST_FLUSH_INPUT
 RAIN_FIRST_FLUSH_RULE: build/index.d.ts#RAIN_FIRST_FLUSH_RULE
+RAIN_FIRST_FLUSH_VOLUME: build/index.d.ts#RAIN_FIRST_FLUSH_VOLUME
 RAIN_GALLONS_CHECK: build/index.d.ts#RAIN_GALLONS_CHECK
 RAIN_GALLONS_PER_INCH_SQUARE_FOOT: build/index.d.ts#RAIN_GALLONS_PER_INCH_SQUARE_FOOT
+RAIN_ROOF_LOSSES: build/index.d.ts#RAIN_ROOF_LOSSES
 RAIN_TREAT_RULE: build/index.d.ts#RAIN_TREAT_RULE
 RAW_WATER: build/index.d.ts#RAW_WATER
 RESOURCE_SUBSETS: build/index.d.ts#RESOURCE_SUBSETS
@@ -192,6 +195,7 @@ RainFirstFlushInput: build/index.d.ts#RainFirstFlushInput
 RainGift: build/index.d.ts#RainGift
 RainMonth: build/index.d.ts#RainMonth
 RainNormalsInput: build/index.d.ts#RainNormalsInput
+RainRoofLoss: build/index.d.ts#RainRoofLoss
 RainRule: build/index.d.ts#RainRule
 RainRunoffInput: build/index.d.ts#RainRunoffInput
 RainTankInput: build/index.d.ts#RainTankInput
@@ -217,6 +221,7 @@ TABLET_STOCK: build/index.d.ts#TABLET_STOCK
 THERMAL_TRANSMITTANCE_SOURCE: build/index.d.ts#THERMAL_TRANSMITTANCE_SOURCE
 UNVENTED_HEATER_EFFICIENCY: build/index.d.ts#UNVENTED_HEATER_EFFICIENCY
 UNVENTED_SLEEP_RULE: build/index.d.ts#UNVENTED_SLEEP_RULE
+USACE_RAINWATER_SOURCE: build/index.d.ts#USACE_RAINWATER_SOURCE
 USDA_CANNING_GUIDE_SOURCE: build/index.d.ts#USDA_CANNING_GUIDE_SOURCE
 USGS_WATER_DENSITY_SOURCE: build/index.d.ts#USGS_WATER_DENSITY_SOURCE
 VENTED_HEATER_MINIMUMS: build/index.d.ts#VENTED_HEATER_MINIMUMS
@@ -1256,14 +1261,23 @@ export interface PropaneHeaterInput extends HeaterBase {
 ### build/index.d.ts#RAIN_COLLECTION_EFFICIENCY
 export declare const RAIN_COLLECTION_EFFICIENCY: CookConstant;
 
+### build/index.d.ts#RAIN_FIRST_FLUSH_INPUT
+export declare const RAIN_FIRST_FLUSH_INPUT: RainFirstFlushInput;
+
 ### build/index.d.ts#RAIN_FIRST_FLUSH_RULE
 export declare const RAIN_FIRST_FLUSH_RULE: RainRule;
+
+### build/index.d.ts#RAIN_FIRST_FLUSH_VOLUME
+export declare const RAIN_FIRST_FLUSH_VOLUME: CookConstant;
 
 ### build/index.d.ts#RAIN_GALLONS_CHECK
 export declare const RAIN_GALLONS_CHECK: CookCheck;
 
 ### build/index.d.ts#RAIN_GALLONS_PER_INCH_SQUARE_FOOT
 export declare const RAIN_GALLONS_PER_INCH_SQUARE_FOOT: number;
+
+### build/index.d.ts#RAIN_ROOF_LOSSES
+export declare const RAIN_ROOF_LOSSES: readonly RainRoofLoss[];
 
 ### build/index.d.ts#RAIN_TREAT_RULE
 export declare const RAIN_TREAT_RULE: RainRule;
@@ -1354,6 +1368,16 @@ export interface RainMonth {
 export interface RainNormalsInput {
   readonly millimeters: readonly number[];
   readonly cite: string;
+}
+
+### build/index.d.ts#RainRoofLoss
+export interface RainRoofLoss {
+  readonly roof: string;
+  readonly low: number;
+  readonly high: number;
+  readonly source: Source;
+  readonly locator: string;
+  readonly note: string;
 }
 
 ### build/index.d.ts#RainRule
@@ -1493,6 +1517,9 @@ export declare const UNVENTED_HEATER_EFFICIENCY: CookConstant;
 
 ### build/index.d.ts#UNVENTED_SLEEP_RULE
 export declare const UNVENTED_SLEEP_RULE: HeatRule;
+
+### build/index.d.ts#USACE_RAINWATER_SOURCE
+export declare const USACE_RAINWATER_SOURCE: Source;
 
 ### build/index.d.ts#USDA_CANNING_GUIDE_SOURCE
 export declare const USDA_CANNING_GUIDE_SOURCE: Source;
