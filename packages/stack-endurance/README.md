@@ -96,6 +96,10 @@ A draw that only the parts of `down` stop has no curve of its duration. The quer
 
 A cut can have no `duration`, as before a source gives its curve. Then each draw whose stop the cut can be part of goes in `unread`. A draw whose minimal stop sets do not have the cut keeps its curves. When the query has no minimal sets, it cannot tell, so the draw goes in `unread`. The gate gives the warning `endurance-cut-no-curve` for each such cut.
 
+`stopCuts(caseCuts, draw, options)` gives the cuts that the stop of a draw uses, as indexes in `caseCuts.cuts`. A used cut has a curve and is in a minimal set of cuts that stops the supply. Since 0.8.27.
+
+The gate checks the counts of a cut (`Cut.counts`) with `countsFault` of the core. Counts that do not give the curve of the cut, or counts on a cut with no curve, are the error `endurance-curve`. Since 0.8.27.
+
 Since 0.8.4, `stopCurves`, `caseShortfall` and `yearShortfall` give a `bound`: the weakest bound of the curves that the result uses (`weakestBound` of the core). A cut with no `bound` has a law. The shortfall does not decrease when a cut lasts longer, so the bound of each curve carries to the result.
 
 | Bounds of the curves | Bound of the result |
@@ -140,7 +144,12 @@ Two groups of cuts that share no minimal set are independent, so the independent
 - The change of a draw is a finite difference of `enduranceOf`: the days after the step minus the days before it. `perUnit` gives the change for each unit of the input.
 - An input that no draw of the case uses has a change of 0.
 - The rank is by level, as the take order. It compares the sum of the changes of the first level, then of the next level, and so on. The largest sum comes first. Two equal inputs go in the order of their keys.
-- `chance` gives the chance that the draw gets its need through the event (`lasts` of `caseOutlook`), before and after the step. It also gives the values at the two ends of the sampling bands of the cuts, before and after the step. The change of the chance is the change of the point values, with no interval.
+- `chance` gives the chance that the draw gets its need through the event (`lasts` of `caseOutlook`), before and after the step. It also gives the values at the two ends of the sampling bands of the cuts, before and after the step. The change of the chance is the change of the point values.
+- `chance.interval` gives the 95% interval of the change (`ChanceInterval`: `se`, `low` and `high`). Since 0.8.27 (M2-sensitivity-interval).
+  - The stop of the draw must use one cut (`stopCuts`), and that cut must have counts (`Cut.counts` of the core) with no fault. Else the interval is absent.
+  - The change is a weighted sum of the chances of the Kaplan-Meier curve of the counts at up to four days. A read between two points of the curve has a weight on each point.
+  - The variance of the sum uses the covariance of each two chances: `survivalDifference` of rigor-statistics gives the Greenwood variance of each chance and each difference.
+  - A stop of two or more cuts has no interval. Its event curve and upper curve are not smooth functions of the curves of the cuts. Its independent curve has a term for each state of the cuts.
 
 An example on the sample:
 

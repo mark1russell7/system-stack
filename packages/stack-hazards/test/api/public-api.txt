@@ -150,6 +150,7 @@ areaUnits: build/index.d.ts#areaUnits
 bandOf: build/index.d.ts#bandOf
 boxAround: build/index.d.ts#boxAround
 checkHazards: build/index.d.ts#checkHazards
+countsOf: build/index.d.ts#countsOf
 coverageTally: build/index.d.ts#coverageTally
 damExposure: build/index.d.ts#damExposure
 damRequest: build/index.d.ts#damRequest
@@ -276,6 +277,7 @@ interface DurationLaw {
   readonly scheme: string;
   readonly curves: Readonly<Record<string, Survival>>;
   readonly bands?: Readonly<Record<string, DurationBand>> | undefined;
+  readonly counts?: Readonly<Record<string, DurationCounts>> | undefined;
 }
 
 ### build/hazard.chunk.d.ts#Fit
@@ -898,6 +900,7 @@ export interface RegionCurve {
   readonly open: number;
   readonly median: number | undefined;
   readonly band: DurationBand;
+  readonly counts: DurationCounts;
 }
 
 ### build/index.d.ts#STORM_CLASSES
@@ -990,6 +993,9 @@ export declare function boxAround(point: SitePoint, radiusMeters: number): BBox;
 
 ### build/index.d.ts#checkHazards
 export declare function checkHazards(list: HazardList, parts?: readonly Part[], options?: HazardGateOptions): HazardFault[];
+
+### build/index.d.ts#countsOf
+export declare function countsOf(curve: SurvivalCurve): DurationCounts;
 
 ### build/index.d.ts#coverageTally
 export declare function coverageTally(): CoverageTally;

@@ -19,6 +19,21 @@ export interface DurationBand {
 }
 
 /**
+ * The Kaplan-Meier table of the curve of a cut, as plain data. Since 0.1.17.
+ * It is the least data for the sampling error of a change of the chance between two days (the Greenwood covariance).
+ * The curve of the cut reads the chance of the table at each of its points, up to `last`. After `last`, each point has the chance 0.
+ */
+export interface DurationCounts {
+  /**
+   * One row for each day with one event or more, in the order of the days: `[days, atRisk, events]`.
+   * `atRisk` is the count of the observations at risk at `days`, before its events leave. `events` is the count of the events at `days`.
+   */
+  readonly steps: readonly (readonly [days: number, atRisk: number, events: number])[];
+  /** The largest observed time in days, of an event or of a censored observation. After it, the table gives no chance. */
+  readonly last: number;
+}
+
+/**
  * What the curve of a cut tells about the true days of the cut. Since 0.1.12.
  *
  * - `law`: the curve is a cited law of the days.
@@ -117,6 +132,11 @@ export interface Cut {
    * The shortfall reads only `duration`. A cut with a band and no curve is a fault (`bandFault`).
    */
   readonly band?: DurationBand | undefined;
+  /**
+   * The Kaplan-Meier table of `duration` (`DurationCounts`), when the law of the curve is a fit of counted events. Since 0.1.17.
+   * The shortfall reads only `duration`. Counts that do not give the same curve are a fault (`countsFault`).
+   */
+  readonly counts?: DurationCounts | undefined;
   /** The source of the curve, or of the cut when it has no curve. */
   readonly source: string;
   /** The terms of a dependent cut, when its curve comes from the curve of a cause cut (`CutFollows`). The shortfall does not read them. Since 0.1.13. */
@@ -201,6 +221,43 @@ export function bandFault(curve: Survival, band: DurationBand): string | undefin
     const chance = survivalAt(curve, day);
     if (survivalAt(band.low, day) - chance > 1e-12) return `At ${String(day)} days, the low end is above the curve.`;
     if (chance - survivalAt(band.high, day) > 1e-12) return `At ${String(day)} days, the high end is below the curve.`;
+  }
+  return undefined;
+}
+
+/**
+ * This function gives the first fault of the Kaplan-Meier table of a survival curve, or `undefined`. Since 0.1.17.
+ *
+ * - The days of the steps are finite, more than 0, and they increase. `last` is a finite number at or after the last step.
+ * - Each count at risk is a whole number from 1. It is not more than the count that is left after the step before it.
+ * - Each count of events is a whole number from 1 to the count at risk.
+ * - When no observation is left after the last step, `last` is the day of that step.
+ * - At each point of the curve up to `last`, the chance is the product of `(atRisk - events) / atRisk` over the steps to that day.
+ *   After `last`, the chance of each point is 0. The comparison has a tolerance of `1e-12`, as for `bandFault`.
+ */
+export function countsFault(curve: Survival, counts: DurationCounts): string | undefined {
+  const { steps, last } = counts;
+  const chances: [number, number][] = [];
+  let chance = 1;
+  for (const [index, [days, atRisk, events]] of steps.entries()) {
+    const before = steps[index - 1];
+    if (!(Number.isFinite(days) && days > (before?.[0] ?? 0))) return `The days of the step ${String(index)} are not more than 0 and more than the days of the step before it.`;
+    const left = before === undefined ? Infinity : before[1] - before[2];
+    if (!(Number.isInteger(atRisk) && atRisk >= 1 && atRisk <= left)) return `The count at risk of the step ${String(index)} is not a whole number from 1 to the count that is left after the step before it.`;
+    if (!(Number.isInteger(events) && events >= 1 && events <= atRisk)) return `The count of events of the step ${String(index)} is not a whole number from 1 to the count at risk.`;
+    chance *= (atRisk - events) / atRisk;
+    chances.push([days, chance]);
+  }
+  const final = steps[steps.length - 1];
+  if (!(Number.isFinite(last) && last >= (final?.[0] ?? 0) && last > 0)) return `The last time ${String(last)} is not a finite number of days more than 0 and at or after the last step.`;
+  if (final !== undefined && final[1] === final[2] && last !== final[0]) return `No observation is left after the last step, but the last time ${String(last)} is after it.`;
+  for (const [day, expected] of curve) {
+    let read = day > last ? 0 : 1;
+    for (const [stepDay, stepChance] of day > last ? [] : chances) {
+      if (stepDay > day) break;
+      read = stepChance;
+    }
+    if (Math.abs(read - expected) > 1e-12) return `At ${String(day)} days, the chance of the curve is not the chance of the counts.`;
   }
   return undefined;
 }

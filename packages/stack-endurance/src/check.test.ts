@@ -94,6 +94,22 @@ describe("checkEndurance", () => {
     expect(lone.find((fault) => fault.code === "endurance-curve")).toMatchObject({ level: "error", at: `storm/${first.part}` });
   });
 
+  it("passes counts that give the curve, and refuses counts that do not give it or that have no curve", () => {
+    const storm = SAMPLE_ENDURANCE.cases?.[0];
+    if (storm === undefined) throw new Error("no case");
+    const first = storm.cuts[0] as (typeof storm.cuts)[number];
+    // A made-up sample: events at 1, 2, 2 and 4 days, censored at 3 and 5 days.
+    const curve = [[0, 1], [1, 5 / 6], [2, 1 / 2], [4, 1 / 4], [5, 1 / 4], [10, 0]] as const;
+    const counts = { steps: [[1, 6, 1], [2, 5, 2], [4, 2, 1]], last: 5 } as const;
+    const withCut = (cut: typeof first): EnduranceLayer => ({ ...SAMPLE_ENDURANCE, cases: [{ ...storm, cuts: [cut, ...storm.cuts.slice(1)] }, ...(SAMPLE_ENDURANCE.cases ?? []).slice(1)] });
+    expect(codes(withCut({ ...first, duration: curve, counts }))).toEqual([]);
+    const wrong = checkEndurance(withCut({ ...first, duration: curve, counts: { ...counts, steps: [[1, 6, 1], [2, 5, 1], [4, 2, 1]] } }), SAMPLE_ENDURANCE_STACK);
+    expect(wrong.find((fault) => fault.code === "endurance-curve")?.message).toMatch(/counts of the cut .*At 2 days, the chance of the curve is not the chance of the counts/);
+    const { duration: _, ...bare } = first;
+    const lone = checkEndurance(withCut({ ...bare, counts }), SAMPLE_ENDURANCE_STACK);
+    expect(lone.find((fault) => fault.code === "endurance-curve")).toMatchObject({ level: "error", at: `storm/${first.part}` });
+  });
+
   it("refuses a cut with a bound that is not a value of CUT_BOUNDS, and passes each value", () => {
     const storm = SAMPLE_ENDURANCE.cases?.[0];
     if (storm === undefined) throw new Error("no case");

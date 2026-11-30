@@ -16,6 +16,7 @@ CutBound: build/index.d.ts#CutBound
 CutFollows: build/index.d.ts#CutFollows
 DEFAULT_MAX_SETS: build/index.d.ts#DEFAULT_MAX_SETS
 DurationBand: build/index.d.ts#DurationBand
+DurationCounts: build/index.d.ts#DurationCounts
 FAULT_LEVELS: build/known.chunk.d.ts#FAULT_LEVELS
 Fault: build/known.chunk.d.ts#Fault
 FaultLevel: build/known.chunk.d.ts#FaultLevel
@@ -62,6 +63,7 @@ anyCount: build/known.chunk.d.ts#anyCount
 bandFault: build/index.d.ts#bandFault
 checkStack: build/known.chunk.d.ts#checkStack
 checkStackLayers: build/index.d.ts#checkStackLayers
+countsFault: build/index.d.ts#countsFault
 curveFault: build/index.d.ts#curveFault
 cutBound: build/index.d.ts#cutBound
 dateOfDay: build/index.d.ts#dateOfDay
@@ -123,6 +125,7 @@ export interface Cut {
   readonly duration?: Survival | undefined;
   readonly bound?: CutBound | undefined;
   readonly band?: DurationBand | undefined;
+  readonly counts?: DurationCounts | undefined;
   readonly source: string;
   readonly follows?: CutFollows | undefined;
 }
@@ -145,6 +148,12 @@ export declare const DEFAULT_MAX_SETS = 4096;
 export interface DurationBand {
   readonly low: Survival;
   readonly high: Survival;
+}
+
+### build/index.d.ts#DurationCounts
+export interface DurationCounts {
+  readonly steps: readonly (readonly [days: number, atRisk: number, events: number])[];
+  readonly last: number;
 }
 
 ### build/index.d.ts#FollowSide
@@ -249,6 +258,9 @@ export declare function bandFault(curve: Survival, band: DurationBand): string |
 
 ### build/index.d.ts#checkStackLayers
 export declare function checkStackLayers(stack: Stack, addOns: readonly StackAddOn<unknown>[]): LayerFinding$1[];
+
+### build/index.d.ts#countsFault
+export declare function countsFault(curve: Survival, counts: DurationCounts): string | undefined;
 
 ### build/index.d.ts#curveFault
 export declare function curveFault(curve: Survival): string | undefined;

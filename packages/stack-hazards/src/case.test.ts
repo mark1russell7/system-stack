@@ -362,6 +362,18 @@ describe("a hazard case with cuts that follow another cut", () => {
     expect(hazardCase(banded, banded.hazards[0]!, { region: { scheme: "test-region", code: "B" } }).cuts.some((cut) => cut.band !== undefined)).toBe(false);
   });
 
+  it("gives the counts of the law to its cut only, and no counts to a dependent cut", () => {
+    const counts = { steps: [[1, 4, 2]], last: 2 } as const;
+    const grid = hazard.cuts[0]!;
+    const law = grid.duration.read ? { ...grid.duration, counts: { A: counts } } : grid.duration;
+    const counted: HazardList = { ...list, hazards: [{ ...hazard, cuts: [{ ...grid, duration: law }, ...hazard.cuts.slice(1)] }] };
+    const cuts = hazardCase(counted, counted.hazards[0]!, { region }).cuts;
+    expect(cuts.filter((cut) => cut.counts !== undefined).map((cut) => [cut.part, cut.counts])).toEqual([["power.grid", counts]]);
+    // A law with no counts, or another region, gives no counts.
+    expect(hazardCase(list, hazard, { region }).cuts.some((cut) => cut.counts !== undefined)).toBe(false);
+    expect(hazardCase(counted, counted.hazards[0]!, { region: { scheme: "test-region", code: "B" } }).cuts.some((cut) => cut.counts !== undefined)).toBe(false);
+  });
+
   it("states the side of each term, and claims a bound only when each term is an upper bound", () => {
     const cuts = hazardCase(list, hazard, { region }).cuts;
     const read = (part: string) => cuts.find((cut) => cut.part === part)?.follows;

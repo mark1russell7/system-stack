@@ -1,4 +1,4 @@
-import { survivalAt, type CaseCuts, type Cut, type CutFollows, type DurationBand, type FollowSide, type FollowTerm, type Survival } from "@mark1russell7/system-stack";
+import { survivalAt, type CaseCuts, type Cut, type CutFollows, type DurationBand, type DurationCounts, type FollowSide, type FollowTerm, type Survival } from "@mark1russell7/system-stack";
 import type { CitedSpan, Hazard, HazardCut, HazardList, NoLaw } from "./hazard.ts";
 
 // The bind of a hazard case to a stack: the values of `CaseCuts` of stack-endurance, with the curve of the region of the user.
@@ -103,7 +103,8 @@ export function hazardCase(list: HazardList, hazard: Hazard, options: HazardCase
     const source = read === undefined ? claimSources(list, item) : read.source;
     const follows = read?.follows === undefined ? {} : { follows: read.follows };
     const band = read?.band === undefined ? {} : { band: read.band };
-    return ids.map((part) => ({ part, title: item.title, ...(read === undefined ? {} : { duration: read.curve, bound: read.bound }), ...band, source, ...follows }));
+    const counts = read?.counts === undefined ? {} : { counts: read.counts };
+    return ids.map((part) => ({ part, title: item.title, ...(read === undefined ? {} : { duration: read.curve, bound: read.bound }), ...band, ...counts, source, ...follows }));
   });
   return { case: hazard.case, title: hazard.title, cuts };
 }
@@ -142,6 +143,8 @@ interface CurveRead {
   readonly bound: "law" | FollowRead["bound"];
   /** The sampling band of the curve: the band of the law, or the band of the cause with the shift of the terms. */
   readonly band?: DurationBand | undefined;
+  /** The Kaplan-Meier table of the curve: the counts of the law. A dependent cut has no counts, because its curve is not a Kaplan-Meier curve. */
+  readonly counts?: DurationCounts | undefined;
   readonly follows?: FollowRead | undefined;
 }
 
@@ -156,7 +159,8 @@ function cutCurve(context: CurveContext, cut: HazardCut, seen: ReadonlySet<strin
     const curve = code === undefined ? undefined : law.curves[code];
     if (curve === undefined) return undefined;
     const band = code === undefined ? undefined : law.bands?.[code];
-    return { curve, source: sourceUrl(context.list, law.source), bound: "law", ...(band === undefined ? {} : { band }) };
+    const counts = code === undefined ? undefined : law.counts?.[code];
+    return { curve, source: sourceUrl(context.list, law.source), bound: "law", ...(band === undefined ? {} : { band }), ...(counts === undefined ? {} : { counts }) };
   }
   const follows = cut.follows;
   // A cut with only assessed claims and the option drop has no law, so it follows no cause.

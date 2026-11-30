@@ -1,8 +1,11 @@
+import { Z95 } from "@mark1russell7/rigor-statistics";
+import { STACK_SCHEMA, type DurationCounts, type Stack } from "@mark1russell7/system-stack";
 import { describe, expect, it } from "vitest";
 import { enduranceOf } from "./endurance.ts";
 import { ENDURANCE_SCHEMA, type CaseCuts, type Converter, type EnduranceLayer, type Survival } from "./layer.ts";
 import { SAMPLE_ENDURANCE, SAMPLE_ENDURANCE_STACK } from "./sample.ts";
-import { enduranceSensitivity, SENSITIVITY_STEP, type SensitivityInput } from "./sensitivity.ts";
+import { enduranceSensitivity, SENSITIVITY_STEP, type SensitivityChance, type SensitivityInput } from "./sensitivity.ts";
+import { stopCuts } from "./shortfall.ts";
 
 // The gate of M2-endurance-sensitivity. Each name and each value is an example.
 
@@ -163,5 +166,70 @@ describe("enduranceSensitivity", () => {
 
   it("refuses a step that is not a finite number more than 0", () => {
     for (const step of [0, -1, Number.NaN, Infinity]) expect(() => enduranceSensitivity(single, out, { at: AT, step })).toThrow(RangeError);
+  });
+});
+
+describe("the interval of the change of the chance (M2-sensitivity-interval)", () => {
+  // A made-up sample of 6 cuts: events at 1, 2, 2 and 4 days, censored at 3 and 5 days.
+  // The Kaplan-Meier chance is 5/6 from 1 day, 1/2 from 2 days and 1/4 from 4 days. The Greenwood sum is 1/30, 1/6 and 2/3.
+  // The curve of the core reads the estimate at its points. After the last observed day (5), it falls to 0 at 10 days.
+  const curve: Survival = [[0, 1], [1, 5 / 6], [1.5, 5 / 6], [2, 1 / 2], [3, 1 / 2], [4, 1 / 4], [5, 1 / 4], [10, 0]];
+  const counts: DurationCounts = { steps: [[1, 6, 1], [2, 5, 2], [4, 2, 1]], last: 5 };
+  const counted: CaseCuts = { ...out, cuts: [{ part: "main", title: "No supply", duration: curve, counts, source: "test" }] };
+  // One store and one draw of 1 unit a day: the days are the amount of the store.
+  const small = (amount: number): EnduranceLayer => ({ ...single, stores: [{ id: "tank", resource: "stock", amount }], draws: [{ need: "use", level: "first", perDay: 1, supply: "main" }] });
+  const tankChance = (layer: EnduranceLayer, caseCuts: CaseCuts, step: number, horizon?: number): SensitivityChance | undefined =>
+    byId(enduranceSensitivity(layer, caseCuts, { at: AT, step, ...(horizon === undefined ? {} : { horizon }) }).inputs, "store:tank").needs[0]?.chance;
+
+  it("gives the hand-computed interval of the change from day 1.5 to day 4", () => {
+    // S(1.5) - S(4) = 5/6 - 1/4 = 7/12. Var = (7/12)^2 * 1/30 + (1/4)^2 * (2/3 - 1/30) = 11/216.
+    const chance = tankChance(small(1.5), counted, 2.5);
+    expect(chance?.change.event).toBeCloseTo(7 / 12, 12);
+    expect(chance?.change.independent).toBeCloseTo(7 / 12, 12);
+    expect(chance?.interval?.se).toBeCloseTo(Math.sqrt(11 / 216), 12);
+    expect(chance?.interval?.se).toBeCloseTo(0.2256677, 7);
+    expect(chance?.interval?.low).toBeCloseTo(7 / 12 - Z95 * Math.sqrt(11 / 216), 12);
+    // The high end is clamped to 1.
+    expect(chance?.interval?.high).toBe(1);
+  });
+
+  it("gives the weights of two points to a read between them", () => {
+    // From day 2.5 to day 4.5: each read is halfway between two points with one chance, so the change is S(2) - S(4) = 1/4.
+    // Var = (1/4)^2 * 1/6 + (1/4)^2 * (2/3 - 1/6) = 1/24.
+    const chance = tankChance(small(2.5), counted, 2);
+    expect(chance?.change.event).toBeCloseTo(1 / 4, 12);
+    expect(chance?.interval?.se).toBeCloseTo(Math.sqrt(1 / 24), 12);
+    // The Wald low end 1/4 - 1.96 * sqrt(1/24) is below 0. A later read cannot raise the chance, so the low end is 0.
+    expect(1 / 4 - Z95 * Math.sqrt(1 / 24)).toBeLessThan(0);
+    expect(chance?.interval?.low).toBe(0);
+    expect(chance?.interval?.high).toBeCloseTo(1 / 4 + Z95 * Math.sqrt(1 / 24), 12);
+  });
+
+  it("gives no term to a read at or after the horizon", () => {
+    // With a horizon of 3 days, the draw lasts after the step for certain. The change is S(1.5) = 5/6, and Var = (5/6)^2 * 1/30 = 5/216.
+    const chance = tankChance(small(1.5), counted, 2.5, 3);
+    expect(chance?.change.event).toBeCloseTo(5 / 6, 12);
+    expect(chance?.interval?.se).toBeCloseTo(Math.sqrt(5 / 216), 12);
+    expect(chance?.interval?.low).toBeCloseTo(5 / 6 - Z95 * Math.sqrt(5 / 216), 12);
+    expect(chance?.interval?.high).toBe(1);
+  });
+
+  it("has no interval for a cut with no counts, with counts that have a fault, or for a stop of two cuts", () => {
+    expect(tankChance(small(1.5), { ...counted, cuts: counted.cuts.map(({ counts: _, ...cut }) => cut) }, 2.5)?.interval).toBeUndefined();
+    expect(byId(enduranceSensitivity(single, out, { at: AT }).inputs, "store:tank").needs[0]?.chance?.interval).toBeUndefined();
+    const wrong: CaseCuts = { ...counted, cuts: counted.cuts.map((cut) => ({ ...cut, counts: { steps: [[1, 6, 1]], last: 5 } })) };
+    expect(tankChance(small(1.5), wrong, 2.5)).toBeDefined();
+    expect(tankChance(small(1.5), wrong, 2.5)?.interval).toBeUndefined();
+    // The main needs the feed, and the case cuts both. Each cut stops the supply alone, so the stop uses two cuts.
+    const stack: Stack = { schema: STACK_SCHEMA, parts: [{ id: "main", kind: "water", needs: ["feed"] }, { id: "feed", kind: "power" }] };
+    const two: CaseCuts = { ...counted, cuts: [...counted.cuts, { part: "feed", title: "No feed", duration: EVEN, source: "test" }] };
+    const draw = small(1.5).draws[0]!;
+    expect(stopCuts(counted, draw)).toEqual([0]);
+    expect(stopCuts(two, draw, { stack })).toEqual([0, 1]);
+    // Without the stack, the cut of the feed does not count, so the stop uses one cut.
+    expect(stopCuts(two, draw)).toEqual([0]);
+    const read = byId(enduranceSensitivity(small(1.5), two, { at: AT, step: 2.5, stack }).inputs, "store:tank").needs[0]?.chance;
+    expect(read).toBeDefined();
+    expect(read?.interval).toBeUndefined();
   });
 });

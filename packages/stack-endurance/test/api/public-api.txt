@@ -11,6 +11,7 @@ BestOptions: build/index.d.ts#BestOptions
 type CaseCuts: @mark1russell7/system-stack#CaseCuts (external)
 CaseOptions: build/index.d.ts#CaseOptions
 CaseOutlook: build/index.d.ts#CaseOutlook
+ChanceInterval: build/index.d.ts#ChanceInterval
 Converter: build/layer.chunk.d.ts#Converter
 CurveValues: build/index.d.ts#CurveValues
 type Cut: @mark1russell7/system-stack#Cut (external)
@@ -101,6 +102,7 @@ seasonSupply: build/index.d.ts#seasonSupply
 shareOf: build/index.d.ts#shareOf
 sowDays: build/index.d.ts#sowDays
 stopCurves: build/index.d.ts#stopCurves
+stopCuts: build/index.d.ts#stopCuts
 storeAmounts: build/index.d.ts#storeAmounts
 survivalAt: @mark1russell7/system-stack#survivalAt (external)
 survivalQuantile: build/index.d.ts#survivalQuantile
@@ -156,6 +158,13 @@ export interface CaseOutlook {
   readonly holds: readonly string[];
   readonly unread: readonly string[];
   readonly bound: CutBound$1;
+}
+
+### build/index.d.ts#ChanceInterval
+export interface ChanceInterval {
+  readonly se: number;
+  readonly low: number;
+  readonly high: number;
 }
 
 ### build/index.d.ts#CurveValues
@@ -309,6 +318,7 @@ export interface SensitivityChance {
   readonly before: CurveValues;
   readonly after: CurveValues;
   readonly change: CurveValues;
+  readonly interval?: ChanceInterval | undefined;
   readonly beforeBand?: DrawBand | undefined;
   readonly afterBand?: DrawBand | undefined;
 }
@@ -512,6 +522,9 @@ export declare function sowDays(season: Pick<Season, "from" | "to">, start: IsoD
 
 ### build/index.d.ts#stopCurves
 export declare function stopCurves(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): StopCurves | undefined;
+
+### build/index.d.ts#stopCuts
+export declare function stopCuts(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): readonly number[] | undefined;
 
 ### build/index.d.ts#storeAmounts
 export declare function storeAmounts(layer: EnduranceLayer, at: IsoDate, stoppedParts?: ReadonlySet<string>): Map<string, number>;
