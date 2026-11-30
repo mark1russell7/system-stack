@@ -199,7 +199,9 @@ describe("the interval of the change of the chance (M2-sensitivity-interval)", (
     const chance = tankChance(small(2.5), counted, 2);
     expect(chance?.change.event).toBeCloseTo(1 / 4, 12);
     expect(chance?.interval?.se).toBeCloseTo(Math.sqrt(1 / 24), 12);
-    expect(chance?.interval?.low).toBeCloseTo(1 / 4 - Z95 * Math.sqrt(1 / 24), 12);
+    // The Wald low end 1/4 - 1.96 * sqrt(1/24) is below 0. A later read cannot raise the chance, so the low end is 0.
+    expect(1 / 4 - Z95 * Math.sqrt(1 / 24)).toBeLessThan(0);
+    expect(chance?.interval?.low).toBe(0);
     expect(chance?.interval?.high).toBeCloseTo(1 / 4 + Z95 * Math.sqrt(1 / 24), 12);
   });
 
