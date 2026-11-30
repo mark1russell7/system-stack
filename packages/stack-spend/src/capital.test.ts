@@ -53,6 +53,7 @@ describe("the payment of a loan", () => {
       "The count of months is 1.5. It must be a whole number of 1 or more.",
     ]);
     expect(() => loanPayment({ principal: quantity(100, "USD"), rate: 0.05, months: 0 })).toThrow(RangeError);
+    expect(loanProblems({ principal: quantity(100, "USD/mo"), rate: 0.05, months: 12 })).toEqual(["The principal is in USD/mo. It must be an amount of money, for example in USD."]);
     expect(() => loanBalance(H24B, 361)).toThrow(RangeError);
   });
 });
@@ -96,6 +97,9 @@ describe("the costs of an option", () => {
     const month = optionCosts(yearly).month;
     expect(month?.[0]).toBeCloseTo(10, 9);
     expect(month?.[1]).toBeCloseTo(10, 9);
+    // The conversion rounds, so the interval holds the exact value 10 with a width of one unit in the last place or more.
+    expect(cmp(fromFloat(month?.[0] ?? Infinity), fromNumber(10))).toBeLessThanOrEqual(0);
+    expect(cmp(fromFloat(month?.[1] ?? -Infinity), fromNumber(10))).toBeGreaterThanOrEqual(0);
   });
 
   it("refuses an option that is not valid", () => {
@@ -105,6 +109,10 @@ describe("the costs of an option", () => {
     expect(optionProblems({ ...GENERATOR, price: { low: quantity(9, "USD"), high: quantity(8, "USD") } }, "USD")).toEqual([
       "The option generator: the low end of the price is more than its high end.",
     ]);
+    // A fault of the price does not hide a fault of the running cost.
+    expect(
+      optionProblems({ ...GENERATOR, price: { low: quantity(-1, "USD"), high: quantity(5, "USD") }, running: { low: quantity(9, "USD/mo"), high: quantity(8, "USD/mo") } }, "USD"),
+    ).toEqual(["The option generator: the price has the amount -1. It must be finite and 0 or more.", "The option generator: the low end of the running cost is more than its high end."]);
     expect(optionProblems({ ...BATTERY, loan: { principal: quantity(13000, "USD"), rate: 0.08, months: 120 } }, "USD")).toEqual([
       "The option battery: the principal of the loan is more than the low end of the price.",
     ]);

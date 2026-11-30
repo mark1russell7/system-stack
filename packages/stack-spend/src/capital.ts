@@ -8,7 +8,7 @@
  * The entry gives facts and costs only. It gives no advice.
  * @packageDocumentation
  */
-import { quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
+import { kindOf, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
 import { add, div, equals, fromFloat, fromNumber, mul, ONE, pow, sign, sub, toNumber, type Rational } from "@mark1russell7/rational";
 import { interval, type Interval } from "@mark1russell7/interval";
 
@@ -63,7 +63,7 @@ export interface SpendOption {
   readonly max?: number;
 }
 
-/** The costs of one unit of an option in one currency. Each cost is an interval with outward rounding. */
+/** The costs of one unit of an option in one currency. Each cost is an interval that holds the exact value. */
 export interface OptionCosts {
   /** The money at the start: the price less the principal of the loan. */
   readonly start: Interval;
@@ -123,6 +123,7 @@ export function loanBalance(terms: LoanTerms, paid: number): Rational {
 /** This function gives the problems of the terms of a loan. An empty list means that the terms are valid. */
 export function loanProblems(terms: LoanTerms): string[] {
   const problems: string[] = [];
+  if (kindOf(terms.principal.unit) !== "money") problems.push(`The principal is in ${terms.principal.unit}. It must be an amount of money, for example in USD.`);
   if (!(Number.isFinite(terms.principal.value) && terms.principal.value > 0)) problems.push(`The principal is ${String(terms.principal.value)}. It must be a finite amount more than 0.`);
   if (!(Number.isFinite(terms.rate) && terms.rate >= 0)) problems.push(`The rate is ${String(terms.rate)}. It must be a finite fraction of 0 or more.`);
   if (!(Number.isInteger(terms.months) && terms.months >= 1)) problems.push(`The count of months is ${String(terms.months)}. It must be a whole number of 1 or more.`);
@@ -134,6 +135,7 @@ export function optionProblems(option: SpendOption, currency: string): string[] 
   const problems: string[] = [];
   const name = `The option ${option.id}`;
   const range = (label: string, amount: AmountRange, unit: string): void => {
+    const faults = problems.length;
     for (const end of [amount.low, amount.high]) {
       let value: number;
       try {
@@ -144,7 +146,7 @@ export function optionProblems(option: SpendOption, currency: string): string[] 
       }
       if (!(Number.isFinite(value) && value >= 0)) problems.push(`${name}: the ${label} has the amount ${String(value)}. It must be finite and 0 or more.`);
     }
-    if (problems.length === 0 && valueIn(amount.low, unit) > valueIn(amount.high, unit)) problems.push(`${name}: the low end of the ${label} is more than its high end.`);
+    if (problems.length === faults && valueIn(amount.low, unit) > valueIn(amount.high, unit)) problems.push(`${name}: the low end of the ${label} is more than its high end.`);
   };
   range("price", option.price, currency);
   if (option.running !== undefined) range("running cost", option.running, `${currency}/mo`);
@@ -167,7 +169,12 @@ export function optionProblems(option: SpendOption, currency: string): string[] 
 export function optionCosts(option: SpendOption, currency = "USD"): OptionCosts {
   const problems = optionProblems(option, currency);
   if (problems.length > 0) throw new RangeError(problems.join(" "));
-  const span = (amount: AmountRange, unit: string): Interval => [valueIn(amount.low, unit), valueIn(amount.high, unit)];
+  // A conversion to another unit rounds to the nearest number, so the interval widens by one unit in the last place.
+  const span = (amount: AmountRange, unit: string): Interval => {
+    const low = valueIn(amount.low, unit);
+    const high = valueIn(amount.high, unit);
+    return [amount.low.unit === unit ? low : interval.nextDown(low), amount.high.unit === unit ? high : interval.nextUp(high)];
+  };
   const price = span(option.price, currency);
   const running: Interval = option.running === undefined ? [0, 0] : span(option.running, `${currency}/mo`);
   if (option.loan === undefined) return { start: price, month: running };
