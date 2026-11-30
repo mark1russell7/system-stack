@@ -1,9 +1,9 @@
 import { kaplanMeier } from "@mark1russell7/rigor-statistics";
-import { bandFault, curveFault } from "@mark1russell7/system-stack";
+import { bandFault, countsFault, curveFault } from "@mark1russell7/system-stack";
 import { describe, expect, it } from "vitest";
 import { checkHazards } from "./check.ts";
 import { HAZARDS_SCHEMA, type DurationLaw } from "./hazard.ts";
-import { bandOf, LAW_DAYS, outageCurves, survivalOf } from "./law.ts";
+import { bandOf, countsOf, LAW_DAYS, outageCurves, survivalOf } from "./law.ts";
 import type { OutageEvent } from "./outages.ts";
 
 const minutes = (count: number): number => count / 1440;
@@ -84,6 +84,17 @@ describe("bandOf", () => {
   });
 });
 
+describe("countsOf", () => {
+  it("gives the table of a made-up sample, with the same chance as the curve at each point", () => {
+    // Events at 1, 2, 2 and 4 days, censored at 3 and 5 days.
+    const estimate = kaplanMeier([{ time: 1 }, { time: 2, count: 2 }, { time: 3, censored: true }, { time: 4 }, { time: 5, censored: true }]);
+    const counts = countsOf(estimate);
+    expect(counts).toEqual({ steps: [[1, 6, 1], [2, 5, 2], [4, 2, 1]], last: 5 });
+    expect(countsFault(survivalOf(estimate, { days: [1, 1.5, 2, 3, 4, 5] }), counts)).toBeUndefined();
+    expect(countsFault(survivalOf(estimate), counts)).toBeUndefined();
+  });
+});
+
 describe("outageCurves", () => {
   const events = [event("02x", 3600), event("01a", 1800), event("01b", 5400), event("01a", 900, true), event("02y", 7200)];
   const curves = outageCurves(events, (area) => area.slice(0, 2));
@@ -92,9 +103,10 @@ describe("outageCurves", () => {
     expect(Object.keys(curves)).toEqual(["01", "02"]);
     expect(curves["01"]).toMatchObject({ count: 3, censored: 1, open: 0, median: minutes(30) });
     expect(curves["02"]).toMatchObject({ count: 2, censored: 0, open: 0, median: minutes(60) });
-    for (const { curve, band } of Object.values(curves)) {
+    for (const { curve, band, counts } of Object.values(curves)) {
       expect(curveFault(curve)).toBeUndefined();
       expect(bandFault(curve, band)).toBeUndefined();
+      expect(countsFault(curve, counts)).toBeUndefined();
     }
   });
 
@@ -106,6 +118,7 @@ describe("outageCurves", () => {
       scheme: "test-region",
       curves: Object.fromEntries(Object.entries(curves).map(([code, value]) => [code, value.curve])),
       bands: Object.fromEntries(Object.entries(curves).map(([code, value]) => [code, value.band])),
+      counts: Object.fromEntries(Object.entries(curves).map(([code, value]) => [code, value.counts])),
     };
     const list = (duration: DurationLaw): Parameters<typeof checkHazards>[0] => ({
       schema: HAZARDS_SCHEMA,
@@ -135,5 +148,7 @@ describe("outageCurves", () => {
     expect(checkHazards(list(swapped)).map((fault) => [fault.code, fault.message.includes('the band of the region "01"')])).toEqual([["hazards-curve", true]]);
     const stray = { ...law, bands: { ...law.bands, "03": curves["01"]?.band ?? { low: [], high: [] } } };
     expect(checkHazards(list(stray)).map((fault) => fault.code)).toEqual(["hazards-curve"]);
+    const recount = { ...law, counts: { ...law.counts, "01": curves["02"]?.counts ?? { steps: [], last: 1 } } };
+    expect(checkHazards(list(recount)).map((fault) => [fault.code, fault.message.includes('the counts of the region "01"')])).toEqual([["hazards-curve", true]]);
   });
 });

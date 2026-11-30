@@ -226,12 +226,14 @@ These functions make a law of a duration from the records of a source of outages
 | `outageCurves(events, region)` | It gives the Kaplan-Meier curve of the durations of each region, with its counts and its median. |
 | `survivalOf(curve)` | It gives a Kaplan-Meier curve in the form of the core, read at the days of `LAW_DAYS`, from 15 minutes to 90 days. |
 | `bandOf(curve, options, z)` | It gives the pointwise 95% band of a Kaplan-Meier curve on the log-log scale (`survivalBand`), at the days of `survivalOf`. A law keeps it in `bands`, and `hazardCase` gives it to each cut as `band`. Since 0.7.10. |
+| `countsOf(curve)` | It gives the Kaplan-Meier table of a curve: for each day with an event, the count at risk and the count of events, and the last observed day (`DurationCounts` of the core). `outageCurves` gives it to each region as `counts`. A law keeps it in `counts`, and `hazardCase` gives it to each cut with a law of its own as `counts`. A dependent cut gets no counts. stack-endurance reads the interval of a change of the chance from it. Since 0.7.14. |
 
 - An event is a run of the times of an area with a count at or above the threshold of the area. The threshold is a share of the customers of the area.
 - A gap of the collection, or the end of the data, censors an event. A run that starts at the start of the data or after a gap is not an event.
 - A line of an area with no count stops the observation of that area. It censors an open event, and a run at the next time of the area is not an event.
 - The order of the areas is free. A file in the order of the counties and a file in the order of the times give the same events.
 - An open tail is a curve that does not get to 0. Its last chance falls to 0 at two times the largest observed time.
+- The module of the EAGLE-I laws keeps no counts yet, because a table of each state is large. So its cuts have no interval of a change of the chance.
 
 EAGLE-I is the dataset of the outages of each county of the United States from Oak Ridge National Laboratory. Its license is CC BY 4.0. A curve from it is a derived work, and it keeps the attribution of the source. The dataset does not reliably have outages of less than 15 minutes.
 

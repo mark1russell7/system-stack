@@ -1,5 +1,5 @@
 import { checkSources, LICENSES, permits, type FindingCode, type GateOptions, type Use } from "@mark1russell7/guidebook";
-import { bandFault, curveFault, dayNumber, type Fault, type Part } from "@mark1russell7/system-stack";
+import { bandFault, countsFault, curveFault, dayNumber, type Fault, type Part } from "@mark1russell7/system-stack";
 import { CLAIM_BASES, SPAN_BASES, SPAN_UNITS, SUPPLY_PARTS, type CitedSpan, type Claim, type DurationLaw, type Hazard, type HazardCut, type HazardList, type HazardSource } from "./hazard.ts";
 import { priorTableFaults, priorTableOverlaps } from "./priors.ts";
 
@@ -24,6 +24,7 @@ import { priorTableFaults, priorTableOverlaps } from "./priors.ts";
  *   Or the law has no curve for a region of its source.
  * - `hazards-fit`: the fit of a law has no family, no method, or a count of events that is not a whole number above 0.
  * - `hazards-curve`: a curve of a law does not have the form of a survival curve.
+ *   Or a band or a table of counts of a law does not agree with the curve of its region (`bandFault`, `countsFault`).
  * - `hazards-prior`: a table of priors names a source that the table of the sources does not have.
  *   Or the license of its source does not permit a fact.
  *   Or it has no method, a wrong date, a case that is not in the list, or a region that is not in its codes.
@@ -252,6 +253,11 @@ function lawFaults(law: DurationLaw, sources: HazardList["sources"]): [HazardCod
     const curve = law.curves[code];
     const fault = curve === undefined ? "the law has no curve of the region." : bandFault(curve, band);
     if (fault !== undefined) faults.push(["hazards-curve", `the band of the region "${code}": ${fault}`]);
+  }
+  for (const [code, counts] of Object.entries(law.counts ?? {})) {
+    const curve = law.curves[code];
+    const fault = curve === undefined ? "the law has no curve of the region." : countsFault(curve, counts);
+    if (fault !== undefined) faults.push(["hazards-curve", `the counts of the region "${code}": ${fault}`]);
   }
   return faults;
 }

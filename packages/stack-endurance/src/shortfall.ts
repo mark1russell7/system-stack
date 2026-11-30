@@ -466,7 +466,13 @@ function supplyReach(supply: string, options: Pick<CaseOptions, "stack">): Set<s
   return reach;
 }
 
-function stopCurvesWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions, stoppedOf: StoppedOf): StopCurves | undefined {
+/** The curves of the stop of a draw, and the indexes in `CaseCuts.cuts` of the cuts that the stop uses. */
+interface StopRead {
+  readonly curves: StopCurves;
+  readonly used: readonly number[];
+}
+
+function stopReadWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions, stoppedOf: StoppedOf): StopRead | undefined {
   const reach = supplyReach(draw.supply, options);
   const relevant = caseCuts.cuts.flatMap((cut, index) => (reach.has(cut.part) ? [index] : []));
   const stops = (cuts: readonly number[]): boolean => stoppedOf(cuts.map((index) => relevant[index] ?? -1)).has(draw.supply);
@@ -490,7 +496,14 @@ function stopCurvesWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOption
   // A cut in no minimal set does not change a stop, so its bound does not weaken the bound of the stop.
   const used = sets === undefined ? kept : kept.filter((index) => sets.some((set) => set.includes(index)));
   const bound = weakestBound(used.map((index) => caseCuts.cuts[relevant[index] ?? -1]?.bound ?? "law"));
-  return { event: eventStop(curves, keptStops), independent: independent ?? upper, upper, coarse: keptSets === undefined, independentUpper: independent === undefined, bound };
+  return {
+    curves: { event: eventStop(curves, keptStops), independent: independent ?? upper, upper, coarse: keptSets === undefined, independentUpper: independent === undefined, bound },
+    used: used.map((index) => relevant[index] ?? -1),
+  };
+}
+
+function stopCurvesWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions, stoppedOf: StoppedOf): StopCurves | undefined {
+  return stopReadWith(caseCuts, draw, options, stoppedOf)?.curves;
 }
 
 /**
@@ -510,6 +523,22 @@ function stopCurvesWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOption
 export function stopCurves(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions = {}): StopCurves | undefined {
   budgetsOf(options);
   return stopCurvesWith(caseCuts, draw, options, stoppedMemo(caseCuts, options));
+}
+
+/**
+ * This function gives the cuts that the stop of a draw uses, as indexes in `caseCuts.cuts`, or `undefined` when `stopCurves` has no curve. Since 0.8.27.
+ *
+ * - A used cut has a curve, and it is in a minimal set of cuts that stops the supply. With no minimal sets, each cut with a curve is used.
+ * - With one used cut, each curve of `stopCurves` is the curve of that cut. `enduranceSensitivity` reads the interval of a change of the chance from it.
+ *
+ * @param caseCuts - The case
+ * @param draw - The draw
+ * @param options - The stack or the parts that are also down, and the budgets: as for `stopCurves`
+ * @throws RangeError for a bad `maxSets` or `maxWork`
+ */
+export function stopCuts(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions = {}): readonly number[] | undefined {
+  budgetsOf(options);
+  return stopReadWith(caseCuts, draw, options, stoppedMemo(caseCuts, options))?.used;
 }
 
 /** The shortfall of each level, in user-days, and the draws that the query cannot read. */

@@ -1,7 +1,9 @@
+import { kaplanMeier, survivalDifference, Z95, type SurvivalCurve, type TimeToEvent } from "@mark1russell7/rigor-statistics";
+import { countsFault, type DurationCounts } from "@mark1russell7/system-stack";
 import { deviceKey } from "./converter.ts";
 import { enduranceOf, type CaseOptions } from "./endurance.ts";
-import type { CaseCuts, Converter, Endurance, EnduranceLayer, IsoDate } from "./layer.ts";
-import { caseOutlook, type CurveValues, type DrawBand, type DrawOutlook, type ShortfallOptions } from "./shortfall.ts";
+import type { CaseCuts, Converter, Endurance, EnduranceLayer, IsoDate, Survival } from "./layer.ts";
+import { caseOutlook, stopCuts, type CurveValues, type DrawBand, type DrawOutlook, type ShortfallOptions, type StopCurveOptions } from "./shortfall.ts";
 
 // The sensitivity of a layer (M2-endurance-sensitivity): the change in the days of each draw for one step of each input.
 // The core names no topic. An input is the amount of a store, the rate of a draw or a parameter of a converter.
@@ -19,6 +21,18 @@ export interface SensitivityOptions extends CaseOptions, ShortfallOptions {
 export type SensitivityKind = "store" | "draw" | "converter";
 
 /**
+ * The 95% interval of the change of the chance (`SensitivityChance.change`), from the sampling error of the curve of one cut. Since 0.8.27.
+ * The ends are the change minus and plus `Z95` times `se`, clamped to 0 to 1, or to -1 to 0 for a change down.
+ * It is a Wald interval. Near the ends of the range, its coverage can be less than 95%.
+ */
+export interface ChanceInterval {
+  /** The Greenwood standard error of the change. It includes the covariance of the chances of the curve at the days before and after the step. */
+  readonly se: number;
+  readonly low: number;
+  readonly high: number;
+}
+
+/**
  * The change in the chance that a draw gets its need through the event (`DrawOutlook.lasts`), for one input.
  * The chance comes from the curves of the stop. Only the days change, so the curves are the same before and after.
  */
@@ -27,8 +41,17 @@ export interface SensitivityChance {
   readonly before: CurveValues;
   /** The chance after the step, for each curve of the stop. */
   readonly after: CurveValues;
-  /** The chance after the step minus the chance before it, for each curve. It is the change of the point values, not an interval. */
+  /** The chance after the step minus the chance before it, for each curve. It is the change of the point values. */
   readonly change: CurveValues;
+  /**
+   * The 95% interval of `change`, when the stop of the draw uses one cut, and that cut has counts (`Cut.counts`) with no fault. Since 0.8.27.
+   * With one cut, the three curves of the stop are the curve of the cut, so the three changes are equal.
+   * Without counts, the interval is also absent.
+   *
+   * With two or more cuts, the interval is absent. The event curve and the upper curve are not smooth functions of the curves
+   * of the cuts (a maximum, and a sum with a limit). The independent curve is a polynomial with a term for each state of the cuts.
+   */
+  readonly interval?: ChanceInterval | undefined;
   /** The values before the step at the two ends of the sampling bands of the cuts (`DrawOutlook.band`). */
   readonly beforeBand?: DrawBand | undefined;
   /** The values after the step at the two ends of the sampling bands of the cuts. */
@@ -150,6 +173,93 @@ function minus(a: CurveValues, b: CurveValues): CurveValues {
   return { event: a.event - b.event, independent: a.independent - b.independent, upper: a.upper - b.upper };
 }
 
+/** The curve of the one cut of the stop of a draw, with the Kaplan-Meier estimate of its counts. */
+interface CountedCurve {
+  readonly curve: Survival;
+  readonly last: number;
+  readonly estimate: SurvivalCurve;
+}
+
+/**
+ * This function gives the Kaplan-Meier estimate of a table of counts, with the same chance and Greenwood sum at each step.
+ * The observations that leave after a step, with no event, are censored at the day of that step, or at `last` after the last step.
+ */
+function estimateOf(counts: DurationCounts): SurvivalCurve {
+  const observations: TimeToEvent[] = [];
+  for (const [index, [days, atRisk, events]] of counts.steps.entries()) {
+    const next = counts.steps[index + 1];
+    const left = atRisk - events - (next?.[1] ?? 0);
+    observations.push({ time: days, count: events });
+    if (left > 0) observations.push({ time: next === undefined ? counts.last : days, censored: true, count: left });
+  }
+  if (observations.length === 0) observations.push({ time: counts.last, censored: true });
+  return kaplanMeier(observations);
+}
+
+/** This function gives the curve of the one cut of the stop of a draw, when that cut has counts with no fault. */
+function countedCurveOf(layer: EnduranceLayer, caseCuts: CaseCuts, need: string, options: StopCurveOptions): CountedCurve | undefined {
+  const draw = layer.draws.find((item) => item.need === need);
+  const used = draw === undefined ? undefined : stopCuts(caseCuts, draw, options);
+  if (used === undefined || used.length !== 1) return undefined;
+  const cut = caseCuts.cuts[used[0] ?? -1];
+  if (cut?.duration === undefined || cut.counts === undefined || countsFault(cut.duration, cut.counts) !== undefined) return undefined;
+  return { curve: cut.duration, last: cut.counts.last, estimate: estimateOf(cut.counts) };
+}
+
+/**
+ * This function gives the points of a curve and their weights in the read of `survivalAt` of the core at `days`.
+ * Between two points, the read is linear, so it has a weight on each of the two points. After the last point, the read is 0.
+ */
+function pointWeights(curve: Survival, days: number): [day: number, weight: number][] {
+  if (days <= 0) return [[curve[0]?.[0] ?? 0, 1]];
+  for (let index = 1; index < curve.length; index += 1) {
+    const [t0] = curve[index - 1] ?? [0, 1];
+    const [t1] = curve[index] ?? [0, 0];
+    if (days < t1) {
+      const weight = (days - t0) / (t1 - t0);
+      return weight === 0 ? [[t0, 1]] : [[t0, 1 - weight], [t1, weight]];
+    }
+    if (days === t1) return [[t1, 1]];
+  }
+  return [];
+}
+
+/**
+ * This function gives the interval of the change of the chance, from the counts of the one cut of the stop.
+ *
+ * - The change is `S(before) - S(after)`. A read at or after the horizon is 0, so it adds no term.
+ * - Each read of the curve is a weighted sum of the chances of the estimate at up to two points. A point after `last` has the chance 0.
+ * - The variance of the weighted sum uses the covariance of each two chances. `survivalDifference` of rigor-statistics gives
+ *   the variance of each chance and of each difference, so `Cov(a, b) = (Var S(a) + Var S(b) - Var(S(a) - S(b))) / 2`.
+ */
+function changeInterval(read: CountedCurve, before: number, after: number, horizon: number, change: number): ChanceInterval | undefined {
+  const terms: [day: number, weight: number][] = [];
+  const add = (days: number, sign: number): void => {
+    if (days >= horizon) return;
+    for (const [day, weight] of pointWeights(read.curve, days)) if (day > 0 && day <= read.last) terms.push([day, sign * weight]);
+  };
+  add(before, 1);
+  add(after, -1);
+  const square = (from: number, to: number): number | undefined => {
+    const difference = survivalDifference(read.estimate, from, to);
+    return difference === undefined ? undefined : difference.se * difference.se;
+  };
+  let variance = 0;
+  for (const [a, weightA] of terms) {
+    for (const [b, weightB] of terms) {
+      const atA = square(0, a);
+      const atB = square(0, b);
+      const between = square(a, b);
+      if (atA === undefined || atB === undefined || between === undefined) return undefined;
+      variance += weightA * weightB * ((atA + atB - between) / 2);
+    }
+  }
+  const se = Math.sqrt(Math.max(0, variance));
+  const [floor, ceiling]: [number, number] = (after >= horizon ? Infinity : after) >= (before >= horizon ? Infinity : before) ? [0, 1] : [-1, 0];
+  const clamp = (value: number): number => Math.min(ceiling, Math.max(floor, value));
+  return { se, low: clamp(change - Z95 * se), high: clamp(change + Z95 * se) };
+}
+
 /** This function compares two inputs for the rank: the sums of the levels in the order of the levels, the largest first, then the key. */
 function rankOrder(levels: readonly string[]): (a: SensitivityInput, b: SensitivityInput) => number {
   return (a, b) => {
@@ -179,9 +289,11 @@ function rankOrder(levels: readonly string[]): (a: SensitivityInput, b: Sensitiv
  *   The largest sum comes first. Two equal inputs go in the order of their keys. Thus the order is stable.
  * - The days are exact for the inputs. `chance` is the chance that a draw gets its need through the event. It comes
  *   from `caseOutlook` with the share `take`, before and after the step, with the bands of the cuts. The change of the
- *   chance is the change of the point values. It has no interval.
+ *   chance is the change of the point values.
+ * - The change has a 95% interval (`SensitivityChance.interval`) when the stop of the draw uses one cut (`stopCuts`) with counts.
+ *   A stop of two or more cuts has no interval. A cut with no counts, or with counts that have a fault, also has no interval.
  *
- * The cost is one `enduranceOf` and one `caseOutlook` for each input. The function is pure.
+ * The cost is one `enduranceOf` and one `caseOutlook` for each input, and one `stopCuts` for each draw of the base. The function is pure.
  *
  * @param layer - The endurance layer
  * @param caseCuts - The case
@@ -196,6 +308,12 @@ export function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, 
   const base = enduranceOf(layer, caseCuts, caseOptions);
   const outlookOf = (changed: EnduranceLayer): Map<string, DrawOutlook> => new Map(caseOutlook(changed, caseCuts, { ...caseOptions, share: "take" }).draws.map((draw) => [draw.need, draw] as const));
   const baseOutlook = outlookOf(layer);
+  // The stop of each draw uses the same cuts before and after the step, so the curve with counts comes from the base.
+  const counted = new Map([...baseOutlook.keys()].flatMap((need) => {
+    const read = countedCurveOf(layer, caseCuts, need, caseOptions);
+    return read === undefined ? [] : [[need, read] as const];
+  }));
+  const horizon = caseOptions.horizon ?? Infinity;
   const levelOf = new Map(layer.draws.map((draw) => [draw.need, draw.level] as const));
   const inputs = variantsOf(layer, step).map(({ layer: changed, ...variant }): SensitivityInput => {
     const after = enduranceOf(changed, caseCuts, caseOptions);
@@ -210,10 +328,22 @@ export function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, 
       if (sum !== undefined) sums.set(level, sum + change);
       const from = baseOutlook.get(need);
       const to = outlook?.get(need);
+      const read = counted.get(need);
+      const moved = from === undefined || to === undefined ? undefined : minus(to.lasts, from.lasts);
+      const interval = read === undefined || from === undefined || to === undefined || moved === undefined ? undefined : changeInterval(read, from.days, to.days, horizon, moved.event);
       const chance =
-        from === undefined || to === undefined
+        from === undefined || to === undefined || moved === undefined
           ? {}
-          : { chance: { before: from.lasts, after: to.lasts, change: minus(to.lasts, from.lasts), ...(from.band === undefined ? {} : { beforeBand: from.band }), ...(to.band === undefined ? {} : { afterBand: to.band }) } };
+          : {
+              chance: {
+                before: from.lasts,
+                after: to.lasts,
+                change: moved,
+                ...(from.band === undefined ? {} : { beforeBand: from.band }),
+                ...(to.band === undefined ? {} : { afterBand: to.band }),
+                ...(interval === undefined ? {} : { interval }),
+              },
+            };
       return { need, level, before: held.days, after: days, change, perUnit: change / Math.abs(variant.delta), ...chance };
     });
     return { ...variant, needs, levels: Object.fromEntries(sums) };
