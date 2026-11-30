@@ -253,7 +253,7 @@ export const KEROSENE_GRADE_RULE: HeatRule = {
 
 /**
  * The efficiency of an unvented propane or kerosene heater: 1.
- * The DOE test of an unvented heater sets its rated output equal to its fuel input, because each Btu of the fuel stays in the room.
+ * The DOE test of an unvented heater sets its rated output equal to its fuel input. Each Btu of the fuel stays in the room.
  */
 export const UNVENTED_HEATER_EFFICIENCY: CookConstant = {
   value: 1,
@@ -277,7 +277,7 @@ export interface VentedHeaterMinimum {
   readonly rating: VentedHeaterClass;
   /** The highest fuel input of the row in `Btu/h`, with the row. No value: the row has no upper limit. */
   readonly upTo: number | undefined;
-  /** The least annual fuel utilization efficiency, as a part of 1. */
+  /** The least efficiency of the federal table (`AFUE`), as a part of 1. */
   readonly afue: number;
   readonly source: Source;
   readonly locator: string;
