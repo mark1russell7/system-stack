@@ -50,6 +50,33 @@ export interface PlanCharge {
   readonly lot: PlanLot;
   /** The sources that give the resource: converters with a limit `perDay` and no inputs. */
   readonly sources: readonly Converter[];
+  /** The right side of the takes of each segment (M2-solar-charge-sweep). The takes can be this much more than the level that the plan adds before the segment. */
+  readonly take: readonly Rational[];
+  /** The right side of the charge of each segment: the most that it can be, plus the level that the plan adds before it. */
+  readonly fill: readonly Rational[];
+  /** True if the higher draws of the sweep give the rest. Then two more rows keep the takes and the charges of the higher draws possible after the last cell. */
+  readonly higher: boolean;
+}
+
+/**
+ * The rest of a store with a capacity that the higher draws of the sweep of `enduranceOf` leave in a span of days (M2-solar-charge-sweep).
+ * The takes of a lower draw in the span can be `take` more than the level that the lower draw adds before the span.
+ * The charge of a lower draw in the span can be `fill` less that level.
+ */
+export interface ChargeRest {
+  readonly from: number;
+  readonly to: number;
+  /** The level at the start of the span, less the takes of the higher draws in the span. */
+  readonly take: Rational;
+  /** The capacity, less the level at the start of the span and the charges of the higher draws in the span. */
+  readonly fill: Rational;
+}
+
+/** This function gives the least of a list of rationals, or `none` for an empty list. */
+function leastOf(values: readonly Rational[], none: Rational): Rational {
+  let low: Rational | undefined;
+  for (const value of values) if (low === undefined || sign(sub(value, low)) < 0) low = value;
+  return low ?? none;
 }
 
 /**
@@ -69,6 +96,9 @@ export function storeCapacities(layer: EnduranceLayer, stoppedParts: ReadonlySet
 /**
  * This function gives the parts of the programs of a case with a season. `parts` are the parts of the case with the
  * stock after the sowings (`seasonSupply`).
+ *
+ * @param rests - The rest of each store with a capacity that the higher draws of the sweep leave (M2-solar-charge-sweep).
+ *   A segment gets the least rest of the spans that it touches. This is the safe side.
  */
 export function seasonPlan(
   supply: SeasonSupply,
@@ -77,6 +107,7 @@ export function seasonPlan(
   draws: readonly Draw[],
   devices: ReadonlyMap<string, number>,
   capacities: ReadonlyMap<string, number> = new Map(),
+  rests: ReadonlyMap<string, readonly ChargeRest[]> = new Map(),
 ): SeasonPlan {
   const total = new Map(supply.stock);
   const harvests = supply.lots.map((lot, origin) => ({ ...lot, origin })).filter((lot) => parts.resources.has(lot.resource));
@@ -98,8 +129,12 @@ export function seasonPlan(
   const charges = charged.map((resource): PlanCharge => {
     const lot = lots.find((item) => item.resource === resource && item.origin === undefined) as PlanLot;
     // The gate keeps the amount within the capacity. The largest of the two keeps the program feasible when it does not.
-    const capacity = Math.max(capacities.get(resource) ?? 0, toNumber(lot.amount));
-    return { resource, capacity: exact(capacity), lot, sources: sourcesOf(resource) };
+    const capacity = exact(Math.max(capacities.get(resource) ?? 0, toNumber(lot.amount)));
+    const rest = rests.get(resource) ?? [];
+    const spans = edges.slice(0, -1).map((from, index) => rest.filter((item) => item.from < (edges[index + 1] ?? Infinity) && item.to > from));
+    const take = spans.map((list) => leastOf(list.map((item) => item.take), lot.amount));
+    const fill = spans.map((list) => leastOf(list.map((item) => item.fill), sub(capacity, lot.amount)));
+    return { resource, capacity, lot, sources: sourcesOf(resource), take, fill, higher: rest.length > 0 };
   });
   const monthOfSegment = edges.slice(0, -1).map((edge) => (shares.size === 0 ? 0 : monthOf(supply.start, edge)));
   return { parts: all, caseCuts, draws, devices, lots, edges, shares, months: monthOfSegment, charges };
@@ -210,6 +245,8 @@ interface Charges {
   readonly pairs: ReadonlyMap<number, readonly (readonly [Converter, number])[]>;
   /** The gift of all the charges of each resource, as a row. */
   readonly gifts: ReadonlyMap<string, Row>;
+  /** The gift of the charge of each resource in each segment before `through`, as a row (M2-solar-charge-sweep). */
+  readonly segments: ReadonlyMap<string, readonly Row[]>;
 }
 
 /**
@@ -219,15 +256,22 @@ interface Charges {
  * - The takes of a segment are not more than the level at its start.
  * - The level at the start of a segment plus its charge is not more than the capacity.
  * Thus each order of the takes and the charges in a segment is a plan. The caller adds the charge columns to the rows of the device-days.
+ *
+ * With no higher draws, the right side of the takes is the amount of the lot. The right side of the charge is the capacity less that amount.
+ * With higher draws (M2-solar-charge-sweep), the right sides are the rest that they leave (`PlanCharge.take` and `fill`).
+ * Then each segment has the row of its charge, and two more rows keep the level after `through` in the rest of the later segments.
  */
 function addCharges(program: Program, plan: SeasonPlan, cells: readonly Cell[], through: number): Charges {
   const pairs = new Map<number, [Converter, number][]>();
   const gifts = new Map<string, Row>();
+  const segments = new Map<string, Row[]>();
   for (const charge of plan.charges) {
-    // The level at the start of the segment, less the amount of the lot.
+    // The level at the start of the segment that the draws of the plan add.
     const level: Row = new Map();
     const given: Row = new Map();
+    const each: Row[] = [];
     gifts.set(charge.resource, given);
+    segments.set(charge.resource, each);
     for (let segment = 0; segment < through; segment += 1) {
       const takes: Row = new Map();
       for (const cell of cells) {
@@ -236,23 +280,91 @@ function addCharges(program: Program, plan: SeasonPlan, cells: readonly Cell[], 
       }
       const most: Row = new Map(takes);
       for (const [column, value] of level) addTo(most, column, neg(value));
-      program.push(most, "<=", charge.lot.amount);
+      program.push(most, "<=", charge.take[segment] ?? charge.lot.amount);
+      const full: Row = new Map(level);
+      const own: Row = new Map();
+      each.push(own);
       if (segment + 1 < through) {
-        const full: Row = new Map(level);
         for (const source of charge.sources) {
           const column = program.next();
           pairs.set(segment, [...(pairs.get(segment) ?? []), [source, column]]);
-          const each = exact(source.gives.amount);
-          addTo(full, column, each);
-          addTo(level, column, each);
-          addTo(given, column, each);
+          const amount = exact(source.gives.amount);
+          addTo(full, column, amount);
+          addTo(level, column, amount);
+          addTo(given, column, amount);
+          addTo(own, column, amount);
         }
-        program.push(full, "<=", sub(charge.capacity, charge.lot.amount));
-      }
+        program.push(full, "<=", charge.fill[segment] ?? sub(charge.capacity, charge.lot.amount));
+      } else if (charge.higher) program.push(full, "<=", charge.fill[segment] ?? ZERO);
       for (const [column, value] of takes) addTo(level, column, neg(value));
     }
+    if (charge.higher && through < segmentsOf(plan)) {
+      // After `through`, the plan has no takes and no charge. Its level must keep the takes and the charges of the higher draws possible.
+      const less: Row = new Map();
+      for (const [column, value] of level) addTo(less, column, neg(value));
+      program.push(less, "<=", leastOf(charge.take.slice(through), ZERO));
+      program.push(new Map(level), "<=", leastOf(charge.fill.slice(through), ZERO));
+    }
   }
-  return { pairs, gifts };
+  return { pairs, gifts, segments };
+}
+
+/**
+ * This function gives the most charge, the earliest first, as an objective (M2-solar-charge-sweep). The weight of the charge of
+ * a segment is the days from its start to the horizon. Thus the store keeps the highest level that it can for the lower draws.
+ */
+function mostCharge(plan: SeasonPlan, charges: Charges, count: number): Objective {
+  const most: Row = new Map();
+  const horizon = edgeOf(plan, segmentsOf(plan));
+  for (const rows of charges.segments.values()) {
+    rows.forEach((row, segment) => {
+      for (const [column, value] of row) addTo(most, column, mul(value, sub(horizon, edgeOf(plan, segment))));
+    });
+  }
+  return { sense: "max", coefficients: dense(most, count) };
+}
+
+/**
+ * This function gives the rest of each store with a capacity in each segment (M2-solar-charge-sweep). It is the rest that the
+ * draws of a plan and the higher draws leave. The takes and the charges of the plan come out of the rest that the plan got.
+ */
+function restsOf(plan: SeasonPlan, cells: readonly Cell[], x: readonly Rational[], charges: Charges): Map<string, ChargeRest[]> {
+  const out = new Map<string, ChargeRest[]>();
+  for (const charge of plan.charges) {
+    const rows = charges.segments.get(charge.resource) ?? [];
+    // The level that the draws of the plan add before the segment.
+    let added = ZERO;
+    const list: ChargeRest[] = [];
+    for (let segment = 0; segment < segmentsOf(plan); segment += 1) {
+      let taken = ZERO;
+      for (const cell of cells) if (cell.segment === segment) taken = add(taken, x[cell.takes.get(charge.lot) ?? -1] ?? ZERO);
+      const row = rows[segment];
+      const given = row === undefined ? ZERO : valueAt(row, x);
+      const take = add(sub(charge.take[segment] ?? charge.lot.amount, taken), added);
+      const fill = sub(sub(charge.fill[segment] ?? ZERO, given), added);
+      list.push({ from: plan.edges[segment] ?? 0, to: plan.edges[segment + 1] ?? 0, take, fill });
+      added = add(added, sub(given, taken));
+    }
+    out.set(charge.resource, list);
+  }
+  return out;
+}
+
+/**
+ * This function gives the most device-days of one day that the charges of a plan use, by the key of the device (M2-solar-charge-sweep).
+ * The value comes before the shares `monthly`. The charge of a segment can come in equal parts on each of its days.
+ */
+function chargeDaysOf(plan: SeasonPlan, charges: Charges, x: readonly Rational[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [segment, list] of charges.pairs) {
+    const length = toNumber(lengthOf(plan, segment));
+    if (!(length > 0)) continue;
+    for (const [key, limit] of deviceUse(list).limits) {
+      const share = shareIn(plan, segment, key);
+      if (share > 0) out.set(key, Math.max(out.get(key) ?? 0, toNumber(valueAt(limit.row, x)) / length / share));
+    }
+  }
+  return out;
 }
 
 /**
@@ -457,6 +569,10 @@ export interface SeasonBest {
   readonly taken: ReadonlyMap<PlanLot, number>;
   /** The most device-days of one day that each draw uses while it is fed, by the code of its need, then the key of the device. */
   readonly perDay: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  /** With `fill`, the rest of each store with a capacity that the plan leaves in each segment (M2-solar-charge-sweep). */
+  readonly rests?: ReadonlyMap<string, readonly ChargeRest[]> | undefined;
+  /** With `fill`, the most device-days of one day that the charges use, by the key of the device, before the shares `monthly`. */
+  readonly chargeDays?: ReadonlyMap<string, number> | undefined;
 }
 
 /**
@@ -470,8 +586,12 @@ export interface SeasonBest {
  * In a segment after the stops, the cells of two draws or more that can use one limited device take turns. Their fed days
  * together are not more than the segment, and each one has the device-days of each day that the stops leave. This is the
  * safe side: the cells do not use one device at the same time. Each other cell starts at the start of the segment.
+ *
+ * @param fill - True for the sweep of `enduranceOf` (M2-solar-charge-sweep). Then the last objective is the most charge, the
+ *   earliest first, and the result gives the rest of each store with a capacity. A store with a capacity is binding if the
+ *   takes of the segment of the stop use all the level at its start.
  */
-export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedStop>, levels: readonly (readonly Draw[])[], stored: ReadonlySet<string>): SeasonBest {
+export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedStop>, levels: readonly (readonly Draw[])[], stored: ReadonlySet<string>, fill = false): SeasonBest {
   const program = new Program();
   const cells: Cell[] = [];
   const kept = addFixed(program, plan, fixed, cells);
@@ -533,9 +653,19 @@ export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedSto
   objectives.push({ sense: "max", coefficients: dense(early, program.count) });
   objectives.push(leastShares(plan, cells, program.count));
   objectives.push({ sense: "min", coefficients: dense(fewestRow(cells.flatMap((cell) => [...cell.block.runs])), program.count) });
+  if (fill) objectives.push(mostCharge(plan, charges, program.count));
   const solved = solveLexicographic(program.constraints(), objectives);
   if (solved.status !== "optimal") throw new Error("The last program of the best endurance with a season has no optimum. The point of the last step is a point of it.");
   const x = solved.x;
+  const rests = fill ? restsOf(plan, cells, x, charges) : undefined;
+  // In the sweep, a store with a capacity is binding if the takes of the segment of the stop use all the level at its start.
+  const charged = new Set(plan.charges.map((charge) => charge.resource));
+  const bound = (closure: ReadonlySet<string>, segment: number): string[] => {
+    const used = usedUp(plan, cells, x, closure, stored, charges);
+    if (rests === undefined) return used;
+    const empty = [...charged].filter((resource) => closure.has(resource) && stored.has(resource) && sign(rests.get(resource)?.[segment]?.take ?? ONE) <= 0);
+    return [...used.filter((resource) => !charged.has(resource)), ...empty].sort();
+  };
   // The start of the turn of each cell that takes turns: after the turns of the cells of the draws before it.
   const turn = new Map<Cell, Rational>();
   const offset = new Map<number, Rational>();
@@ -562,7 +692,7 @@ export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedSto
     const { closure } = reachOf(plan.parts, new Set([draw.need]));
     needs[draw.need] = {
       days: toNumber(fix.stop),
-      binding: fix.atHorizon ? [] : usedUp(plan, cells, x, closure, stored, charges),
+      binding: fix.atHorizon ? [] : bound(closure, fix.segment),
       takes: takesOf(cells, draw.need, x),
       ...(fix.capped.length === 0 ? {} : { capped: fix.capped }),
       ...(fix.atHorizon ? { atHorizon: true as const } : {}),
@@ -587,7 +717,7 @@ export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedSto
       if (share > 0) into.set(key, Math.max(into.get(key) ?? 0, toNumber(div(valueAt(limit.row, x), fed)) / share));
     }
   }
-  return { needs, taken, perDay };
+  return { needs, taken, perDay, rests, chargeDays: fill ? chargeDaysOf(plan, charges, x) : undefined };
 }
 
 /** The joint days of a set of draws with a season, before the change to the record of `jointDays`. */
@@ -629,8 +759,10 @@ export interface SeasonDraw {
   readonly stock: Map<string, number>;
   /** The rest of each harvest lot of the input, in the same order. */
   readonly lots: number[];
-  /** The most device-days of one day that the draw uses while it is fed, by the key of the device. */
+  /** The most device-days of one day that the draw uses while it is fed, by the key of the device. With a charge, it includes the device-days of the charge. */
   readonly perDay: ReadonlyMap<string, number>;
+  /** The rest of each store with a capacity that the draw and the higher draws leave (M2-solar-charge-sweep). */
+  readonly rests: ReadonlyMap<string, readonly ChargeRest[]>;
 }
 
 /**
@@ -638,23 +770,50 @@ export interface SeasonDraw {
  * with a season (M2-grow-share-sweep). The take order cannot give the share of the device-days.
  * Thus the programs of `bestEndurance` give it for this one draw: the first stop, then the most fed days after it (`again`).
  *
- * @param stock - The stocks that the higher draws leave.
+ * The function also gives the endurance of a draw that can take a store with a capacity that a source charges (M2-solar-charge-sweep).
+ * - The takes of the store come from the rest that the higher draws leave (`rests`). Thus the takes and the charges of the higher draws stay possible.
+ * - The first stop takes the fewest stocks, thus the draw keeps the most runs of a source and the most level for the lower draws.
+ * - The last program charges the store as much as it can, the earliest first. The draw gives the rest that it leaves to the lower draws.
+ * - The device-days of the charge are a part of the device-days of the draw (`perDay`). Thus a lower draw cannot use them.
+ *
+ * @param stock - The stocks that the higher draws leave. The stock of a store with a charge is its amount on day 0, because the rest gives the takes of the higher draws.
  * @param lots - The rest of each harvest lot that the higher draws leave.
  * @param room - The device-days of each day that the higher draws leave, by the key of the device, before the shares `monthly`.
  * @param start - The first day of the event, for the months of the shares.
+ * @param capacities - The capacity of each resource whose stores have a capacity (`storeCapacities`).
+ * @param rests - The rest of each store with a capacity that the higher draws leave. With no rest, the store has its amount and its capacity.
  */
-export function seasonDraw(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, caseCuts: CaseCuts, draw: Draw, stock: ReadonlyMap<string, number>, lots: readonly HarvestLot[], horizon: number, room: ReadonlyMap<string, number>, start: IsoDate): SeasonDraw {
+export function seasonDraw(
+  layer: EnduranceLayer,
+  stoppedParts: ReadonlySet<string>,
+  caseCuts: CaseCuts,
+  draw: Draw,
+  stock: ReadonlyMap<string, number>,
+  lots: readonly HarvestLot[],
+  horizon: number,
+  room: ReadonlyMap<string, number>,
+  start: IsoDate,
+  capacities: ReadonlyMap<string, number> = new Map(),
+  rests: ReadonlyMap<string, readonly ChargeRest[]> = new Map(),
+): SeasonDraw {
   const supply: SeasonSupply = { stock: new Map(stock), harvests: [], lots, horizon, start };
-  const plan = seasonPlan(supply, caseParts(layer, stoppedParts, supply.stock, new Set([draw.need])), caseCuts, [draw], room);
+  const plan = seasonPlan(supply, caseParts(layer, stoppedParts, supply.stock, new Set([draw.need])), caseCuts, [draw], room, capacities, rests);
   const fixed = new Map<string, FixedStop>();
   const open = new Set([draw.need]);
-  fixStops(plan, firstStop(plan, fixed, [draw], (step) => [fewestOpen(step, open)]), [draw], fixed);
-  const best = seasonBest(plan, fixed, [[draw]], new Set(layer.stores.map((store) => store.resource)));
+  const filled = plan.charges.length > 0;
+  const tail = (step: Step): Objective[] => (filled ? [leastShares(plan, step.cells, step.program.count), fewestOpen(step, open)] : [fewestOpen(step, open)]);
+  fixStops(plan, firstStop(plan, fixed, [draw], tail), [draw], fixed);
+  const best = seasonBest(plan, fixed, [[draw]], new Set(layer.stores.map((store) => store.resource)), filled);
   const left = new Map(stock);
   const rest = lots.map((lot) => lot.amount);
+  // The rest gives the level of a store with a charge to the lower draws, thus its stock does not change.
+  const chargedLots = new Set(plan.charges.map((charge) => charge.lot));
   for (const [lot, amount] of best.taken) {
+    if (chargedLots.has(lot)) continue;
     if (lot.origin === undefined) left.set(lot.resource, Math.max(0, (left.get(lot.resource) ?? 0) - amount));
     else rest[lot.origin] = Math.max(0, (rest[lot.origin] ?? 0) - amount);
   }
-  return { need: best.needs[draw.need] as DrawEndurance, stock: left, lots: rest, perDay: best.perDay.get(draw.need) ?? new Map() };
+  const perDay = new Map<string, number>(best.perDay.get(draw.need) ?? []);
+  for (const [key, each] of best.chargeDays ?? new Map<string, number>()) perDay.set(key, (perDay.get(key) ?? 0) + each);
+  return { need: best.needs[draw.need] as DrawEndurance, stock: left, lots: rest, perDay, rests: best.rests ?? new Map<string, readonly ChargeRest[]>() };
 }

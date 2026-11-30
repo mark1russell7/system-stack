@@ -3,7 +3,7 @@ import { canRun, deviceKey, inputsOf, isSource } from "./converter.ts";
 import { largestFit, type Try } from "./fit.ts";
 import type { CaseCuts, Converter, DirectUse, Draw, DrawEndurance, Endurance, EnduranceLayer, Harvest, IsoDate, Season } from "./layer.ts";
 import { inputClosure as closureOf } from "./program.ts";
-import { seasonDraw } from "./seasonal.ts";
+import { type ChargeRest, seasonDraw, storeCapacities } from "./seasonal.ts";
 import { bestShare } from "./share.ts";
 
 // The endurance query: the days that each draw holds when a case stops its supply.
@@ -503,6 +503,9 @@ export function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<strin
  * - A source (M2-solar) takes nothing and has a limit `perDay`. A take uses it first: its runs of a day are lost when no
  *   draw uses them. With shares `monthly`, the device-days of a day are the devices times the share of its month. Each
  *   span also ends at the start of a month, and a draw can hold again from the start of a month.
+ * - A store with a capacity that a source charges (M2-solar-charge-sweep) takes a charge. Each draw that can take it gets the
+ *   programs of `bestEndurance` for itself alone, in the order of the levels. Thus one draw gets the days of `bestEndurance`.
+ *   A lower draw takes only the level that the higher draws leave. It charges the store only with the device-days that they leave.
  *
  * The function is pure, but for an internal count of the tries of its fits for the tests. It throws a `RangeError` for a date that is not `YYYY-MM-DD`. The gate `checkEndurance` examines the layer before.
  *
@@ -538,6 +541,10 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
   const harvests = supply?.harvests ?? [];
   // The rest of each harvest after the sowings, in the order of its day (`seasonSupply`).
   const later = (supply?.lots ?? []).map((lot) => ({ ...lot }));
+  // The stores with a capacity that a source charges (M2-solar-charge-sweep), and the rest of each that the higher draws leave.
+  const capacities = storeCapacities(layer, stoppedParts);
+  const chargedResources = new Set([...capacities.keys()].filter((resource) => (makers.get(resource) ?? []).some(isSource)));
+  const rests = new Map<string, readonly ChargeRest[]>();
   const needs: Record<string, DrawEndurance> = {};
   for (const draw of caseDraws(layer, caseCuts, stoppedParts)) {
     const ways = waysOf(layer, draw.need, stoppedParts, makers);
@@ -564,11 +571,14 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
     // With two limited converters of one device, the shortfall of the take order can decrease when the days increase.
     // For such a draw, a linear program gives the best share of the device-days and of the stocks.
     const shares = sharesDevice(reach);
-    if (shares && seasonal) {
+    // A draw that can take a store with a charge gets the same programs, with the rest that the higher draws leave (M2-solar-charge-sweep).
+    const charging = [...closure].some((resource) => chargedResources.has(resource));
+    if ((shares || charging) && seasonal) {
       const lots = later.map((lot) => ({ resource: lot.resource, day: lot.day, spoils: lot.spoils, amount: lot.amount }));
-      const held = seasonDraw(layer, stoppedParts, caseCuts, draw, resourcesOnly(before), lots, horizon, room, begin);
+      const held = seasonDraw(layer, stoppedParts, caseCuts, draw, resourcesOnly(before), lots, horizon, room, begin, capacities, rests);
       needs[draw.need] = held.need;
       for (const [key, each] of held.perDay) used.set(key, (used.get(key) ?? 0) + each);
+      for (const [resource, rest] of held.rests) rests.set(resource, rest);
       before = held.stock;
       for (const [index, amount] of held.lots.entries()) (later[index] as { amount: number }).amount = amount;
       continue;
