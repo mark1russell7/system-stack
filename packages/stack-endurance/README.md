@@ -126,6 +126,31 @@ Two groups of cuts that share no minimal set are independent, so the independent
 - `holds` names the draws whose supply the case does not stop. `unread` names the draws whose stop has no curve.
 - `band` gives the same values with each cut at the low end of its band (`shorter`) and at the high end (`longer`). The days do not change. Each end holds only at each day, so the two values are a range of the sampling error, not a joint interval. A draw has no `band` when a cut of its stop has a curve and no band. Since 0.8.14.
 
+## The sensitivity of a layer
+
+`enduranceSensitivity(layer, caseCuts, options)` tells which input moves the days most. For each input, it gives the change in the days of each draw for one step of the input. Then it ranks the inputs. Since 0.8.22 (M2-endurance-sensitivity).
+
+- The inputs are the amount of each store and the rate `perDay` of each draw. Each converter gives its gift, each take, its limit `perDay` and its count of devices.
+- The key of an input tells what it is, for example `store:jugs`, `draw:hydration.drink`, `converter:cook-rice.takes.water.stored` or `device:stove.devices`.
+- The step adds to a store, a gift, a limit and a count of devices. It takes off a draw and a take, because less of them gives more days. Thus a lower draw is an input that costs nothing.
+- The option `step` sets the step, in the unit of each input. The default is `SENSITIVITY_STEP`, 1 unit. A count of devices always takes 1 more device. When a draw or a take is not more than the step, the step takes off half of it.
+- The change of a draw is a finite difference of `enduranceOf`: the days after the step minus the days before it. `perUnit` gives the change for each unit of the input.
+- An input that no draw of the case uses has a change of 0.
+- The rank is by level, as the take order. It compares the sum of the changes of the first level, then of the next level, and so on. The largest sum comes first. Two equal inputs go in the order of their keys.
+- `chance` gives the chance that the draw gets its need through the event (`lasts` of `caseOutlook`), before and after the step. It also gives the values at the two ends of the sampling bands of the cuts, before and after the step. The change of the chance is the change of the point values, with no interval.
+
+An example on the sample:
+
+```ts
+import { enduranceSensitivity, SAMPLE_ENDURANCE } from "@mark1russell7/stack-endurance";
+
+const storm = SAMPLE_ENDURANCE.cases?.find((item) => item.case === "storm");
+if (storm !== undefined) {
+  const rank = enduranceSensitivity(SAMPLE_ENDURANCE, storm, { at: "2026-12-01" });
+  // rank.inputs[0].id is "draw:hydration.drink": 1 L less of drink each day gives 0.644 more days of water.
+}
+```
+
 ## The joint days
 
 `jointDays(layer, caseCuts, options, needs)` gives the joint days of a set of draws. These are the largest count of days `d` at which each draw of the set holds `d` days together.
@@ -211,7 +236,7 @@ With no horizon, the drink takes all the water for 10 days, and the food gets 0 
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-endurance` | The records of a layer, the endurance, joint days, best endurance and shortfall queries, the gate, the join and a sample. |
+| `@mark1russell7/stack-endurance` | The records of a layer, the endurance, joint days, best endurance, shortfall and sensitivity queries, the gate, the join and a sample. |
 | `@mark1russell7/stack-endurance/schema` | `enduranceSchema`, the zod schema of a layer, with `parseEndurance`. |
 | `@mark1russell7/stack-endurance/add-on` | `enduranceAddOn`, the add-on in the form of the layer contract of the core. |
 

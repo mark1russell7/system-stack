@@ -42,9 +42,16 @@ Resource: build/layer.chunk.d.ts#Resource
 SAMPLE_ENDURANCE: build/index.d.ts#SAMPLE_ENDURANCE
 SAMPLE_ENDURANCE_STACK: build/index.d.ts#SAMPLE_ENDURANCE_STACK
 SEASON_HORIZON_DAYS: build/index.d.ts#SEASON_HORIZON_DAYS
+SENSITIVITY_STEP: build/index.d.ts#SENSITIVITY_STEP
 SHARES: build/index.d.ts#SHARES
 Season: build/layer.chunk.d.ts#Season
 SeasonSupply: build/index.d.ts#SeasonSupply
+Sensitivity: build/index.d.ts#Sensitivity
+SensitivityChance: build/index.d.ts#SensitivityChance
+SensitivityInput: build/index.d.ts#SensitivityInput
+SensitivityKind: build/index.d.ts#SensitivityKind
+SensitivityNeed: build/index.d.ts#SensitivityNeed
+SensitivityOptions: build/index.d.ts#SensitivityOptions
 Share: build/index.d.ts#Share
 Shortfall: build/index.d.ts#Shortfall
 ShortfallDays: build/index.d.ts#ShortfallDays
@@ -67,6 +74,7 @@ checkEndurance: build/index.d.ts#checkEndurance
 curveFault: @mark1russell7/system-stack#curveFault (external)
 drawDemand: build/index.d.ts#drawDemand
 enduranceOf: build/index.d.ts#enduranceOf
+enduranceSensitivity: build/index.d.ts#enduranceSensitivity
 eventStop: build/index.d.ts#eventStop
 giftNeed: build/index.d.ts#giftNeed
 giftResource: build/index.d.ts#giftResource
@@ -233,6 +241,9 @@ export declare const SAMPLE_ENDURANCE_STACK: Stack;
 ### build/index.d.ts#SEASON_HORIZON_DAYS
 export declare const SEASON_HORIZON_DAYS = 730;
 
+### build/index.d.ts#SENSITIVITY_STEP
+export declare const SENSITIVITY_STEP = 1;
+
 ### build/index.d.ts#SHARES
 export declare const SHARES: readonly Share[];
 
@@ -243,6 +254,55 @@ export interface SeasonSupply {
   readonly lots: readonly HarvestLot[];
   readonly horizon: number;
   readonly start: IsoDate;
+}
+
+### build/index.d.ts#Sensitivity
+export interface Sensitivity {
+  readonly case: string;
+  readonly at: IsoDate;
+  readonly step: number;
+  readonly base: Endurance;
+  readonly inputs: readonly SensitivityInput[];
+}
+
+### build/index.d.ts#SensitivityChance
+export interface SensitivityChance {
+  readonly before: CurveValues;
+  readonly after: CurveValues;
+  readonly change: CurveValues;
+  readonly beforeBand?: DrawBand | undefined;
+  readonly afterBand?: DrawBand | undefined;
+}
+
+### build/index.d.ts#SensitivityInput
+export interface SensitivityInput {
+  readonly id: string;
+  readonly kind: SensitivityKind;
+  readonly target: string;
+  readonly field: string;
+  readonly value: number;
+  readonly delta: number;
+  readonly needs: readonly SensitivityNeed[];
+  readonly levels: Readonly<Record<string, number>>;
+}
+
+### build/index.d.ts#SensitivityKind
+export type SensitivityKind = "store" | "draw" | "converter";
+
+### build/index.d.ts#SensitivityNeed
+export interface SensitivityNeed {
+  readonly need: string;
+  readonly level: string;
+  readonly before: number;
+  readonly after: number;
+  readonly change: number;
+  readonly perUnit: number;
+  readonly chance?: SensitivityChance | undefined;
+}
+
+### build/index.d.ts#SensitivityOptions
+export interface SensitivityOptions extends CaseOptions, ShortfallOptions {
+  readonly step?: number | undefined;
 }
 
 ### build/index.d.ts#Share
@@ -337,6 +397,9 @@ export declare function drawDemand(draw: Draw, caseCuts: CaseCuts): number;
 
 ### build/index.d.ts#enduranceOf
 export declare function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: CaseOptions): Endurance;
+
+### build/index.d.ts#enduranceSensitivity
+export declare function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, options: SensitivityOptions): Sensitivity;
 
 ### build/index.d.ts#eventStop
 export declare function eventStop(curves: readonly Survival[], stops: (cuts: readonly number[]) => boolean): Survival;
