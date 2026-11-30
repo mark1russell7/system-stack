@@ -31,7 +31,7 @@ EnduranceFault: build/index.d.ts#EnduranceFault
 EnduranceLayer: build/layer.chunk.d.ts#EnduranceLayer
 Gift: build/layer.chunk.d.ts#Gift
 Harvest: build/layer.chunk.d.ts#Harvest
-HarvestLot: build/index.d.ts#HarvestLot
+type HarvestLot: build/index.d.ts#HarvestLot
 INDEPENDENT_MAX_WORK: build/index.d.ts#INDEPENDENT_MAX_WORK
 INDEPENDENT_TOLERANCE: build/index.d.ts#INDEPENDENT_TOLERANCE
 IsoDate: build/layer.chunk.d.ts#IsoDate
@@ -50,7 +50,7 @@ SEASON_HORIZON_DAYS: build/index.d.ts#SEASON_HORIZON_DAYS
 SENSITIVITY_STEP: build/index.d.ts#SENSITIVITY_STEP
 SHARES: build/index.d.ts#SHARES
 Season: build/layer.chunk.d.ts#Season
-SeasonSupply: build/index.d.ts#SeasonSupply
+type SeasonSupply: build/index.d.ts#SeasonSupply
 Sensitivity: build/index.d.ts#Sensitivity
 SensitivityChance: build/index.d.ts#SensitivityChance
 SensitivityInput: build/index.d.ts#SensitivityInput
@@ -222,7 +222,7 @@ export interface EnduranceFault extends Fault {
 }
 
 ### build/index.d.ts#HarvestLot
-export interface HarvestLot {
+interface HarvestLot {
   readonly resource: string;
   readonly day: number;
   readonly spoils: number;
@@ -296,7 +296,7 @@ export declare const SENSITIVITY_STEP = 1;
 export declare const SHARES: readonly Share[];
 
 ### build/index.d.ts#SeasonSupply
-export interface SeasonSupply {
+interface SeasonSupply {
   readonly stock: Map<string, number>;
   readonly harvests: Harvest[];
   readonly lots: readonly HarvestLot[];

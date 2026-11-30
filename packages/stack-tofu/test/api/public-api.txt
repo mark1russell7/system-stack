@@ -44,9 +44,9 @@ SOURCE_FORM: build/index.d.ts#SOURCE_FORM
 TOFU_CODES: build/check.chunk.d.ts#TOFU_CODES
 TOFU_SCHEMA: build/layer.chunk.d.ts#TOFU_SCHEMA
 TYPE_FORM: build/index.d.ts#TYPE_FORM
-TofuCode: build/check.chunk.d.ts#TofuCode
+type TofuCode: build/check.chunk.d.ts#TofuCode
 TofuDocument: build/index.d.ts#TofuDocument
-TofuFault: build/check.chunk.d.ts#TofuFault
+type TofuFault: build/check.chunk.d.ts#TofuFault
 TofuLayer: build/layer.chunk.d.ts#TofuLayer
 TofuObject: build/layer.chunk.d.ts#TofuObject
 TofuOptions: build/check.chunk.d.ts#TofuOptions
