@@ -475,9 +475,12 @@ export function firstStop(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedStop
     const days = solved.values[0] ?? ZERO;
     const end = edgeOf(plan, segment + 1);
     if (segment + 1 < segments && equals(days, end)) continue;
-    const full = tail(step).length === 0 ? solved : solveLexicographic(step.program.constraints(), [most, ...tail(step)]);
+    // The later objectives keep the days of the first objective as a row. This is the row that solveLexicographic adds, thus
+    // the program does not solve the first objective again (M2-sweep-speed).
+    const later = tail(step);
+    const full = later.length === 0 ? solved : solveLexicographic([...step.program.constraints(), { coefficients: most.coefficients, relation: "=", rhs: days }], later);
     if (full.status !== "optimal") throw new Error("The step of a season has no optimum for its later objectives.");
-    const first = full.stages[0]?.result;
+    const first = solved.stages[0]?.result;
     return { step, x: full.x, dual: first?.status === "optimal" ? first.dual : [], days, atHorizon: segment + 1 === segments && equals(days, end) };
   }
   throw new Error("A season plan has no segment.");

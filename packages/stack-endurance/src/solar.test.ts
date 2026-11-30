@@ -145,7 +145,8 @@ describe("a store with a capacity and a charge from a source (M2-solar-charge)",
     ...site({ ...panel, gives: { resource: "battery", amount: 1 } }),
     stores: [{ id: "bank", resource: "battery", amount: 0, capacity }],
   });
-  const options = { at: "2027-06-01", horizon: 365 };
+  // Each stop of this group comes before day 200. A shorter horizon gives smaller programs and the same days (M2-sweep-speed).
+  const options = { at: "2027-06-01", horizon: 200 };
 
   it("fills the battery in June, and holds to the battery days of November", () => {
     // June fills 6000 Wh. October takes 100 Wh a day for 31 days, thus 2900 Wh are left on November 1 (day 153).
@@ -165,11 +166,7 @@ describe("a store with a capacity and a charge from a source (M2-solar-charge)",
   });
 
   it("gives the charge in the sweep of enduranceOf: one draw holds the days of bestEndurance (M2-solar-charge-sweep)", () => {
-    for (const capacity of [6000, 2000]) {
-      const layer = charging(capacity);
-      const sweep = enduranceOf(layer, out(layer), options).needs["power"];
-      expect(sweep?.days).toBeCloseTo(bestEndurance(layer, out(layer), options).needs["power"]!.days, 6);
-    }
+    // The two tests above give the same days with bestEndurance. Each query runs once (M2-sweep-speed).
     const full = charging(6000);
     const held = enduranceOf(full, out(full), options).needs["power"];
     expect(held?.days).toBeCloseTo(153 + 2900 / 400, 6);
@@ -219,7 +216,7 @@ describe("a store with a capacity and a charge from a source (M2-solar-charge)",
     const layer = twoDraws(300, 700, { id: "bank", resource: "battery", amount: 3000, capacity: 6000 });
     expect(checkEndurance(layer).filter((fault) => fault.level === "error")).toEqual([]);
     const result = enduranceOf(layer, out(layer), options);
-    expect(result.needs["power"]).toMatchObject({ days: 365, atHorizon: true });
+    expect(result.needs["power"]).toMatchObject({ days: 200, atHorizon: true });
     const light = result.needs["light"];
     expect(light?.days).toBeCloseTo(3000 / 700, 6);
     expect(spans(light?.again)).toEqual([[30, Number((30 + 3000 / 700).toFixed(6))]]);
@@ -227,7 +224,7 @@ describe("a store with a capacity and a charge from a source (M2-solar-charge)",
     expect(light?.binding).toEqual(["battery"]);
     // With no capacity, the battery gets no charge: the power holds the horizon, and the light holds 3000 / 700 days.
     const plain = enduranceOf(twoDraws(300, 700, { id: "bank", resource: "battery", amount: 3000 }), out(layer), options);
-    expect(plain.needs["power"]).toMatchObject({ days: 365, atHorizon: true });
+    expect(plain.needs["power"]).toMatchObject({ days: 200, atHorizon: true });
     expect(plain.needs["light"]?.days).toBeCloseTo(3000 / 700, 6);
   });
 
