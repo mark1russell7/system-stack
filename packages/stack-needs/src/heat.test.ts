@@ -8,6 +8,9 @@ import {
   CPSC_CO_SOURCE,
   CPSC_HEATERS_SOURCE,
   DOE_ENERGY_COSTS_SOURCE,
+  DOE_HEATER_STANDARDS_SOURCE,
+  DOE_UNVENTED_TEST_SOURCE,
+  DOE_VENTED_TEST_SOURCE,
   EIA_BTU_SOURCE,
   EIA_CO2_SOURCE,
   EPA_WOOD_FAQ_SOURCE,
@@ -18,7 +21,10 @@ import {
   KEROSENE_HEAT_CONTENT,
   PROPANE_HEAT_CONTENT,
   PROPANE_LIQUID_FUEL,
+  UNVENTED_HEATER_EFFICIENCY,
   UNVENTED_SLEEP_RULE,
+  VENTED_HEATER_MINIMUMS,
+  ventedHeaterMinimum,
   WOOD_FUEL,
   WOOD_HEAT_CONTENT,
   WOOD_STOVE_EFFICIENCIES,
@@ -34,6 +40,8 @@ const fact = "test.fact";
 const BTU_KWH = 1055.05585262 / 3_600_000;
 /** A made-up label efficiency of a propane or a kerosene heater. */
 const label = { value: 0.9, cite: fact };
+/** A read efficiency in the unit `1`. */
+const read = (value: number) => ({ read: true, value, unit: "1" });
 
 /** A made-up catalog with propane in kg: 50000 kJ/kg at the higher heating value. */
 const catalog: SupplyCatalog = {
@@ -169,13 +177,56 @@ describe("heatStoveFragment: the gate", () => {
     expect(result.capped).toEqual(["heat:kerosene"]);
   });
 
-  it("gives a no read for a fuel heater with no cited efficiency, and for a wood stove with no class", () => {
-    const result = heatStoveFragment({ wood: { cords: 1 }, propane: { amount: 5, unit: "gal" }, kerosene: { gallons: 5 } });
+  it("gives an unvented propane or kerosene heater the federal test efficiency of 1, with its source", () => {
+    const result = heatStoveFragment({ propane: { amount: 5, unit: "gal" }, kerosene: { gallons: 5 } });
+    expect(result.read).toBe(true);
+    expect(UNVENTED_HEATER_EFFICIENCY.value).toBe(1);
+    expect(result.lines.map((line) => line.efficiency)).toEqual([read(1), read(1)]);
+    expect(result.lines.map((line) => line.efficiencySource)).toEqual([DOE_UNVENTED_TEST_SOURCE, DOE_UNVENTED_TEST_SOURCE]);
+    expect(result.layer.converters.map((converter) => converter.gives.amount)).toEqual([
+      expect.closeTo(PROPANE_HEAT_CONTENT.value * BTU_KWH, 9),
+      expect.closeTo(KEROSENE_HEAT_CONTENT.value * BTU_KWH, 9),
+    ]);
+    // A cited label value replaces the default, and the line names no default source.
+    const cited = heatStoveFragment({ kerosene: { gallons: 5, efficiency: label } });
+    expect(cited.lines[0]?.efficiency).toEqual(read(0.9));
+    expect(cited.lines[0]).not.toHaveProperty("efficiencySource");
+  });
+
+  it("gives a vented propane heater the federal least efficiency of its row, else the lowest row", () => {
+    const at = (inputBtuPerHour: number) =>
+      heatStoveFragment({ propane: { amount: 5, unit: "gal", vented: true, ventedRating: { rating: "gas-room", inputBtuPerHour } } }).lines[0]?.efficiency;
+    expect([at(18_000), at(20_000), at(20_001), at(30_000), at(50_000)]).toEqual([read(0.61), read(0.61), read(0.66), read(0.67), read(0.68)]);
+    const plain = heatStoveFragment({ propane: { amount: 5, unit: "gal", vented: true } });
+    expect(plain.lines[0]?.efficiency).toEqual(read(Math.min(...VENTED_HEATER_MINIMUMS.map((row) => row.afue))));
+    expect(plain.lines[0]?.efficiency).toEqual(read(0.57));
+    expect(plain.lines[0]?.efficiencySource).toBe(DOE_HEATER_STANDARDS_SOURCE);
+    expect(ventedHeaterMinimum({ rating: "gas-wall-fan", inputBtuPerHour: 42_000 }).afue).toBe(0.75);
+  });
+
+  it("keeps the rows of the standards table in the order of fuel input, with the values of 10 CFR 430.32(i)(2)", () => {
+    const classes = [...new Set(VENTED_HEATER_MINIMUMS.map((row) => row.rating))];
+    expect(classes).toEqual(["gas-wall-fan", "gas-wall-gravity", "gas-floor", "gas-room"]);
+    for (const rating of classes) {
+      const rows = VENTED_HEATER_MINIMUMS.filter((row) => row.rating === rating);
+      const limits = rows.map((row) => row.upTo);
+      expect(limits.at(-1), rating).toBeUndefined();
+      const bounded = limits.slice(0, -1) as number[];
+      expect(bounded, rating).toEqual([...bounded].sort((a, b) => a - b));
+      expect(bounded.every((limit) => limit !== undefined), rating).toBe(true);
+    }
+    expect(VENTED_HEATER_MINIMUMS.map((row) => Math.round(row.afue * 100))).toEqual([75, 76, 65, 66, 67, 57, 58, 61, 66, 67, 68]);
+    for (const row of VENTED_HEATER_MINIMUMS) expect(row.locator).toContain(` ${Math.round(row.afue * 100)}`);
+  });
+
+  it("gives a no read for a wood stove with no class and a vented kerosene heater with no cited efficiency", () => {
+    const result = heatStoveFragment({ wood: { cords: 1 }, propane: { amount: 5, unit: "gal" }, kerosene: { gallons: 5, vented: true } });
     expect(result.read).toBe(false);
-    expect(result.noReads.map((item) => item.heater)).toEqual(["wood", "propane", "kerosene"]);
-    expect(result.layer.converters).toEqual([]);
+    expect(result.noReads.map((item) => item.heater)).toEqual(["wood", "kerosene"]);
+    expect(result.noReads[1]?.why).toContain("vented oil heater");
+    expect(result.layer.converters.map((converter) => converter.id)).toEqual(["heat:propane"]);
     expect(result.layer.stores.map((store) => store.resource)).toEqual([WOOD_FUEL, PROPANE_LIQUID_FUEL, KEROSENE_FUEL]);
-    expect(result.lines.map((line) => line.heat.read)).toEqual([false, false, false]);
+    expect(result.lines.map((line) => line.heat.read)).toEqual([false, true, false]);
   });
 
   it("carries the cited carbon monoxide rules on each line, and they do not change a value", () => {
@@ -196,10 +247,22 @@ describe("heatStoveFragment: the gate", () => {
     expect(() => heatStoveFragment({ kerosene: { gallons: 5, efficiency: { value: 1.2, cite: fact } } })).toThrow(RangeError);
     expect(() => heatStoveFragment({ propane: { amount: 5, unit: "lb", efficiency: label } })).toThrow(RangeError);
     expect(() => heatStoveFragment({ kerosene: { gallons: 5, efficiency: label, rate: { perHour: 0, cite: fact } } })).toThrow(RangeError);
+    expect(() => heatStoveFragment({ propane: { amount: 5, unit: "gal", ventedRating: { rating: "gas-room", inputBtuPerHour: 18_000 } } })).toThrow(RangeError);
+    expect(() => ventedHeaterMinimum({ rating: "gas-room", inputBtuPerHour: 0 })).toThrow(RangeError);
   });
 
   it("cites each source with its publisher and terms", () => {
-    const sources = [EIA_BTU_SOURCE, EIA_CO2_SOURCE, DOE_ENERGY_COSTS_SOURCE, EPA_WOOD_FAQ_SOURCE, CPSC_CO_SOURCE, CPSC_HEATERS_SOURCE];
+    const sources = [
+      EIA_BTU_SOURCE,
+      EIA_CO2_SOURCE,
+      DOE_ENERGY_COSTS_SOURCE,
+      EPA_WOOD_FAQ_SOURCE,
+      CPSC_CO_SOURCE,
+      CPSC_HEATERS_SOURCE,
+      DOE_UNVENTED_TEST_SOURCE,
+      DOE_VENTED_TEST_SOURCE,
+      DOE_HEATER_STANDARDS_SOURCE,
+    ];
     expect(checkSources(sources, { require: ["by", "terms"], https: true, at: "2026-11-30" })).toEqual([]);
   });
 });

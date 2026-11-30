@@ -1,7 +1,7 @@
 import type { Source } from "@mark1russell7/guidebook";
 import { fuelEnergyPerMass, type SupplyCatalog } from "@mark1russell7/market/supplies";
 import { valueIn } from "@mark1russell7/quantity";
-import type { CookConstant, CookRead } from "./cook.ts";
+import type { CookCheck, CookConstant, CookRead } from "./cook.ts";
 import { WARMTH_NEED } from "./daily.ts";
 import type { FragmentResource, FragmentStore } from "./household.ts";
 import { inUnit } from "./stove.ts";
@@ -9,6 +9,7 @@ import { inUnit } from "./stove.ts";
 // The space heat of a home from a stored fuel, as converters of an endurance layer (M2-heat-stove). Since 0.10.16.
 // A wood stove, a propane heater and a kerosene heater each change 1 unit of fuel into the warmth need `warmth.shelter`, in `kWh`.
 // The heat of 1 unit is the cited heat content of the fuel times the cited efficiency of the heater. A missing fact gives a no read.
+// Since 0.11.0, an unvented fuel heater and a vented propane heater have federal default efficiencies (M2-heater-efficiency-read).
 // Each fuel heater has cited use rules about carbon monoxide. The rules are data of the result. They do not change a value.
 
 /** The source of the heat of a cord of wood and the check of the heat of propane: the EIA page about British thermal units. */
@@ -87,6 +88,42 @@ export const CPSC_HEATERS_SOURCE: Source = {
   by: "U.S. Consumer Product Safety Commission",
   terms: "https://www.usa.gov/government-copyright",
   note: "The page shows no date and no copyright notice.",
+};
+
+/** The source of the efficiency of an unvented fuel heater: the DOE test procedure of unvented home heating equipment. */
+export const DOE_UNVENTED_TEST_SOURCE: Source = {
+  id: "doe-10cfr430-appendix-g",
+  title: "10 CFR Part 430, Subpart B, Appendix G: Uniform Test Method for Measuring the Energy Consumption of Unvented Home Heating Equipment",
+  url: "https://www.ecfr.gov/current/title-10/chapter-II/subchapter-D/part-430/subpart-B/appendix-Appendix%20G%20to%20Subpart%20B%20of%20Part%20430",
+  license: "us-public-domain",
+  checked: "2026-11-30",
+  by: "U.S. Department of Energy",
+  terms: "https://www.usa.gov/government-copyright",
+  note: "The model reads the eCFR text, up to date as of November 25, 2026. A federal regulation is a work of the United States federal government.",
+};
+
+/** The source of the propane test of a vented heater: the DOE test procedure of vented home heating equipment. */
+export const DOE_VENTED_TEST_SOURCE: Source = {
+  id: "doe-10cfr430-appendix-o",
+  title: "10 CFR Part 430, Subpart B, Appendix O: Uniform Test Method for Measuring the Energy Consumption of Vented Home Heating Equipment",
+  url: "https://www.ecfr.gov/current/title-10/chapter-II/subchapter-D/part-430/subpart-B/appendix-Appendix%20O%20to%20Subpart%20B%20of%20Part%20430",
+  license: "us-public-domain",
+  checked: "2026-11-30",
+  by: "U.S. Department of Energy",
+  terms: "https://www.usa.gov/government-copyright",
+  note: "The model reads the eCFR text, up to date as of November 25, 2026.",
+};
+
+/** The source of the least efficiency of a vented gas heater: the DOE energy conservation standards of direct heating equipment. */
+export const DOE_HEATER_STANDARDS_SOURCE: Source = {
+  id: "doe-10cfr430-32-i",
+  title: "10 CFR 430.32(i): Energy conservation standards of direct heating equipment",
+  url: "https://www.ecfr.gov/current/title-10/chapter-II/subchapter-D/part-430/subpart-C/section-430.32",
+  license: "us-public-domain",
+  checked: "2026-11-30",
+  by: "U.S. Department of Energy",
+  terms: "https://www.usa.gov/government-copyright",
+  note: "The model reads the eCFR text, up to date as of November 25, 2026. The model takes the table of paragraph (i)(2), for a heater made on or after April 16, 2013.",
 };
 
 /**
@@ -214,6 +251,95 @@ export const KEROSENE_GRADE_RULE: HeatRule = {
   locator: "Make sure to use only water-clear 1-K grade kerosene. Never use gasoline.",
 };
 
+/**
+ * The efficiency of an unvented propane or kerosene heater: 1.
+ * The DOE test of an unvented heater sets its rated output equal to its fuel input. Each Btu of the fuel stays in the room.
+ */
+export const UNVENTED_HEATER_EFFICIENCY: CookConstant = {
+  value: 1,
+  unit: "1",
+  source: DOE_UNVENTED_TEST_SOURCE,
+  locator:
+    "3.4 Rated output for unvented heaters using either natural gas, propane, or oil. For unvented heaters using either natural gas, propane, or oil equipped without auxiliary electrical systems, the rated output (Qout), expressed in Btu's per hour, is equal to PF, as determined in section 2.2 of this appendix.",
+  note: "Section 2.2 defines PF as the maximum fuel input of the heater. Thus the output of the test is the full heat of the fuel.",
+  check: {
+    source: DOE_UNVENTED_TEST_SOURCE,
+    locator: "1.4.4 Oil supply. For an unvented oil heater utilizing kerosene, determine the higher heating value in Btu's per gallon with an error no greater than one percent.",
+    note: "The test of an unvented oil heater burns kerosene. Thus section 3.4 applies to a kerosene heater.",
+  },
+};
+
+/** A class of vented gas heater of the DOE standards. */
+export type VentedHeaterClass = "gas-wall-fan" | "gas-wall-gravity" | "gas-floor" | "gas-room";
+
+/** The least efficiency (AFUE) of a vented gas heater of one class, up to a fuel input, with its source. */
+export interface VentedHeaterMinimum {
+  readonly rating: VentedHeaterClass;
+  /** The highest fuel input of the row in `Btu/h`, with the row. No value: the row has no upper limit. */
+  readonly upTo: number | undefined;
+  /** The least efficiency of the federal table (`AFUE`), as a part of 1. */
+  readonly afue: number;
+  readonly source: Source;
+  readonly locator: string;
+  /** The check that the standard applies to a propane heater. */
+  readonly check: CookCheck;
+}
+
+/** The check that a gas heater of the standards includes a propane heater: the DOE test of a vented heater has a propane supply. */
+const VENTED_PROPANE_CHECK: CookCheck = {
+  source: DOE_VENTED_TEST_SOURCE,
+  locator: "2.3.2 Propane gas. For a propane-gas-fueled vented heater, maintain the gas supply to the unit under test at an inlet pressure of 11 to 13 inches water column.",
+  note: "The DOE test of a vented heater has a propane supply. Thus a propane heater is a gas heater of the standards.",
+};
+
+/** This function gives one row of the standards table. */
+function minimumRow(rating: VentedHeaterClass, upTo: number | undefined, afue: number, row: string): VentedHeaterMinimum {
+  return { rating, upTo, afue, source: DOE_HEATER_STANDARDS_SOURCE, locator: `(i)(2), manufactured on or after April 16, 2013: ${row}`, check: VENTED_PROPANE_CHECK };
+}
+
+/**
+ * The least efficiency of each class of vented gas heater made on or after April 16, 2013, from 10 CFR 430.32(i)(2).
+ * The rows of a class go up in fuel input. A heater has at least this efficiency, so the value is on the safe side.
+ */
+export const VENTED_HEATER_MINIMUMS: readonly VentedHeaterMinimum[] = [
+  minimumRow("gas-wall-fan", 42_000, 0.75, "Gas wall fan type up to 42,000 Btu/h 75"),
+  minimumRow("gas-wall-fan", undefined, 0.76, "Gas wall fan type over 42,000 Btu/h 76"),
+  minimumRow("gas-wall-gravity", 27_000, 0.65, "Gas wall gravity type up to 27,000 Btu/h 65"),
+  minimumRow("gas-wall-gravity", 46_000, 0.66, "Gas wall gravity type over 27,000 Btu/h up to 46,000 Btu/h 66"),
+  minimumRow("gas-wall-gravity", undefined, 0.67, "Gas wall gravity type over 46,000 Btu/h 67"),
+  minimumRow("gas-floor", 37_000, 0.57, "Gas floor up to 37,000 Btu/h 57"),
+  minimumRow("gas-floor", undefined, 0.58, "Gas floor over 37,000 Btu/h 58"),
+  minimumRow("gas-room", 20_000, 0.61, "Gas room up to 20,000 Btu/h 61"),
+  minimumRow("gas-room", 27_000, 0.66, "Gas room over 20,000 Btu/h up to 27,000 Btu/h 66"),
+  minimumRow("gas-room", 46_000, 0.67, "Gas room over 27,000 Btu/h up to 46,000 Btu/h 67"),
+  minimumRow("gas-room", undefined, 0.68, "Gas room over 46,000 Btu/h 68"),
+];
+
+/** The class and the fuel input of a vented gas heater, from its label. */
+export interface VentedRating {
+  readonly rating: VentedHeaterClass;
+  /** The fuel input of the heater in `Btu/h`, above 0. */
+  readonly inputBtuPerHour: number;
+}
+
+/**
+ * This function gives the row of `VENTED_HEATER_MINIMUMS` of a vented gas heater: the first row of its class that holds its fuel input.
+ *
+ * @param rating - The class and the fuel input of the heater
+ * @returns The row with the least efficiency of the heater
+ * @throws RangeError when the fuel input is not a finite number above 0, or the class has no row
+ */
+export function ventedHeaterMinimum(rating: VentedRating): VentedHeaterMinimum {
+  const input = rating.inputBtuPerHour;
+  if (!(Number.isFinite(input) && input > 0)) throw new RangeError(`The fuel input of the vented heater is ${String(input)} Btu/h. It must be a finite number above 0.`);
+  const row = VENTED_HEATER_MINIMUMS.find((item) => item.rating === rating.rating && (item.upTo === undefined || input <= item.upTo));
+  if (row === undefined) throw new RangeError(`The class ${String(rating.rating)} is not a class of VENTED_HEATER_MINIMUMS.`);
+  return row;
+}
+
+/** The lowest efficiency of all the rows of `VENTED_HEATER_MINIMUMS`: the default of a vented propane heater with no class. */
+const LOWEST_VENTED_MINIMUM: VentedHeaterMinimum = VENTED_HEATER_MINIMUMS.reduce((low, row) => (row.afue < low.afue ? row : low));
+
 /** The resource of the wood, in cords. */
 export const WOOD_FUEL = "fuel.wood";
 /** The resource of the liquid propane in gallons. The propane in a mass is the resource of the catalog of market. */
@@ -242,7 +368,7 @@ export interface HeaterRate {
 
 /** The inputs that each heater has. */
 export interface HeaterBase {
-  /** The cited efficiency of the heater. A wood stove with a class has a default. Each other heater needs it. */
+  /** The cited efficiency of the heater. It replaces the default of the heater. A vented kerosene heater has no default, so it needs this value. */
   readonly efficiency?: HeaterEfficiency | undefined;
   /** The cited rate of the heater. Without it, the runs of the converter in a day have no limit. */
   readonly rate?: HeaterRate | undefined;
@@ -270,6 +396,8 @@ export interface PropaneHeaterInput extends HeaterBase {
   readonly code?: string | undefined;
   /** True when the heater sends its gases outdoors. The default is false, because many portable heaters are unvented. */
   readonly vented?: boolean | undefined;
+  /** The class and the fuel input of a vented heater. It gives the row of `VENTED_HEATER_MINIMUMS`. It needs `vented`. */
+  readonly ventedRating?: VentedRating | undefined;
 }
 
 /** The kerosene heater of the plan. */
@@ -331,6 +459,8 @@ export interface HeatLine {
   readonly content: CookRead;
   /** The efficiency of the heater, in the unit `1`. */
   readonly efficiency: CookRead;
+  /** The source of a default efficiency. No value when the caller gives the efficiency or the efficiency has no read. */
+  readonly efficiencySource?: Source | undefined;
   /** The heat into the home from 1 unit of the fuel, in `kWh`: the content times the efficiency. */
   readonly heat: CookRead;
   readonly vented: boolean;
@@ -396,6 +526,8 @@ interface HeaterPlan {
   readonly content: CookRead;
   /** The efficiency, or the reason of a no read. */
   readonly efficiency: CookRead;
+  /** The source of a default efficiency. */
+  readonly efficiencySource: Source | undefined;
   readonly vented: boolean;
   readonly perDay: number | undefined;
   readonly device: string | undefined;
@@ -424,19 +556,42 @@ function woodPlan(input: WoodStoveInput): HeaterPlan {
     amount: amountOf(input.cords, "wood"),
     content: read(kwhOf(WOOD_HEAT_CONTENT.value, "BTU"), "kWh"),
     efficiency,
+    efficiencySource: cited === undefined ? rating?.source : undefined,
     vented: true,
     perDay: perDayOf(input.rate, "wood", "{cord}", "{cord}"),
     device: input.device,
   };
 }
 
-/** The reason of a no read for a fuel heater with no cited efficiency. */
-const NO_EFFICIENCY = "No federal page that we read gives a percent for this class of heater. The caller gives the efficiency from the label of the heater, with its citation.";
+/** The reason of a no read for a vented kerosene heater with no cited efficiency. */
+const NO_VENTED_OIL_EFFICIENCY =
+  "No federal standard that we read gives a least efficiency for a vented oil heater. The caller gives the efficiency from the label of the heater, with its citation.";
+
+/** The efficiency of a fuel heater and the source of a default. */
+interface EfficiencyPick {
+  readonly efficiency: CookRead;
+  readonly efficiencySource: Source | undefined;
+}
+
+/**
+ * This function gives the efficiency of a propane or a kerosene heater: the cited value of the caller, else the federal default.
+ * An unvented heater gets `UNVENTED_HEATER_EFFICIENCY`. A vented propane heater gets the least efficiency of its row, else the lowest row.
+ * A vented kerosene heater has no default.
+ */
+function fuelEfficiency(heater: "propane" | "kerosene", cited: HeaterEfficiency | undefined, vented: boolean, rating: VentedRating | undefined): EfficiencyPick {
+  if (rating !== undefined && !vented) throw new RangeError(`The ${heater} heater has a vented rating, but it is not vented. Give vented: true.`);
+  const row = rating === undefined ? undefined : ventedHeaterMinimum(rating);
+  if (cited !== undefined) return { efficiency: read(efficiencyOf(cited, heater), "1"), efficiencySource: undefined };
+  if (!vented) return { efficiency: read(UNVENTED_HEATER_EFFICIENCY.value, "1"), efficiencySource: UNVENTED_HEATER_EFFICIENCY.source };
+  if (heater === "kerosene") return { efficiency: noRead(NO_VENTED_OIL_EFFICIENCY), efficiencySource: undefined };
+  const pick = row ?? LOWEST_VENTED_MINIMUM;
+  return { efficiency: read(pick.afue, "1"), efficiencySource: pick.source };
+}
 
 /** This function gives the plan of the propane heater. */
 function propanePlan(input: PropaneHeaterInput): HeaterPlan {
-  const efficiency = input.efficiency === undefined ? noRead(NO_EFFICIENCY) : read(efficiencyOf(input.efficiency, "propane"), "1");
   const vented = input.vented ?? false;
+  const { efficiency, efficiencySource } = fuelEfficiency("propane", input.efficiency, vented, input.ventedRating);
   const amount = amountOf(input.amount, "propane");
   if (input.unit === "gal")
     return {
@@ -446,6 +601,7 @@ function propanePlan(input: PropaneHeaterInput): HeaterPlan {
       amount,
       content: read(kwhOf(PROPANE_HEAT_CONTENT.value, "BTU"), "kWh"),
       efficiency,
+      efficiencySource,
       vented,
       perDay: perDayOf(input.rate, "propane", "gal", "gal"),
       device: input.device,
@@ -460,19 +616,22 @@ function propanePlan(input: PropaneHeaterInput): HeaterPlan {
   const perKg = fuelEnergyPerMass(fuel);
   const content =
     perKg === undefined ? noRead(`The resource ${code} of the catalog has no cited fuel energy.`) : read(kwhOf(valueIn(perKg, "kJ/kg") * kgPerUnit, "kJ"), "kWh");
-  return { heater: "propane", resource: code, unit: fuel.unit, amount: stored, content, efficiency, vented, perDay: perDayOf(input.rate, "propane", "lb", fuel.unit), device: input.device };
+  return { heater: "propane", resource: code, unit: fuel.unit, amount: stored, content, efficiency, efficiencySource, vented, perDay: perDayOf(input.rate, "propane", "lb", fuel.unit), device: input.device };
 }
 
 /** This function gives the plan of the kerosene heater. */
 function kerosenePlan(input: KeroseneHeaterInput): HeaterPlan {
+  const vented = input.vented ?? false;
+  const { efficiency, efficiencySource } = fuelEfficiency("kerosene", input.efficiency, vented, undefined);
   return {
     heater: "kerosene",
     resource: KEROSENE_FUEL,
     unit: "gal",
     amount: amountOf(input.gallons, "kerosene"),
     content: read(kwhOf(KEROSENE_HEAT_CONTENT.value, "BTU"), "kWh"),
-    efficiency: input.efficiency === undefined ? noRead(NO_EFFICIENCY) : read(efficiencyOf(input.efficiency, "kerosene"), "1"),
-    vented: input.vented ?? false,
+    efficiency,
+    efficiencySource,
+    vented,
     perDay: perDayOf(input.rate, "kerosene", "gal", "gal"),
     device: input.device,
   };
@@ -489,7 +648,11 @@ function kerosenePlan(input: KeroseneHeaterInput): HeaterPlan {
  * - The propane heater takes gallons of liquid propane (`PROPANE_LIQUID_FUEL`) with `PROPANE_HEAT_CONTENT`.
  *   Or it takes the propane resource of the catalog of market in a mass, with its cited fuel energy. Then a cook converter can share the store.
  * - The kerosene heater takes gallons of kerosene (`KEROSENE_FUEL`) with `KEROSENE_HEAT_CONTENT`.
- * - A propane or a kerosene heater needs the cited efficiency of the caller. Without it, the heater has a no read.
+ * - A cited efficiency of the caller replaces each default.
+ * - An unvented propane or kerosene heater gets `UNVENTED_HEATER_EFFICIENCY`, 1, from the DOE test of unvented heaters.
+ * - A vented propane heater gets the least efficiency of its row of `VENTED_HEATER_MINIMUMS` (input `ventedRating`).
+ *   Without a rating, it gets the lowest row of the table. A vented kerosene heater with no cited efficiency has a no read.
+ * - The field `efficiencySource` of a line names the source of a default efficiency.
  * - A cited rate of a heater gives the limit `perDay` of its converter: the rate times 24 hours.
  * - The order of the converters is the take order: wood, propane, kerosene.
  * - Each line has the cited use rules of its heater: `CO_ALARM_RULE` and `FUEL_INSPECTION_RULE` for each heater,
@@ -506,6 +669,7 @@ function kerosenePlan(input: KeroseneHeaterInput): HeaterPlan {
  * @throws RangeError when an efficiency is not above 0 and up to 1, or a rate is not above 0
  * @throws RangeError when the class of the wood stove is not in `WOOD_STOVE_EFFICIENCIES`
  * @throws RangeError when the propane is in `lb` and the catalog has no propane resource in a unit of mass
+ * @throws RangeError when a vented rating has a bad fuel input, or the heater is not vented
  */
 export function heatStoveFragment(input: HeatStoveInput): HeatStoveResult {
   const prefix = input.prefix ?? "heat";
@@ -526,7 +690,16 @@ export function heatStoveFragment(input: HeatStoveInput): HeatStoveResult {
     stores.push({ id, resource: plan.resource, amount: plan.amount });
     const { content, efficiency } = plan;
     const heat = content.read && efficiency.read ? read(content.value * efficiency.value, "kWh") : noRead([content, efficiency].flatMap((item) => (item.read ? [] : [item.why])).join(" "));
-    lines.push({ heater: plan.heater, resource: plan.resource, content, efficiency, heat, vented: plan.vented, rules: rulesOf(plan.heater, plan.vented) });
+    lines.push({
+      heater: plan.heater,
+      resource: plan.resource,
+      content,
+      efficiency,
+      ...(plan.efficiencySource === undefined ? {} : { efficiencySource: plan.efficiencySource }),
+      heat,
+      vented: plan.vented,
+      rules: rulesOf(plan.heater, plan.vented),
+    });
     if (heat.read)
       converters.push({
         id,
