@@ -484,8 +484,20 @@ The read goes into `deviceFragment` through the input `needs`. Then the need of 
 - The rate of `warmthNeed` is the heat of the worst day, in `kWh/d`.
 - The sources are the pages "Thermal transmittance" and "Degree day" of Wikipedia (license `cc-by-sa-4.0`).
 
+## The power of a solar panel
+
+`solarConverter` gives the power of a fixed panel as a source converter of an endurance layer (since 0.10.12). It needs `@mark1russell7/stack-endurance` 0.8.20 or later.
+
+- The input is the peak power in W and the mean irradiation of one day of each month on the plane of the panel. It also has the performance ratio.
+- `dailyIrradiation` gives the 12 daily values from the monthly rows of some years, for example the rows of `geo.solarAtPoint` of `@procedures/geo`. It divides each row by the days of its month.
+- The energy of one day is the peak power times the irradiation times the ratio. One run of the converter is 1 Wh of the need `power.electric` (`POWER_NEED`).
+- The limit `perDay` is the energy of the best month. The shares `monthly` give each month as a part of it.
+- The ratio is one value or 12 values. One value misses the heat loss of each month. At the sample point of PVGIS, the worst month is wrong by approximately 8 %.
+- A battery is a store with no charge from the panel. This is the safe side. A battery with a capacity and a charge is the item M2-solar-charge.
+- The source of the sample of the tests is PVGIS 5.2 of the Joint Research Centre (`PVGIS_SOURCE`, license `cc-by-4.0`). The point and the panel of a user are input data.
+
 ## The entries
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. |
+| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation` and `PVGIS_SOURCE`. |

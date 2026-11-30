@@ -106,6 +106,7 @@ MAX_WARMTH_DAYS: build/index.d.ts#MAX_WARMTH_DAYS
 MILK_LATER: build/index.d.ts#MILK_LATER
 MixConverter: build/index.d.ts#MixConverter
 MixFragment: build/index.d.ts#MixFragment
+MonthIrradiation: build/index.d.ts#MonthIrradiation
 NASEM_ENERGY_SOURCE: build/index.d.ts#NASEM_ENERGY_SOURCE
 NASEM_INFANT_CALORIES: build/index.d.ts#NASEM_INFANT_CALORIES
 NEEDS_CODES: build/index.d.ts#NEEDS_CODES
@@ -119,6 +120,8 @@ NeedsCode: build/index.d.ts#NeedsCode
 NeedsFinding: build/index.d.ts#NeedsFinding
 NoRowAction: build/index.d.ts#NoRowAction
 OpenedWaste: build/index.d.ts#OpenedWaste
+POWER_NEED: build/index.d.ts#POWER_NEED
+PVGIS_SOURCE: build/index.d.ts#PVGIS_SOURCE
 Person: build/index.d.ts#Person
 RESOURCE_SUBSETS: build/index.d.ts#RESOURCE_SUBSETS
 ReferenceNeed: build/index.d.ts#ReferenceNeed
@@ -131,6 +134,9 @@ STORE_BRAND_LABEL: build/index.d.ts#STORE_BRAND_LABEL
 SUNRISE_EQUATION_SOURCE: build/index.d.ts#SUNRISE_EQUATION_SOURCE
 SUN_POSITION_SOURCE: build/index.d.ts#SUN_POSITION_SOURCE
 SoakMethod: build/index.d.ts#SoakMethod
+SolarConverter: build/index.d.ts#SolarConverter
+SolarConverterResult: build/index.d.ts#SolarConverterResult
+SolarPanelInput: build/index.d.ts#SolarPanelInput
 StoveShare: build/index.d.ts#StoveShare
 SubsetConverter: build/index.d.ts#SubsetConverter
 THERMAL_TRANSMITTANCE_SOURCE: build/index.d.ts#THERMAL_TRANSMITTANCE_SOURCE
@@ -154,6 +160,7 @@ checkCalorieTable: build/index.d.ts#checkCalorieTable
 checkDailyNeeds: build/index.d.ts#checkDailyNeeds
 checkJoins: build/index.d.ts#checkJoins
 cookFragment: build/index.d.ts#cookFragment
+dailyIrradiation: build/index.d.ts#dailyIrradiation
 deviceFragment: build/index.d.ts#deviceFragment
 formulaMixCheck: build/index.d.ts#formulaMixCheck
 formulaMixFragment: build/index.d.ts#formulaMixFragment
@@ -165,6 +172,7 @@ householdFragment: build/index.d.ts#householdFragment
 isActivityLevel: build/index.d.ts#isActivityLevel
 lightHours: build/index.d.ts#lightHours
 lightNeed: build/index.d.ts#lightNeed
+solarConverter: build/index.d.ts#solarConverter
 subsetConverters: build/index.d.ts#subsetConverters
 warmthHeat: build/index.d.ts#warmthHeat
 warmthNeed: build/index.d.ts#warmthNeed
@@ -834,6 +842,13 @@ export interface MixFragment {
   readonly converters: readonly MixConverter[];
 }
 
+### build/index.d.ts#MonthIrradiation
+export interface MonthIrradiation {
+  readonly year: number;
+  readonly month: number;
+  readonly kwh: number;
+}
+
 ### build/index.d.ts#NASEM_ENERGY_SOURCE
 export declare const NASEM_ENERGY_SOURCE: Source;
 
@@ -885,6 +900,12 @@ export interface OpenedWaste {
   readonly waste: number;
 }
 
+### build/index.d.ts#POWER_NEED
+export declare const POWER_NEED = "power.electric";
+
+### build/index.d.ts#PVGIS_SOURCE
+export declare const PVGIS_SOURCE: Source;
+
 ### build/index.d.ts#Person
 export interface Person {
   readonly sex: CalorieSex;
@@ -935,6 +956,35 @@ export declare const SUN_POSITION_SOURCE: Source;
 
 ### build/index.d.ts#SoakMethod
 export type SoakMethod = "cold" | "quick" | "none";
+
+### build/index.d.ts#SolarConverter
+export interface SolarConverter {
+  readonly id: string;
+  readonly device: string;
+  readonly takes: readonly never[];
+  readonly gives: {
+    readonly need: string;
+    readonly amount: 1;
+  };
+  readonly perDay: number;
+  readonly monthly: readonly number[];
+}
+
+### build/index.d.ts#SolarConverterResult
+export interface SolarConverterResult {
+  readonly converter: SolarConverter;
+  readonly energy: readonly number[];
+}
+
+### build/index.d.ts#SolarPanelInput
+export interface SolarPanelInput {
+  readonly id: string;
+  readonly device?: string | undefined;
+  readonly need?: string | undefined;
+  readonly peakWatts: number;
+  readonly daily: readonly number[];
+  readonly ratio: number | readonly number[];
+}
 
 ### build/index.d.ts#StoveShare
 export interface StoveShare {
@@ -1034,6 +1084,9 @@ export declare function checkJoins(catalog: SupplyCatalog, uses: readonly Fragme
 ### build/index.d.ts#cookFragment
 export declare function cookFragment(input: CookFragmentInput): CookFragmentResult;
 
+### build/index.d.ts#dailyIrradiation
+export declare function dailyIrradiation(rows: readonly MonthIrradiation[]): number[];
+
 ### build/index.d.ts#deviceFragment
 export declare function deviceFragment(input: DeviceFragmentInput): DeviceFragmentResult;
 
@@ -1066,6 +1119,9 @@ export declare function lightHours(input: LightHoursInput): LightHours;
 
 ### build/index.d.ts#lightNeed
 export declare function lightNeed(hours: LightHours): DailyNeed;
+
+### build/index.d.ts#solarConverter
+export declare function solarConverter(input: SolarPanelInput): SolarConverterResult;
 
 ### build/index.d.ts#subsetConverters
 export declare function subsetConverters(catalog: SupplyCatalog, resources: Iterable<string>, subsets?: readonly ResourceSubset[], prefix?: string): SubsetConverter[];
