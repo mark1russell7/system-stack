@@ -174,7 +174,7 @@ export interface AmountRange {
 ### build/capital.d.ts#CapitalApart
 export interface CapitalApart {
   readonly id: string;
-  readonly reason: "unread" | "too-costly";
+  readonly reason: "unread" | "too-costly" | "rounding";
 }
 
 ### build/capital.d.ts#CapitalInput

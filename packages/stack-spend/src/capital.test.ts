@@ -171,6 +171,7 @@ describe("the capital plan", () => {
     const plan = capitalPlan({ options: [cheap("a", 0.1), cheap("b", 0.2)], limit: quantity(0.3, "USD"), income: quantity(0, "USD/mo") });
     expect(plan.units).toEqual({ a: 1 });
     expect(plan.left.start).toBeGreaterThanOrEqual(0);
+    expect(plan.apart).toEqual([{ id: "b", reason: "rounding" }]);
     for (const limit of [0.3, 0.6, 0.7, 1.1, 3.3]) {
       const many = [cheap("a", 0.1), cheap("b", 0.2), { ...cheap("c", 0.7), max: 3 }, { ...cheap("d", 1.1), max: 2 }];
       const left = capitalPlan({ options: many, limit: quantity(limit, "USD"), income: quantity(0, "USD/mo") }).left;

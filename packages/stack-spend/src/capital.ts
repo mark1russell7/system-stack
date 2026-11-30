@@ -208,10 +208,13 @@ export interface CapitalStep {
   readonly removed: number;
 }
 
-/** An option that the plan does not choose, with the reason. */
+/**
+ * An option that the plan does not choose, with the reason. An `unread` option has no number. One unit of a
+ * `too-costly` option does not fit a budget. A `rounding` unit takes a rounded total past a budget.
+ */
 export interface CapitalApart {
   readonly id: string;
-  readonly reason: "unread" | "too-costly";
+  readonly reason: "unread" | "too-costly" | "rounding";
 }
 
 /** A capital plan: the order of purchases, the totals and the money that is left. The plan gives facts and costs only. */
@@ -311,7 +314,10 @@ export function capitalPlan(input: CapitalInput): CapitalPlan {
     // The greedy choice compares floats with a tolerance. The rounded totals decide, so the money left is 0 or more.
     const nextStart = interval.add(start, step.start);
     const nextMonth = interval.add(month, step.month);
-    if (nextStart === null || nextMonth === null || nextStart[1] > budget.start || nextMonth[1] > budget.month) continue;
+    if (nextStart === null || nextMonth === null || nextStart[1] > budget.start || nextMonth[1] > budget.month) {
+      if (!apart.some((part) => part.id === step.id)) apart.push({ id: step.id, reason: "rounding" });
+      continue;
+    }
     order.push(step);
     units[step.id] = (units[step.id] ?? 0) + 1;
     const kind = worth.get(step.id)?.kind;
