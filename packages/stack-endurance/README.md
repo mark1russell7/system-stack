@@ -59,12 +59,21 @@ A converter can have a `season`. It has a window of sow days in each year (`from
 
 A converter with a limit `perDay` more than 0 can take nothing. It is a source, for example a solar panel. A converter can also have `monthly`: 12 shares from 0 to 1, January first. In a day of month `m`, the converter has `devices` times `monthly[m]` device-days. Thus a panel with `perDay` 1500 and a share of 0.2 in January gives 300 runs in a day of January. Since 0.8.20 (M2-solar).
 
-- The energy of a day that no draw takes is lost. A store does not take it. Thus a battery is a store with no charge from the panel. This is the safe side.
+- The energy of a day that no draw takes is lost, unless a store of its resource has a `capacity`. Then the store takes a charge (the next section).
 - A take uses a source first, before the stores and the other converters. The runs of a source in a day are lost when no draw uses them.
 - A layer with a source or with shares goes in segments to the horizon, as a layer with a season. A segment also ends at the start of each month. A source can feed a draw with no end, thus the horizon is the upper limit of its days.
 - After a stop, a draw can hold again from the start of a month with more device-days. `again` gives these spans.
 - A higher draw keeps the largest part of the device-days that it uses in a month, for each month of a lower draw. This is the safe side.
 - The converters of one device have the same shares. A converter with shares has a limit `perDay` and no season. The gate refuses the other cases (`endurance-monthly`).
+
+### A battery: a store with a capacity
+
+A store can have a `capacity`: the most amount that it holds. A source that gives the resource of the store charges it with the runs that no draw takes on their day. Example: a battery of 6000 Wh takes the energy of a sunny day, and gives it back on a dark day. Since 0.8.21 (M2-solar-charge).
+
+- `bestEndurance` and `jointDays` give the charge in each segment of the days. In a segment, the takes are not more than the level at the start of the segment. Also the level at the start plus the charge is not more than the capacity. Thus each order of the takes and the charges in the segment is a plan. This is the safe side.
+- The sweep of `enduranceOf` takes one draw at a time, and it gives no charge. There a store with a capacity is a store with no charge. The follow-up M2-solar-charge-sweep adds the charge to the sweep.
+- Only a source charges a store. A maker with inputs gives no charge, because its inputs keep to the day of the take.
+- The stores of one resource all have a capacity, or none has one. A store with a capacity has no due date, and its capacity is not less than its amount. The gate refuses the other cases (`endurance-capacity`).
 
 ## The rule of shortfall
 

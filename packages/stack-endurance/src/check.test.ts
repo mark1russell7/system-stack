@@ -161,7 +161,7 @@ describe("checkEndurance", () => {
   });
 
   it("has a code for each fault", () => {
-    expect(ENDURANCE_CODES).toHaveLength(17);
+    expect(ENDURANCE_CODES).toHaveLength(18);
   });
 });
 
