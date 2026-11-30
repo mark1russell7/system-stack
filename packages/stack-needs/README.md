@@ -20,6 +20,7 @@ Each function is a plain function with no clock, no network and no file.
 | `CookFragment` | A fragment of an endurance layer: the resources and one cook converter for each dry resource with a read. It has the form of `EnduranceLayer`. |
 | `CookLine` | The energy, the cook water, the heat to boil, the stove time and the fuel of one pot of one dry food, each a read or a no read. |
 | `WaterTreatFragment` | A fragment of an endurance layer: the resources, the stores of the treatment supplies and one converter for each method with a read. It has the form of `EnduranceLayer`. |
+| `HeatStoveFragment` | A fragment of an endurance layer: the resources, the fuel stores and one heat converter for each heater with a read. It has the form of `EnduranceLayer`. |
 | `ResourceSubset` | A resource and a wider resource. Each unit of the resource is also a unit of the wider resource, for example `water.bottled` in `water.stored`. |
 | `CitedFormulaWater` | The rule of the mix water of infant formula powder: the resource, the quotes of the source, the cleaning water as a no read and the citation. |
 
@@ -550,6 +551,65 @@ The read goes into `deviceFragment` through the input `needs`. Then the need of 
 - The rate of `warmthNeed` is the heat of the worst day, in `kWh/d`.
 - The sources are the pages "Thermal transmittance" and "Degree day" of Wikipedia (license `cc-by-sa-4.0`).
 
+## The heat of a stored fuel
+
+Since 0.10.16, `heatStoveFragment` gives the space heat of a home from a stored fuel, as converters of an endurance layer. A wood stove, a propane heater and a kerosene heater each change 1 unit of fuel into the need `warmth.shelter`, in `kWh`. The draw of that need comes from `warmthNeed`.
+
+```ts
+import { heatStoveFragment, warmthHeat, warmthNeed } from "@mark1russell7/stack-needs";
+
+const heat = heatStoveFragment({
+  // Made-up amounts: 1 cord of wood for a catalytic stove, and 10 gal of kerosene for a heater with a label efficiency of 0.9.
+  wood: { cords: 1, rating: "catalytic" },
+  kerosene: { gallons: 10, efficiency: { value: 0.9, cite: "example.label" } },
+});
+// heat.layer has the stores heat:wood and heat:kerosene and the converters heat:wood and heat:kerosene.
+// heat.lines has the cited use rules of each heater.
+const january = warmthNeed(warmthHeat({ heatLossWK: 100, indoorC: 18, outdoorC: [-2] }));
+// One draw of the need of each month gives the heat days of that month.
+```
+
+The converters:
+
+| Heater | One run takes | One run gives |
+| --- | --- | --- |
+| `wood` | 1 cord of wood (`fuel.wood`, unit `{cord}`) | `WOOD_HEAT_CONTENT` times the efficiency, in `kWh` |
+| `propane` | 1 gal of liquid propane (`fuel.propane-liquid`), or 1 unit of the propane resource of the catalog of market in a mass | `PROPANE_HEAT_CONTENT` or the cited fuel energy of the catalog, times the efficiency |
+| `kerosene` | 1 gal of kerosene (`fuel.kerosene`) | `KEROSENE_HEAT_CONTENT` times the efficiency |
+
+- The efficiency of a wood stove is the low end of the range of its class in `WOOD_STOVE_EFFICIENCIES`. A lower efficiency gives more fuel, so this is the safe side. A cited efficiency of the caller replaces it.
+- No federal page that we read gives a percent for a propane or a kerosene space heater. Thus the caller gives the efficiency from the label, with its citation. Without it, the heater is a no read.
+- Propane in `lb` takes the propane resource of the catalog (default `fuel.propane`) and its cited fuel energy. Then a cook converter can share the store.
+- A cited rate of a heater, in its fuel for each hour, gives the limit `perDay` of its converter: the rate times 24 hours.
+- The days of each month come from a draw at the rate of that month.
+
+The cited use rules:
+
+- Each line of `lines` has the cited rules of its heater. The rules are data for the caller. They do not change a value.
+- Each fuel heater gets `CO_ALARM_RULE` and `FUEL_INSPECTION_RULE`.
+- An unvented heater also gets `UNVENTED_SLEEP_RULE`. A propane or a kerosene heater is unvented, but with the input `vented`. A wood stove is vented.
+- A kerosene heater also gets `KEROSENE_GRADE_RULE`.
+
+The gate of the fragment:
+
+- With no fuel, no converter has an input, so the days do not change.
+- When a fuel is used up first, the field `binding` of `enduranceOf` names its resource. A heater with fuel left and a rate that stops the draw is in `capped`.
+
+The cited constants:
+
+| Name | Value | Source |
+| --- | --- | --- |
+| `WOOD_HEAT_CONTENT` | 20,000,000 Btu for each cord | The EIA page British thermal units (Btu): "Wood, 1 cord=20,000,000 Btu", a sample factor. |
+| `PROPANE_HEAT_CONTENT` | 91,333 Btu for each gallon | The DOE notice 89 FR 83672 of October 17, 2024, footnote 8. The EIA page gives 91,452 Btu. The model takes the lower value, because it gives more fuel. |
+| `KEROSENE_HEAT_CONTENT` | 135,000 Btu for each gallon | The DOE notice, footnote 9. The ratio of the carbon factors of kerosene of EIA gives 134,986 Btu. |
+| `WOOD_STOVE_EFFICIENCIES` | Catalytic 63% to 84%, mean 78%. Non-catalytic 60% to 80%, mean 71%. | The EPA page Frequent Questions about Wood-Burning Appliances. The catalytic range is at the higher heating value. The page does not tell the basis of the other range. |
+| `CO_ALARM_RULE` | A rule | The CPSC page Carbon Monoxide Questions and Answers: a battery alarm on each level and outside the sleeping areas. |
+| `UNVENTED_SLEEP_RULE` | A rule | The same CPSC page: no unvented fuel appliance in a room where persons sleep. |
+| `FUEL_INSPECTION_RULE` | A rule | The EPA page of wood appliances gives the CPSC rule of an inspection each year. |
+| `KEROSENE_GRADE_RULE` | A rule | The CPSC page Portable Heaters & Camping Equipment: only water-clear 1-K kerosene, and no gasoline. |
+
+The EIA, DOE, EPA and CPSC pages are works of the United States federal government (the license `us-public-domain` of guidebook). The EIA terms tell that its publications are in the public domain, but its photographs can have a copyright. The model takes only facts and short rules, with a citation. The DOE notice comes from govinfo.gov.
+
 ## The power of a solar panel
 
 `solarConverter` gives the power of a fixed panel as a source converter of an endurance layer (since 0.10.12). It needs `@mark1russell7/stack-endurance` 0.8.20 or later.
@@ -567,4 +627,4 @@ The read goes into `deviceFragment` through the input `needs`. Then the need of 
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `waterTreatFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation`, `pvcalcRatios` and `PVGIS_SOURCE`. |
+| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `waterTreatFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, `heatStoveFragment` and its constants, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation`, `pvcalcRatios` and `PVGIS_SOURCE`. |
