@@ -58,6 +58,9 @@ describe("the payment of a loan", () => {
   });
 });
 
+/** The unit of the risk of the samples: the deaths of an area in one year. */
+const RISK = "{death}/yr";
+
 /** Two sample options with no place and no person: a generator bought with cash, and a battery bought with a loan. */
 const GENERATOR: SpendOption = {
   id: "generator",
@@ -71,7 +74,7 @@ const BATTERY: SpendOption = {
   title: "A home battery",
   price: { low: quantity(12000, "USD"), high: quantity(15000, "USD") },
   loan: { principal: quantity(10000, "USD"), rate: 0.08, months: 120 },
-  removed: { kind: "derived", value: 0.5, source: "A sample value." },
+  removed: { kind: "derived", value: quantity(0.5, RISK), source: "A sample value." },
   max: 1,
 };
 
@@ -116,8 +119,8 @@ describe("the costs of an option", () => {
     expect(optionProblems({ ...BATTERY, loan: { principal: quantity(13000, "USD"), rate: 0.08, months: 120 } }, "USD")).toEqual([
       "The option battery: the principal of the loan is more than the low end of the price.",
     ]);
-    expect(optionProblems({ ...BATTERY, removed: { kind: "cited", value: -1, source: "x" }, max: 0 }, "USD")).toEqual([
-      "The option battery: the removed risk is -1. It must be a finite number of 0 or more.",
+    expect(optionProblems({ ...BATTERY, removed: { kind: "cited", value: quantity(-1, RISK), source: "x" }, max: 0 }, "USD")).toEqual([
+      "The option battery: the removed risk is -1. It must be a finite amount of 0 or more.",
       "The option battery: the largest count of units is 0. It must be a whole number of 1 or more.",
     ]);
     expect(() => optionCosts({ ...GENERATOR, price: { low: quantity(5, "EUR"), high: quantity(6, "EUR") } })).toThrow(RangeError);
@@ -125,9 +128,9 @@ describe("the costs of an option", () => {
 });
 
 /** More sample options with no place and no person: a filter, a free kit, and an option that costs more than the limit. */
-const FILTER: SpendOption = { id: "filter", title: "A water filter", price: { low: quantity(40, "USD"), high: quantity(60, "USD") }, removed: { kind: "derived", value: 2, source: "A sample value." }, max: 3 };
-const KIT: SpendOption = { id: "kit", title: "A free kit", price: { low: quantity(0, "USD"), high: quantity(0, "USD") }, removed: { kind: "cited", value: 1, source: "A sample value." }, max: 2 };
-const SHED: SpendOption = { id: "shed", title: "A shed", price: { low: quantity(9000, "USD"), high: quantity(9500, "USD") }, removed: { kind: "cited", value: 5, source: "A sample value." } };
+const FILTER: SpendOption = { id: "filter", title: "A water filter", price: { low: quantity(40, "USD"), high: quantity(60, "USD") }, removed: { kind: "derived", value: quantity(2, RISK), source: "A sample value." }, max: 3 };
+const KIT: SpendOption = { id: "kit", title: "A free kit", price: { low: quantity(0, "USD"), high: quantity(0, "USD") }, removed: { kind: "cited", value: quantity(1, RISK), source: "A sample value." }, max: 2 };
+const SHED: SpendOption = { id: "shed", title: "A shed", price: { low: quantity(9000, "USD"), high: quantity(9500, "USD") }, removed: { kind: "cited", value: quantity(5, RISK), source: "A sample value." } };
 
 describe("the capital plan", () => {
   const input = { options: [FILTER, BATTERY, GENERATOR, KIT, SHED], limit: quantity(6000, "USD"), income: quantity(200, "USD/mo") };
@@ -166,7 +169,7 @@ describe("the capital plan", () => {
   });
 
   it("does not spend more than a budget when the sum of the costs rounds past it", () => {
-    const cheap = (id: string, price: number): SpendOption => ({ id, title: id, price: { low: quantity(price, "USD"), high: quantity(price, "USD") }, removed: { kind: "cited", value: 1, source: "A sample value." } });
+    const cheap = (id: string, price: number): SpendOption => ({ id, title: id, price: { low: quantity(price, "USD"), high: quantity(price, "USD") }, removed: { kind: "cited", value: quantity(1, RISK), source: "A sample value." } });
     // The sum of the doubles 0.1 and 0.2 is more than the double 0.3, so the second unit does not fit.
     const plan = capitalPlan({ options: [cheap("a", 0.1), cheap("b", 0.2)], limit: quantity(0.3, "USD"), income: quantity(0, "USD/mo") });
     expect(plan.units).toEqual({ a: 1 });
@@ -186,5 +189,39 @@ describe("the capital plan", () => {
       "The option filter occurs more than one time.",
     ]);
     expect(() => capitalPlan({ ...input, limit: quantity(5, "EUR") })).toThrow(RangeError);
+  });
+});
+
+describe("the scale of the removed risk", () => {
+  const cheap = (id: string, value: number, unit: string): SpendOption => ({ id, title: id, price: { low: quantity(10, "USD"), high: quantity(10, "USD") }, removed: { kind: "cited", value: quantity(value, unit), source: "A sample value." } });
+  const budget = { limit: quantity(100, "USD"), income: quantity(0, "USD/mo") };
+
+  it("converts each risk to the unit of the plan, and gives the unit", () => {
+    const plan = capitalPlan({ options: [cheap("a", 1, "{death}/mo"), cheap("b", 6, RISK)], ...budget });
+    expect(plan.unit).toBe("{death}/mo");
+    expect(plan.removed).toBeCloseTo(1.5, 12);
+    expect(capitalPlan({ options: [cheap("a", 1, "{death}/mo")], ...budget, risk: RISK }).removed).toBeCloseTo(12, 12);
+  });
+
+  it("refuses two scales: the deaths of an area and the risk of one person do not add", () => {
+    const options = [cheap("area", 1, RISK), cheap("person", 2, "{death}/(yr·{person})")];
+    const problems = capitalProblems({ options, ...budget });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]?.startsWith("The option person gives the risk in {death}/(yr·{person}), and it does not convert to {death}/yr: ")).toBe(true);
+    expect(() => capitalPlan({ options, ...budget })).toThrow(RangeError);
+  });
+
+  it("refuses an option that removes more risk than the bound", () => {
+    const options = [cheap("small", 0.001, "{death}/(yr·{person})"), cheap("large", 0.02, "{death}/(yr·{person})")];
+    const bound = quantity(0.01, "{death}/(yr·{person})");
+    expect(capitalProblems({ options, ...budget, bound })).toEqual(["The option large removes 0.02 {death}/(yr·{person}), more than the bound 0.01 {death}/(yr·{person})."]);
+    expect(capitalProblems({ options: [cheap("x", 1, RISK)], ...budget, bound })[0]).toMatch(/^The bound gives the risk in /);
+    expect(capitalPlan({ options: options.slice(0, 1), ...budget, bound }).units).toEqual({ small: 1 });
+  });
+
+  it("gives no unit for a plan with no read option", () => {
+    const plan = capitalPlan({ options: [{ ...cheap("a", 1, RISK), removed: { kind: "unread", note: "No read." } }], ...budget });
+    expect(plan.unit).toBeUndefined();
+    expect(plan.removed).toBe(0);
   });
 });

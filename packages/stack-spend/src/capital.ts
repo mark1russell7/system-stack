@@ -3,12 +3,13 @@
  *
  * A spend option is a record. It has a price interval, a running cost interval for each month, and optionally the terms
  * of a loan. A loan is a plan with a monthly cost. It moves a part of the price from the money at the start to the money
- * of each month. The caller gives the removed risk as a value with its kind: cited, derived or unread.
+ * of each month. The caller gives the removed risk as an amount with its kind: cited, derived or unread.
+ * The unit of the amount holds its scale, for example `micromort/(yr·{person})` or `{death}/yr`. A plan refuses two scales.
  *
  * The entry gives facts and costs only. It gives no advice.
  * @packageDocumentation
  */
-import { kindOf, quantity, valueIn, type Quantity } from "@mark1russell7/quantity";
+import { convertible, kindOf, quantity, valueIn, whyNotConvertible, type Quantity } from "@mark1russell7/quantity";
 import { add, div, equals, fromFloat, fromNumber, mul, ONE, pow, sign, sub, toNumber, type Rational } from "@mark1russell7/rational";
 import { interval, type Interval } from "@mark1russell7/interval";
 import { greedy, type Selection } from "@mark1russell7/strategy-search";
@@ -38,9 +39,12 @@ export interface LoanPayment {
 /** The kinds of a removed risk. A cited value has a source, a derived value comes from cited inputs, and an unread value has no number. */
 export type RemovedKind = "cited" | "derived" | "unread";
 
-/** The risk that one unit of an option removes, in a unit of the caller, for example expected deaths in each year. */
+/**
+ * The risk that one unit of an option removes, as an amount of `@mark1russell7/quantity`. Its unit holds its scale, for
+ * example `micromort/(yr·{person})` for one person in one year, or `{death}/yr` for the deaths of an area in one year.
+ */
 export type RemovedRisk =
-  | { readonly kind: "cited" | "derived"; readonly value: number; readonly source: string; readonly note?: string }
+  | { readonly kind: "cited" | "derived"; readonly value: Quantity; readonly source: string; readonly note?: string }
   | { readonly kind: "unread"; readonly note: string };
 
 /** An interval of an amount: the low end and the high end, in one unit. */
@@ -156,8 +160,8 @@ export function optionProblems(option: SpendOption, currency: string): string[] 
     if (option.loan.principal.unit !== currency) problems.push(`${name}: the principal of the loan is in ${option.loan.principal.unit}, not in ${currency}.`);
     else if (option.loan.principal.value > valueIn(option.price.low, currency)) problems.push(`${name}: the principal of the loan is more than the low end of the price.`);
   }
-  if (option.removed.kind !== "unread" && !(Number.isFinite(option.removed.value) && option.removed.value >= 0)) {
-    problems.push(`${name}: the removed risk is ${String(option.removed.value)}. It must be a finite number of 0 or more.`);
+  if (option.removed.kind !== "unread" && !(Number.isFinite(option.removed.value.value) && option.removed.value.value >= 0)) {
+    problems.push(`${name}: the removed risk is ${String(option.removed.value.value)}. It must be a finite amount of 0 or more.`);
   }
   if (option.max !== undefined && !(Number.isInteger(option.max) && option.max >= 1)) problems.push(`${name}: the largest count of units is ${String(option.max)}. It must be a whole number of 1 or more.`);
   return problems;
@@ -198,6 +202,13 @@ export interface CapitalInput {
   readonly income: Quantity;
   /** The currency of the plan. The default is `USD`. */
   readonly currency?: string;
+  /** The unit of the removed risk of the plan. Each read option converts to it. The default is the unit of the first read option. */
+  readonly risk?: string;
+  /**
+   * The largest risk that one unit of an option can remove, for example the death rate of all causes for one person in one year.
+   * An option above it is a problem, because no option removes more risk than the risk there is.
+   */
+  readonly bound?: Quantity;
 }
 
 /** One unit of an option in the order of purchases, with its costs and the risk that it removes. */
@@ -227,7 +238,9 @@ export interface CapitalPlan {
   readonly start: Interval;
   /** The total money of each month, as an interval. */
   readonly month: Interval;
-  /** The total removed risk of the chosen units, in the unit of the caller. */
+  /** The unit of the removed risk of the plan, of the order and of the kinds. */
+  readonly unit: string | undefined;
+  /** The total removed risk of the chosen units, in the unit of the plan. */
   readonly removed: number;
   /** The removed risk of each kind: the part from cited values and the part from derived values. */
   readonly kinds: Readonly<Record<"cited" | "derived", number>>;
@@ -259,7 +272,31 @@ export function capitalProblems(input: CapitalInput): string[] {
     seen.add(option.id);
     problems.push(...optionProblems(option, currency));
   }
+  const unit = riskUnit(input);
+  if (unit === undefined) return problems;
+  const bound = input.bound === undefined ? undefined : riskIn(input.bound, unit, "The bound", problems);
+  for (const option of input.options) {
+    if (option.removed.kind === "unread") continue;
+    const value = riskIn(option.removed.value, unit, `The option ${option.id}`, problems);
+    if (value !== undefined && bound !== undefined && value > bound) {
+      problems.push(`The option ${option.id} removes ${String(value)} ${unit}, more than the bound ${String(bound)} ${unit}.`);
+    }
+  }
   return problems;
+}
+
+/** This function gives the unit of the removed risk of a plan: the unit of the input, or the unit of the first read option. */
+function riskUnit(input: CapitalInput): string | undefined {
+  return input.risk ?? input.options.flatMap((option) => (option.removed.kind === "unread" ? [] : [option.removed.value.unit]))[0];
+}
+
+/** This function gives a risk in the unit of the plan, or adds a problem when its scale is not the scale of the plan. */
+function riskIn(amount: Quantity, unit: string, label: string, problems: string[]): number | undefined {
+  if (!convertible(amount.unit, unit)) {
+    problems.push(`${label} gives the risk in ${amount.unit}, and it does not convert to ${unit}: ${whyNotConvertible(amount.unit, unit) ?? "the scales differ"}.`);
+    return undefined;
+  }
+  return valueIn(amount, unit);
 }
 
 /**
@@ -270,6 +307,7 @@ export function capitalProblems(input: CapitalInput): string[] {
  * Each cost is the high end of its interval.
  * The totals have outward rounding, and a unit that takes a total past a budget is not in the plan.
  * An option with an unread risk is apart, because it has no number.
+ * Each read risk converts to the unit of the plan. A risk in another scale, or above the bound, is a problem, and the plan throws.
  * The plan gives facts and costs only. It gives no advice.
  */
 export function capitalPlan(input: CapitalInput): CapitalPlan {
@@ -279,7 +317,8 @@ export function capitalPlan(input: CapitalInput): CapitalPlan {
   const budget = { start: valueIn(input.limit, currency), month: valueIn(input.income, `${currency}/mo`) };
   const apart: CapitalApart[] = [];
   const costs = new Map<string, OptionCosts>();
-  const worth = new Map<string, Extract<RemovedRisk, { value: number }>>();
+  const unit = riskUnit(input);
+  const worth = new Map<string, { readonly kind: "cited" | "derived"; readonly value: number }>();
   const free: Record<string, number> = {};
   const items: { id: string; cost: Readonly<Record<"start" | "month", number>>; max: number }[] = [];
   for (const option of input.options) {
@@ -290,7 +329,7 @@ export function capitalPlan(input: CapitalInput): CapitalPlan {
     const cost = optionCosts(option, currency);
     const high = { start: cost.start?.[1] ?? Infinity, month: cost.month?.[1] ?? Infinity };
     costs.set(option.id, cost);
-    worth.set(option.id, option.removed);
+    worth.set(option.id, { kind: option.removed.kind, value: unit === undefined ? 0 : valueIn(option.removed.value, unit) });
     if (high.start > budget.start || high.month > budget.month) apart.push({ id: option.id, reason: "too-costly" });
     else if (high.start === 0 && high.month === 0) free[option.id] = option.max ?? 1;
     else items.push({ id: option.id, cost: high, max: option.max ?? 1 });
@@ -330,6 +369,7 @@ export function capitalPlan(input: CapitalInput): CapitalPlan {
   return {
     order,
     units,
+    unit,
     start,
     month,
     removed: kinds.cited + kinds.derived,
