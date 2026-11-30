@@ -164,15 +164,71 @@ describe("a store with a capacity and a charge from a source (M2-solar-charge)",
     expect(bestEndurance(layer, out(layer), options).needs["power"]?.days).toBeCloseTo(142, 6);
   });
 
-  it("gives no charge in the sweep of enduranceOf, the safe side", () => {
-    // With no charge, the empty battery gives nothing, and the draw stops on October 1.
-    const layer = charging(6000);
-    expect(enduranceOf(layer, out(layer), options).needs["power"]?.days).toBeCloseTo(122, 6);
+  it("gives the charge in the sweep of enduranceOf: one draw holds the days of bestEndurance (M2-solar-charge-sweep)", () => {
+    for (const capacity of [6000, 2000]) {
+      const layer = charging(capacity);
+      const sweep = enduranceOf(layer, out(layer), options).needs["power"];
+      expect(sweep?.days).toBeCloseTo(bestEndurance(layer, out(layer), options).needs["power"]!.days, 6);
+    }
+    const full = charging(6000);
+    const held = enduranceOf(full, out(full), options).needs["power"];
+    expect(held?.days).toBeCloseTo(153 + 2900 / 400, 6);
+    expect(held?.binding).toEqual(["battery"]);
+    const small = charging(2000);
+    expect(enduranceOf(small, out(small), options).needs["power"]?.days).toBeCloseTo(142, 6);
   });
 
   it("gives no charge to a store with no capacity", () => {
+    // With no charge, the empty battery gives nothing, and the draw stops on October 1, also in the sweep.
     const layer: EnduranceLayer = { ...charging(6000), stores: [{ id: "bank", resource: "battery", amount: 0 }] };
     expect(bestEndurance(layer, out(layer), options).needs["power"]?.days).toBeCloseTo(122, 6);
+    expect(enduranceOf(layer, out(layer), options).needs["power"]?.days).toBeCloseTo(122, 6);
+  });
+
+  // Two draws on one battery (M2-solar-charge-sweep). The power is the higher draw, and the light is the lower draw.
+  const twoDraws = (power: number, light: number, store: EnduranceLayer["stores"][number]): EnduranceLayer => ({
+    ...charging(6000),
+    levels: ["life", "comfort"],
+    stores: [store],
+    draws: [
+      { need: "power", level: "life", perDay: power, supply: "grid" },
+      { need: "light", level: "comfort", perDay: light, supply: "grid" },
+    ],
+    direct: [
+      { resource: "battery", need: "power", amount: 1 },
+      { resource: "battery", need: "light", amount: 1 },
+    ],
+  });
+
+  it("gives the lower draw no level that the higher draw needs to its stop", () => {
+    // The power holds the days that it holds alone. It uses all the device-days of October, thus the light gets no panel days.
+    // The battery is empty on June 1, and the power takes all of the charge to its stop in November. Thus the light stops on day 0.
+    const layer = twoDraws(1000, 100, { id: "bank", resource: "battery", amount: 0, capacity: 6000 });
+    expect(checkEndurance(layer).filter((fault) => fault.level === "error")).toEqual([]);
+    const result = enduranceOf(layer, out(layer), options);
+    expect(result.needs["power"]?.days).toBeCloseTo(153 + 2900 / 400, 6);
+    expect(result.needs["light"]?.days).toBeCloseTo(0, 6);
+  });
+
+  it("gives the lower draw the level that the higher draw leaves", () => {
+    // The power takes 300 Wh a day, and the panel gives it in each month: 300 Wh a day in December and January.
+    // The power keeps all the device-days of December, thus the light gets no panel days. It takes from the battery only.
+    // The battery has 3000 Wh on June 1. The power charges it with 3000 Wh in June, the most and the earliest charge.
+    // In June, the takes are not more than the level on June 1: the light holds 3000 / 700 days.
+    // On July 1, the light holds again with the 3000 Wh of the charge, for 3000 / 700 days.
+    const layer = twoDraws(300, 700, { id: "bank", resource: "battery", amount: 3000, capacity: 6000 });
+    expect(checkEndurance(layer).filter((fault) => fault.level === "error")).toEqual([]);
+    const result = enduranceOf(layer, out(layer), options);
+    expect(result.needs["power"]).toMatchObject({ days: 365, atHorizon: true });
+    const light = result.needs["light"];
+    expect(light?.days).toBeCloseTo(3000 / 700, 6);
+    expect(spans(light?.again)).toEqual([[30, Number((30 + 3000 / 700).toFixed(6))]]);
+    expect(light?.takes["battery"]).toBeCloseTo(6000, 6);
+    expect(light?.binding).toEqual(["battery"]);
+    // With no capacity, the battery gets no charge: the power holds the horizon, and the light holds 3000 / 700 days.
+    const plain = enduranceOf(twoDraws(300, 700, { id: "bank", resource: "battery", amount: 3000 }), out(layer), options);
+    expect(plain.needs["power"]).toMatchObject({ days: 365, atHorizon: true });
+    expect(plain.needs["light"]?.days).toBeCloseTo(3000 / 700, 6);
   });
 
   it("refuses a bad capacity, a capacity with a due date, and a resource with a mix of stores", () => {

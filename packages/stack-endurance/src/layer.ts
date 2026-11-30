@@ -37,8 +37,8 @@ export interface Store {
    *   the takes of the store are not more than its level at the start of the segment. Also the level at the start plus
    *   the charge of the segment is not more than the capacity. Thus each order of the takes and the charges in the
    *   segment is a plan: this is the safe side.
-   * - The sweep of `enduranceOf` takes one draw at a time, and it gives no charge. There, the store has the safe side of a
-   *   store with no capacity (the follow-up M2-solar-charge-sweep).
+   * - The sweep of `enduranceOf` gives the charge with the same programs, one draw at a time (M2-solar-charge-sweep, since 0.8.23).
+   *   A lower draw takes only the level that the higher draws leave.
    * - A source is a converter with a limit `perDay` and no inputs. A maker with inputs gives no charge, because its
    *   inputs keep to the day of the take.
    * - The stores of one resource all have a capacity, or none has one. A store with a capacity has no due date.
