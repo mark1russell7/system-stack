@@ -281,6 +281,8 @@ The cited constants:
 
 The two sources are works of the United States federal government (the license `us-public-domain` of guidebook).
 
+The water constants (`WATER_SPECIFIC_HEAT`, `WATER_DENSITY_MIN`, `WATER_DENSITY_MAX` and `BOIL_CELSIUS`), their sources and the type `CookConstant` are in one module, `src/water-facts.ts`. The cook, stove, water, heat, rain and mix modules import it. The package root gives the same names as before.
+
 ## The water of a raw source
 
 Since 0.10.15, `waterTreatFragment` makes raw water safe to drink, as converters of an endurance layer. Raw water is water from a spring, a stream, a pond or rain. Each converter takes raw water (`water.raw`) and a treatment supply. It gives the same volume of safe water in `water.stored`, the resource of the drinking water.

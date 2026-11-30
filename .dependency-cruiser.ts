@@ -34,6 +34,14 @@ const config: Config = boundaries(import.meta.dirname, {
         pathNot: "^packages/stack-$1/|node_modules/@mark1russell7/stack-$1/",
       },
     },
+    {
+      name: "no-import-cycle",
+      severity: "error",
+      comment: "A source file of stack-needs does not import itself through other files. Move the shared values to a leaf module that the two files import.",
+      // Only stack-needs for now: stack-endurance, stack-hazards and stack-tofu have import cycles today.
+      from: { path: "^packages/stack-needs/" },
+      to: { circular: true },
+    },
   ],
 });
 export default config;

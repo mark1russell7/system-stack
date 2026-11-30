@@ -2,8 +2,9 @@ import { checkSources } from "@mark1russell7/guidebook";
 import type { StoveFacts, SupplyCatalog } from "@mark1russell7/market/supplies";
 import { checkEndurance, enduranceOf, hasEnduranceError, joinEndurance, type CaseCuts, type EnduranceLayer } from "@mark1russell7/stack-endurance";
 import { describe, expect, it } from "vitest";
-import { WATER_SPECIFIC_HEAT, type StoveShare } from "./cook.ts";
+import type { StoveShare } from "./cook.ts";
 import { STORED_WATER, WATER_NEED } from "./uses.ts";
+import { WATER_SPECIFIC_HEAT } from "./water-facts.ts";
 import {
   BLEACH_DOSES,
   BLEACH_STOCK,

@@ -1,10 +1,11 @@
 import type { Source } from "@mark1russell7/guidebook";
 import { fuelEnergyPerMass, type SupplyCatalog } from "@mark1russell7/market/supplies";
 import { valueIn } from "@mark1russell7/quantity";
-import type { CookCheck, CookConstant, CookRead } from "./cook.ts";
+import type { CookRead } from "./cook.ts";
 import { WARMTH_NEED } from "./daily.ts";
 import type { FragmentResource, FragmentStore } from "./household.ts";
 import { inUnit } from "./stove.ts";
+import type { CookCheck, CookConstant } from "./water-facts.ts";
 
 // The space heat of a home from a stored fuel, as converters of an endurance layer (M2-heat-stove). Since 0.10.16.
 // A wood stove, a propane heater and a kerosene heater each change 1 unit of fuel into the warmth need `warmth.shelter`, in `kWh`.

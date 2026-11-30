@@ -1,6 +1,6 @@
 import type { Source } from "@mark1russell7/guidebook";
-import type { CookCheck, CookConstant } from "./cook.ts";
 import type { FragmentResource } from "./household.ts";
+import type { CookCheck, CookConstant } from "./water-facts.ts";
 import { RAW_WATER } from "./water.ts";
 
 // The catch of rain from a roof into a tank, as a source converter of an endurance layer (M2-water-rain). Since 0.10.17.
