@@ -10,8 +10,9 @@ Each function is a plain function with no clock and no network.
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/system-stack` | The records of a stack, the parts that work, the paths and the stop sets, the checks, the check of the layers, the join of stacks, the hold of known faults, the cuts of a case and a sample stack. |
-| `@mark1russell7/system-stack/schema` | `stackSchema`, the zod schema of a stack, `parseStack`, `formErrors` for the layers of add-ons, and `parseKnown` for a list of known faults. |
+| `@mark1russell7/system-stack` | The records of a stack, the parts that work, the paths and the stop sets, the checks, the check of the layers, the reach check, the join of stacks, the hold of known faults, the cuts of a case and a sample stack. |
+| `@mark1russell7/system-stack/schema` | `stackSchema`, the zod schema of a stack, `parseStack`, `formErrors` for the layers of add-ons, `parseKnown` for a list of known faults, and `parseReach` for a list of reach rules. |
+| `@mark1russell7/system-stack/catalog` | `SYSTEM_LAYERS`, the layers of a computer system, and `SYSTEM_REACH`, their reach rules. |
 
 The root entry has no schema library. Thus a page that only asks which parts work gets no zod.
 
@@ -191,6 +192,32 @@ holdKnown(faults, known, { today: "2026-11-18" });
 ```
 
 A file of known faults has the format `known/1`: `{ "schema": "known/1", "known": [...] }`. `parseKnown` of the entry `/schema` reads it.
+
+## The reach check
+
+A risk query sees only the parts that the records have. A host with no record of its power has no single point of failure in its power, also when it has one. The reach check finds each gap of this type.
+
+`checkReach(stack, rules)` examines each part of the kind of a rule. The part must need a part of each layer of the rule, directly or through other parts.
+
+- A layer is one kind, or a list of kinds. A part of one kind of the list satisfies the layer.
+- A need through an `any` list counts. The check examines the records, not the chance that they work.
+- Each missing layer gives one fault with the code `reach-missing`. The field `at` is the part, and `other` is the layer.
+- A rule can set the `level` of its faults, and a `reason`. The message of a fault ends with the reason.
+
+```ts
+import { checkReach } from "@mark1russell7/system-stack";
+
+const stack = { schema: "stack/1" as const, parts: [{ id: "p", kind: "power" }, { id: "h", kind: "host", needs: ["p"] }] };
+
+checkReach(stack, [{ kind: "host", reaches: ["power", "site"] }]);
+// => [{ level: "error", code: "reach-missing", at: "h", other: "site", message: 'The host "h" needs no part of the layer "site".' }]
+```
+
+The root entry names no layer. The entry `/catalog` has a default dataset: `SYSTEM_LAYERS`, the layers of a computer system from the country to the device, and `SYSTEM_REACH`, their rules. For example, a host needs a machine, a site, power, a network and a DNS resolver. A site needs a region, and a region needs a country.
+
+A gap that the owner accepts goes to a list `known/1`, with the code `reach-missing`, the part in `at` and the layer in `other`. `holdKnown` then makes its error a warning until the last date.
+
+A file of reach rules has the format `reach/1`: `{ "schema": "reach/1", "rules": [...] }`. `parseReach` of the entry `/schema` reads it.
 
 ## The cuts of a case
 

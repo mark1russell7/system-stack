@@ -1,5 +1,6 @@
 import * as layers from "@mark1russell7/coeval/layers";
 import { describe, expect, it } from "vitest";
+import * as catalog from "./catalog.ts";
 import * as entry from "./index.ts";
 import * as schema from "./schema.ts";
 
@@ -29,13 +30,39 @@ describe("the root entry", () => {
     expect(entry.KNOWN_CODES).toEqual(["known-date", "known-twice", "known-old", "known-unused"]);
   });
 
+  it("has the reach check, with no layer of its own", () => {
+    expect(entry.REACH_SCHEMA).toBe("reach/1");
+    expect(entry.REACH_CODES).toEqual(["reach-missing"]);
+    for (const name of ["checkReach", "layerName"] as const) expect(entry[name]).toBeTypeOf("function");
+    for (const name of ["SYSTEM_LAYERS", "SYSTEM_REACH"]) expect(entry).not.toHaveProperty(name);
+  });
+
   it("has no schema", () => {
-    for (const name of ["stackSchema", "parseStack", "formErrors", "knownListSchema", "parseKnown"]) expect(entry).not.toHaveProperty(name);
+    for (const name of ["stackSchema", "parseStack", "formErrors", "knownListSchema", "parseKnown", "reachRulesSchema", "parseReach"]) expect(entry).not.toHaveProperty(name);
   });
 });
 
 describe("the entry /schema", () => {
-  it("has the schemas and the reads of a stack and of a list of known faults", () => {
-    expect(Object.keys(schema).sort()).toEqual(["formErrors", "knownFaultSchema", "knownListSchema", "needSchema", "parseKnown", "parseStack", "partSchema", "stackSchema"]);
+  it("has the schemas and the reads of a stack, of a list of known faults and of a list of reach rules", () => {
+    expect(Object.keys(schema).sort()).toEqual([
+      "formErrors",
+      "knownFaultSchema",
+      "knownListSchema",
+      "needSchema",
+      "parseKnown",
+      "parseReach",
+      "parseStack",
+      "partSchema",
+      "reachRuleSchema",
+      "reachRulesSchema",
+      "stackSchema",
+    ]);
+  });
+});
+
+describe("the entry /catalog", () => {
+  it("has the layers of a computer system and their reach rules, and nothing more", () => {
+    expect(Object.keys(catalog).sort()).toEqual(["SYSTEM_LAYERS", "SYSTEM_REACH"]);
+    expect(catalog.SYSTEM_REACH.schema).toBe(entry.REACH_SCHEMA);
   });
 });
