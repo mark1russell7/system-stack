@@ -1,5 +1,5 @@
 import { canonicalJson, seedOf } from "@mark1russell7/rigor-generators";
-import { greenwoodRead, kaplanMeier, survivalBootstrap, survivalCombination, Z95, type GreenwoodRead, type SurvivalCurve, type SurvivalTerm, type TimeToEvent } from "@mark1russell7/rigor-statistics";
+import { greenwoodRead, kaplanMeier, survivalBootstrapMany, survivalCombination, Z95, type GreenwoodRead, type SurvivalCurve, type SurvivalTerm, type TimeToEvent } from "@mark1russell7/rigor-statistics";
 import { countsFault, sumsFault, type DurationCounts, type DurationSums } from "@mark1russell7/system-stack";
 import { deviceKey } from "./converter.ts";
 import { enduranceOf, type CaseOptions } from "./endurance.ts";
@@ -54,6 +54,13 @@ export interface ChanceInterval {
   readonly runs?: number | undefined;
 }
 
+/** The 95% interval of the change of the chance for each curve of the stop (`SensitivityChance.intervals`). Since 0.8.32. */
+export interface CurveIntervals {
+  readonly event: ChanceInterval;
+  readonly independent: ChanceInterval;
+  readonly upper: ChanceInterval;
+}
+
 /**
  * The change in the chance that a draw gets its need through the event (`DrawOutlook.lasts`), for one input.
  * The chance comes from the curves of the stop. Only the days change, so the curves are the same before and after.
@@ -73,9 +80,19 @@ export interface SensitivityChance {
    * - With one cut, the three curves of the stop are the curve of the cut, so the three changes are equal.
    *   The interval comes from the delta method (`survivalCombination`).
    * - With two or more cuts, the curves of the stop are not smooth functions of the curves of the cuts. Thus the delta method does not apply.
-   *   The interval comes from a parametric bootstrap of the curves of the cuts (since 0.8.31). It is for `change.event` only.
+   *   The interval comes from a parametric bootstrap of the curves of the cuts (since 0.8.31).
+   * - It is equal to `intervals.event`. `intervals` also gives the intervals of the independent and upper curves.
    */
   readonly interval?: ChanceInterval | undefined;
+  /**
+   * The 95% interval of the change of each curve of the stop. It is present when `interval` is present. Since 0.8.32.
+   *
+   * - With one cut, the three changes are equal. Thus the three intervals are the interval of the delta method.
+   * - With two or more cuts, one bootstrap gives the three intervals. Each run makes the three curves of the stop from the same drawn curves.
+   * - When `StopCurves.independentUpper` is true, the independent curve is the upper curve. Then their intervals are equal.
+   * - Each interval has the rules of `interval`, and the same kink caveat. The upper curve has a kink where the sum of the chances reaches 1.
+   */
+  readonly intervals?: CurveIntervals | undefined;
   /** The values before the step at the two ends of the sampling bands of the cuts (`DrawOutlook.band`). */
   readonly beforeBand?: DrawBand | undefined;
   /** The values after the step at the two ends of the sampling bands of the cuts. */
@@ -340,27 +357,32 @@ function clampOf(before: number, after: number, horizon: number): (value: number
 }
 
 /**
- * This function gives the interval of the change of the chance of the event curve.
- * The interval comes from a parametric bootstrap of the curves of two or more cuts.
+ * This function gives the intervals of the change of the chance of the three curves of the stop.
+ * The intervals come from one parametric bootstrap of the curves of two or more cuts.
  *
  * - Each run draws the curve of each used cut with `survivalDraw` of rigor-statistics, at the points of its curve.
- * - The run makes the event curve of the stop from the drawn curves, with the same minimal sets (`StopRebuild.eventWith`).
- * - It reads the chance before and after the step as `caseOutlook` reads `lasts`. The statistic is the change.
- * - The interval is the percentile interval of `survivalBootstrap`, clamped as the interval of one cut.
- * - When the days do not change in the horizon, the change is 0 in each run. Then the interval is 0 to 0 with no runs.
- * - The seed is the hash of the case, the need and the input. Thus the same query gives the same interval.
+ * - The run makes the three curves of the stop from the drawn curves, with the same minimal sets (`StopRebuild.curvesWith`).
+ * - It reads the chance of each curve before and after the step as `caseOutlook` reads `lasts`. The three statistics are the changes.
+ * - The intervals are the percentile intervals of `survivalBootstrapMany`, clamped as the interval of one cut.
+ *   The draws are those of `survivalBootstrap` with the same seed. Thus the event interval is the event interval of 0.8.31.
+ * - When the days do not change in the horizon, the change is 0 in each run. Then each interval is 0 to 0 with no runs.
+ * - The seed is the hash of the case, the need and the input. Thus the same query gives the same intervals.
  */
-function cutsChangeInterval(cuts: ManyCuts, before: number, after: number, horizon: number, runs: number, seed: number): ChanceInterval {
-  if (before === after || (before >= horizon && after >= horizon)) return { se: 0, low: 0, high: 0, runs };
+function cutsChangeIntervals(cuts: ManyCuts, before: number, after: number, horizon: number, runs: number, seed: number): CurveIntervals {
+  if (before === after || (before >= horizon && after >= horizon)) {
+    const none: ChanceInterval = { se: 0, low: 0, high: 0, runs };
+    return { event: none, independent: none, upper: none };
+  }
   const lasts = (curve: Survival, days: number): number => (days >= horizon ? 1 : 1 - survivalAt(curve, days));
-  const statistic = (chances: readonly (readonly number[])[]): number => {
+  const statistics = (chances: readonly (readonly number[])[]): number[] => {
     const curves = cuts.reads.map((reads, k): Survival => reads.map((read, at): [number, number] => [read.time, chances[k]?.[at] ?? 0]));
-    const event = cuts.stop.eventWith(curves);
-    return lasts(event, after) - lasts(event, before);
+    const stop = cuts.stop.curvesWith(curves);
+    return [stop.event, stop.independent, stop.upper].map((curve) => lasts(curve, after) - lasts(curve, before));
   };
-  const { low, high } = survivalBootstrap(cuts.reads, statistic, { runs, seed });
   const clamp = clampOf(before, after, horizon);
-  return { se: (high - low) / (2 * Z95), low: clamp(low), high: clamp(high), runs };
+  const [event, independent, upper] = survivalBootstrapMany(cuts.reads, statistics, { runs, seed }).map(({ low, high }): ChanceInterval => ({ se: (high - low) / (2 * Z95), low: clamp(low), high: clamp(high), runs }));
+  if (event === undefined || independent === undefined || upper === undefined) throw new Error("survivalBootstrapMany gave fewer than 3 intervals.");
+  return { event, independent, upper };
 }
 
 /** This function compares two inputs for the rank: the sums of the levels in the order of the levels, the largest first, then the key. */
@@ -398,13 +420,13 @@ function rankOrder(levels: readonly string[]): (a: SensitivityInput, b: Sensitiv
  * - With one cut, the interval comes from the delta method of the Greenwood sums.
  * - With two or more cuts, the interval comes from a parametric bootstrap of the curves of the cuts (`survivalBootstrap` of rigor-statistics).
  *   Each run draws each curve, makes the event curve of the stop from the drawn curves, and reads the change. The draws of the cuts are independent.
- * - The bootstrap interval is for `change.event` only. The type has one interval, so the independent and upper curves have none.
- * - The bootstrap is correct only for large samples. At a kink of the event curve, its coverage is less than 95%.
+ * - `intervals` gives the interval of the change of each of the three curves. One bootstrap gives the three, from the same runs (since 0.8.32).
+ * - The bootstrap is correct only for large samples. At a kink of a curve, its coverage is less than 95%.
  *   An example is two cuts with equal curves under a maximum: the coverage of a percentile interval is near 0.89 there.
  * - The seed of the bootstrap is the hash of the case, the need and the input. The same query gives the same interval.
  *
  * The cost is one `enduranceOf` and one `caseOutlook` for each input, and one `stopRebuild` for each draw of the base.
- * With two or more cuts, the interval of each draw and each input adds `runs` draws of the curves and `runs` uses of `eventStop`.
+ * With two or more cuts, the intervals of each draw and each input add `runs` draws of the curves and `runs` uses of `StopRebuild.curvesWith`.
  * The function is pure.
  *
  * @param layer - The endurance layer
@@ -444,12 +466,13 @@ export function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, 
       const to = outlook?.get(need);
       const read = counted.get(need);
       const moved = from === undefined || to === undefined ? undefined : minus(to.lasts, from.lasts);
-      const interval =
-        read === undefined || from === undefined || to === undefined || moved === undefined
-          ? undefined
-          : read.kind === "one"
-            ? changeInterval(read.curve, from.days, to.days, horizon, moved.event)
-            : cutsChangeInterval(read.cuts, from.days, to.days, horizon, runs, seedOf(canonicalJson([caseCuts.case, need, variant.id])));
+      const one = read?.kind === "one" && from !== undefined && to !== undefined && moved !== undefined ? changeInterval(read.curve, from.days, to.days, horizon, moved.event) : undefined;
+      const intervals: CurveIntervals | undefined =
+        one !== undefined
+          ? { event: one, independent: one, upper: one }
+          : read?.kind === "many" && from !== undefined && to !== undefined
+            ? cutsChangeIntervals(read.cuts, from.days, to.days, horizon, runs, seedOf(canonicalJson([caseCuts.case, need, variant.id])))
+            : undefined;
       const chance =
         from === undefined || to === undefined || moved === undefined
           ? {}
@@ -460,7 +483,7 @@ export function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, 
                 change: moved,
                 ...(from.band === undefined ? {} : { beforeBand: from.band }),
                 ...(to.band === undefined ? {} : { afterBand: to.band }),
-                ...(interval === undefined ? {} : { interval }),
+                ...(intervals === undefined ? {} : { interval: intervals.event, intervals }),
               },
             };
       return { need, level, before: held.days, after: days, change, perUnit: change / Math.abs(variant.delta), ...chance };

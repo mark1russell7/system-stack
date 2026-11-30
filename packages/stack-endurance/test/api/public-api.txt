@@ -13,6 +13,7 @@ CaseOptions: build/index.d.ts#CaseOptions
 CaseOutlook: build/index.d.ts#CaseOutlook
 ChanceInterval: build/index.d.ts#ChanceInterval
 Converter: build/layer.chunk.d.ts#Converter
+CurveIntervals: build/index.d.ts#CurveIntervals
 CurveValues: build/index.d.ts#CurveValues
 type Cut: @mark1russell7/system-stack#Cut (external)
 type CutBound: @mark1russell7/system-stack#CutBound (external)
@@ -171,6 +172,13 @@ export interface ChanceInterval {
   readonly runs?: number | undefined;
 }
 
+### build/index.d.ts#CurveIntervals
+export interface CurveIntervals {
+  readonly event: ChanceInterval;
+  readonly independent: ChanceInterval;
+  readonly upper: ChanceInterval;
+}
+
 ### build/index.d.ts#CurveValues
 export interface CurveValues {
   readonly event: number;
@@ -326,6 +334,7 @@ export interface SensitivityChance {
   readonly after: CurveValues;
   readonly change: CurveValues;
   readonly interval?: ChanceInterval | undefined;
+  readonly intervals?: CurveIntervals | undefined;
   readonly beforeBand?: DrawBand | undefined;
   readonly afterBand?: DrawBand | undefined;
 }
