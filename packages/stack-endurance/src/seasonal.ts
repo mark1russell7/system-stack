@@ -101,8 +101,8 @@ export function seasonPlan(
     const capacity = Math.max(capacities.get(resource) ?? 0, toNumber(lot.amount));
     return { resource, capacity: exact(capacity), lot, sources: sourcesOf(resource) };
   });
-  const months = edges.slice(0, -1).map((edge) => (shares.size === 0 ? 0 : monthOf(supply.start, edge)));
-  return { parts: all, caseCuts, draws, devices, lots, edges, shares, months, charges };
+  const monthOfSegment = edges.slice(0, -1).map((edge) => (shares.size === 0 ? 0 : monthOf(supply.start, edge)));
+  return { parts: all, caseCuts, draws, devices, lots, edges, shares, months: monthOfSegment, charges };
 }
 
 /** The first stop of a draw whose days are fixed. */
