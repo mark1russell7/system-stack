@@ -187,6 +187,7 @@ if (storm !== undefined) {
 
 - The function finds the best share of the stores and of the runs of the converters. It does not use the take order.
 - It solves a linear program with exact rationals (`@mark1russell7/linear`). Only the change back to a number rounds.
+- Each later objective starts from the optimal basis of the objective before it (the warm start of `@mark1russell7/linear`). Thus it does no phase 1.
 - The variables are the days, the take of each direct use, the runs of each converter, and the share of each stock for each draw.
 - Each draw of the set gets `d` times its demand. The takes of a resource are not more than its stock plus the gifts of its makers.
 - The runs of a converter with a limit `perDay` are not more than `perDay` times `devices` times `d`. The converters of one device share the limit.

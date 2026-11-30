@@ -477,8 +477,9 @@ export function firstStop(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedStop
     if (segment + 1 < segments && equals(days, end)) continue;
     // The later objectives keep the days of the first objective as a row. This is the row that solveLexicographic adds, thus
     // the program does not solve the first objective again (M2-sweep-speed).
+    // With two later objectives, the second one starts from the optimal basis of the first one (M2-linear-warm-start).
     const later = tail(step);
-    const full = later.length === 0 ? solved : solveLexicographic([...step.program.constraints(), { coefficients: most.coefficients, relation: "=", rhs: days }], later);
+    const full = later.length === 0 ? solved : solveLexicographic([...step.program.constraints(), { coefficients: most.coefficients, relation: "=", rhs: days }], later, { warm: true });
     if (full.status !== "optimal") throw new Error("The step of a season has no optimum for its later objectives.");
     const first = solved.stages[0]?.result;
     return { step, x: full.x, dual: first?.status === "optimal" ? first.dual : [], days, atHorizon: segment + 1 === segments && equals(days, end) };
@@ -657,7 +658,8 @@ export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedSto
   objectives.push(leastShares(plan, cells, program.count));
   objectives.push({ sense: "min", coefficients: dense(fewestRow(cells.flatMap((cell) => [...cell.block.runs])), program.count) });
   if (fill) objectives.push(mostCharge(plan, charges, program.count));
-  const solved = solveLexicographic(program.constraints(), objectives);
+  // Each later stage starts from the optimal basis of the stage before it (M2-linear-warm-start). This program has the most stages.
+  const solved = solveLexicographic(program.constraints(), objectives, { warm: true });
   if (solved.status !== "optimal") throw new Error("The last program of the best endurance with a season has no optimum. The point of the last step is a point of it.");
   const x = solved.x;
   const rests = fill ? restsOf(plan, cells, x, charges) : undefined;
