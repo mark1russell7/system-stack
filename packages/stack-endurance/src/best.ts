@@ -111,6 +111,8 @@ export function bestEndurance(layer: EnduranceLayer, caseCuts: CaseCuts, options
     let open = level;
     while (open.length > 0) {
       const step = buildStep(parts, caseCuts, draws, fixed, open, devices, "span", horizon);
+      // This solve stays cold (M2-linear-warm-start). No objective fixes the shares of the stocks, thus the fewest runs can have a tie.
+      // The point x gives the device-days that each fixed draw keeps for the later steps. A different optimal point can change their days.
       const solved = solveLexicographic(step.program.constraints(), [
         { sense: "max", coefficients: dense(new Map([[step.floor, ONE]]), step.program.count) },
         { sense: "min", coefficients: dense(fewestRow(step.openRuns), step.program.count) },
@@ -155,7 +157,8 @@ export function bestEndurance(layer: EnduranceLayer, caseCuts: CaseCuts, options
     { sense: "min", coefficients: dense(least, last.program.count) },
     { sense: "min", coefficients: dense(fewestRow(last.blocks.flatMap((block) => [...block.runs])), last.program.count) },
   ];
-  const solved = solveLexicographic(last.program.constraints(), objectives);
+  // The second stage starts from the optimal basis of the first stage (M2-linear-warm-start). No later program reads this point.
+  const solved = solveLexicographic(last.program.constraints(), objectives, { warm: true });
   if (solved.status !== "optimal") throw new Error("The last program of the best endurance has no optimum. The point of the last step is a point of it.");
   const withStore = new Set(layer.stores.map((store) => store.resource));
   for (const block of last.blocks) {

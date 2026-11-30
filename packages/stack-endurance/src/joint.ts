@@ -137,7 +137,8 @@ export function jointDays(layer: EnduranceLayer, caseCuts: CaseCuts, options: Ca
     { sense: "min", coefficients: dense(least, program.count) },
     { sense: "min", coefficients: dense(fewestRow(runCols), program.count) },
   ];
-  const solved = solveLexicographic(program.constraints(), objectives);
+  // Each later stage starts from the optimal basis of the stage before it (M2-linear-warm-start). No later program reads this point.
+  const solved = solveLexicographic(program.constraints(), objectives, { warm: true });
   // The point 0 is feasible and the later objectives are not less than 0. So only an unbounded first stage has no optimum.
   if (solved.status !== "optimal") return endless;
 

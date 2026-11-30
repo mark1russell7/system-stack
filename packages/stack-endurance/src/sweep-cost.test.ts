@@ -5,14 +5,19 @@ import { type CaseCuts, ENDURANCE_SCHEMA, type EnduranceLayer } from "./layer.ts
 
 // The probe of the cost of a query with a season (M2-sweep-speed). It counts the linear programs that one query solves.
 // A count is the same on each machine. A time is not, thus a time limit comes from CI runs only.
-const count = vi.hoisted(() => ({ programs: 0 }));
+// The mode sets the warm start of each solve (M2-linear-warm-start). "as-is" keeps the option of the caller.
+type Mode = "as-is" | "warm" | "cold";
+const count = vi.hoisted(() => ({ programs: 0, pivots: 0, mode: "as-is" as Mode }));
 vi.mock("@mark1russell7/linear", async (importOriginal) => {
   const real = await importOriginal<typeof import("@mark1russell7/linear")>();
   return {
     ...real,
     solveLexicographic: (...args: Parameters<typeof real.solveLexicographic>) => {
-      const result = real.solveLexicographic(...args);
+      const [constraints, objectives, options] = args;
+      const mode = count.mode;
+      const result = real.solveLexicographic(constraints, objectives, mode === "as-is" ? options : { ...options, warm: mode === "warm" });
       count.programs += result.stages.length;
+      for (const stage of result.stages) count.pivots += stage.pivots ?? 0;
       return result;
     },
   };
@@ -57,5 +62,31 @@ describe("the count of the linear programs of a query with a season (M2-sweep-sp
     // Six segments, one later objective, and four objectives of the last program.
     const full = charging(6000);
     expect(programsOf(() => bestEndurance(full, out(full), options))).toBeLessThanOrEqual(6 + 1 + 4);
+  });
+});
+
+/** This function gives the results of the queries of the probe in one mode, and the sum of their pivots. */
+const queriesIn = (mode: Mode): { results: unknown[]; pivots: number } => {
+  count.mode = mode;
+  count.pivots = 0;
+  try {
+    const full = charging(6000);
+    const small = charging(2000);
+    const results = [enduranceOf(full, out(full), options), enduranceOf(small, out(small), options), bestEndurance(full, out(full), options)];
+    return { results, pivots: count.pivots };
+  } finally {
+    count.mode = "as-is";
+  }
+};
+
+describe("the warm start of the linear programs of a query with a season (M2-linear-warm-start)", () => {
+  // The gate: the warm start must lower the work count, with the same results.
+  // The layer has one draw and one store. Thus we do not expect a tie in a last objective, and the test compares the full results.
+  it("gives the same results as the cold solve, with fewer pivots", () => {
+    const cold = queriesIn("cold");
+    const warm = queriesIn("warm");
+    expect(warm.results).toEqual(cold.results);
+    expect(cold.pivots).toBeGreaterThan(0);
+    expect(warm.pivots).toBeLessThan(cold.pivots);
   });
 });
