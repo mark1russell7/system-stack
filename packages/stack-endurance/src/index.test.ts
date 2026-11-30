@@ -23,6 +23,7 @@ describe("the root entry", () => {
       "checkEndurance",
       "hasEnduranceError",
       "joinEndurance",
+      "enduranceSensitivity",
     ] as const) {
       expect(entry[name], name).toBeTypeOf("function");
     }
