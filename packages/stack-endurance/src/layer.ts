@@ -103,7 +103,7 @@ export interface Converter {
   readonly id: string;
   /** The `id` of the device in the stack. The converter stops when the device stops. */
   readonly device?: string | undefined;
-  /** The resources that one run takes. */
+  /** The resources that one run takes. A converter with a limit `perDay` more than 0 can take nothing: a source, for example a solar panel. */
   readonly takes: readonly { readonly resource: string; readonly amount: number }[];
   /** The need or the resource that one run gives, and its amount. A chain of converters cannot make a resource from itself. */
   readonly gives: Gift;
@@ -120,6 +120,15 @@ export interface Converter {
    * draw falls short, also when the stores of the converter have more.
    */
   readonly perDay?: number | undefined;
+  /**
+   * The share of the limit `perDay` in each month, from 0 to 1, January first: 12 numbers (M2-solar). In a day of month
+   * `m`, the device-days of the converter are `devices` times `monthly[m]`. Thus a solar panel gives `perDay` times
+   * `monthly[m]` runs in a day of month `m`. The converters of one `device` have the same shares.
+   *
+   * With `monthly`, the converter needs `perDay`, and it has no season. The queries then read the days in segments that
+   * also end at the start of each month. The energy of a day that no draw takes is lost: a store does not take it.
+   */
+  readonly monthly?: readonly number[] | undefined;
   /**
    * The count of devices of the converter, a whole number of 1 or more. The default is 1. It has an effect only with
    * `perDay`. The converters of one `device` give one count. When the part `device` stops, all the devices stop.

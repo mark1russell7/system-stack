@@ -1,13 +1,14 @@
 import { type Objective, solveLexicographic } from "@mark1russell7/linear";
 import { add, div, equals, mul, neg, ONE, type Rational, sign, sub, toNumber, ZERO } from "@mark1russell7/rational";
-import { drawDemand, type HarvestLot, type SeasonSupply } from "./endurance.ts";
-import type { CaseCuts, Converter, Draw, DrawEndurance, EnduranceLayer } from "./layer.ts";
+import { drawDemand, type HarvestLot, monthEdges, monthlyShares, monthOf, type SeasonSupply, shareOf } from "./endurance.ts";
+import type { CaseCuts, Converter, Draw, DrawEndurance, EnduranceLayer, IsoDate } from "./layer.ts";
 import { type CaseParts, caseParts, deviceUse, drawBlock, type DrawBlock, fewestRow, partsOf, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
 
 // The linear programs of a case with a season (M2-grow-share): the best endurance and the joint days with harvests.
 // The days go in segments. A segment ends at each harvest day, at each spoil day and at the horizon. In a segment,
 // no lot comes and no lot spoils, so the programs over the totals of a segment are exact. The root entry does not give them.
+// With shares `monthly` (M2-solar), a segment also ends at the start of each month, so the device-days of a segment are exact too.
 
 /** A lot of the programs: a store (day 0, no spoil day) or the rest of a harvest after the sowings. */
 export interface PlanLot {
@@ -29,8 +30,12 @@ export interface SeasonPlan {
   /** The count of devices of each key. */
   readonly devices: ReadonlyMap<string, number>;
   readonly lots: readonly PlanLot[];
-  /** The ends of the segments: 0, each harvest day and each spoil day in the horizon, and the horizon. */
+  /** The ends of the segments: 0, each harvest day and each spoil day in the horizon, and the horizon. With shares, also the start of each month. */
   readonly edges: readonly number[];
+  /** The shares `monthly` of each device key (M2-solar). A key with no shares has the share 1 in each month. */
+  readonly shares: ReadonlyMap<string, readonly number[]>;
+  /** The month of each segment, 0 for January. */
+  readonly months: readonly number[];
 }
 
 /**
@@ -47,8 +52,10 @@ export function seasonPlan(supply: SeasonSupply, parts: CaseParts, caseCuts: Cas
     ...harvests.map((lot) => ({ resource: lot.resource, day: Math.max(0, lot.day), spoils: lot.spoils, amount: exact(lot.amount), origin: lot.origin })),
   ];
   const inside = (day: number): boolean => day > 0 && day < supply.horizon;
-  const edges = [...new Set([0, supply.horizon, ...lots.flatMap((lot) => [lot.day, lot.spoils]).filter(inside)])].sort((a, b) => a - b);
-  return { parts: all, caseCuts, draws, devices, lots, edges };
+  const shares = monthlyShares([...all.cooks, ...all.makers]);
+  const months = shares.size === 0 ? [] : monthEdges(supply.start, supply.horizon);
+  const edges = [...new Set([0, supply.horizon, ...months, ...lots.flatMap((lot) => [lot.day, lot.spoils]).filter(inside)])].sort((a, b) => a - b);
+  return { parts: all, caseCuts, draws, devices, lots, edges, shares, months: edges.slice(0, -1).map((edge) => (shares.size === 0 ? 0 : monthOf(supply.start, edge))) };
 }
 
 /** The first stop of a draw whose days are fixed. */
@@ -173,9 +180,14 @@ function addFixed(program: Program, plan: SeasonPlan, fixed: ReadonlyMap<string,
   return kept;
 }
 
-/** This function gives the device-days of each day that the fixed draws leave in a segment. */
+/** The share of the device-days of a key in a segment (M2-solar): its share `monthly` in the month of the segment, or 1. */
+function shareIn(plan: SeasonPlan, segment: number, key: string): number {
+  return shareOf(plan.shares, key, plan.months[segment] ?? 0);
+}
+
+/** This function gives the device-days of each day that the fixed draws leave in a segment: the devices times the share, less the kept device-days. */
 function roomOf(plan: SeasonPlan, kept: ReadonlyMap<number, ReadonlyMap<string, Rational>>, segment: number, key: string, devices: number): Rational {
-  const left = sub(exact(plan.devices.get(key) ?? devices), kept.get(segment)?.get(key) ?? ZERO);
+  const left = sub(mul(exact(plan.devices.get(key) ?? devices), exact(shareIn(plan, segment, key))), kept.get(segment)?.get(key) ?? ZERO);
   return sign(left) > 0 ? left : ZERO;
 }
 
@@ -453,7 +465,11 @@ export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedSto
     if (sign(fed) <= 0) continue;
     const into = perDay.get(cell.draw.need) ?? new Map<string, number>();
     perDay.set(cell.draw.need, into);
-    for (const [key, limit] of deviceUse(cell.block.runs).limits) into.set(key, Math.max(into.get(key) ?? 0, toNumber(div(valueAt(limit.row, x), fed))));
+    // The use of a segment counts as its part of the share of the segment, as in `enduranceOf` (M2-solar).
+    for (const [key, limit] of deviceUse(cell.block.runs).limits) {
+      const share = shareIn(plan, cell.segment, key);
+      if (share > 0) into.set(key, Math.max(into.get(key) ?? 0, toNumber(div(valueAt(limit.row, x), fed)) / share));
+    }
   }
   return { needs, taken, perDay };
 }
@@ -508,10 +524,11 @@ export interface SeasonDraw {
  *
  * @param stock - The stocks that the higher draws leave.
  * @param lots - The rest of each harvest lot that the higher draws leave.
- * @param room - The device-days of each day that the higher draws leave, by the key of the device.
+ * @param room - The device-days of each day that the higher draws leave, by the key of the device, before the shares `monthly`.
+ * @param start - The first day of the event, for the months of the shares.
  */
-export function seasonDraw(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, caseCuts: CaseCuts, draw: Draw, stock: ReadonlyMap<string, number>, lots: readonly HarvestLot[], horizon: number, room: ReadonlyMap<string, number>): SeasonDraw {
-  const supply: SeasonSupply = { stock: new Map(stock), harvests: [], lots, horizon };
+export function seasonDraw(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, caseCuts: CaseCuts, draw: Draw, stock: ReadonlyMap<string, number>, lots: readonly HarvestLot[], horizon: number, room: ReadonlyMap<string, number>, start: IsoDate): SeasonDraw {
+  const supply: SeasonSupply = { stock: new Map(stock), harvests: [], lots, horizon, start };
   const plan = seasonPlan(supply, caseParts(layer, stoppedParts, supply.stock, new Set([draw.need])), caseCuts, [draw], room);
   const fixed = new Map<string, FixedStop>();
   const open = new Set([draw.need]);

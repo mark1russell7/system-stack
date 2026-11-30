@@ -15,7 +15,8 @@ import type { Converter, EnduranceLayer } from "./layer.ts";
  * - `endurance-part-unknown`: a supply, a device, the part of a store or a cut is not a part of the base stack.
  * - `endurance-range`: an amount, a rate, a count or a factor is not a finite number of 0 or more. Or a reach is not from 0 to 1.
  * - `endurance-date`: a date is not a date `YYYY-MM-DD`.
- * - `endurance-converter-empty`: a converter takes nothing, or it gives an amount of 0.
+ * - `endurance-converter-empty`: a converter takes nothing and has no limit `perDay` more than 0, or it gives an amount of 0.
+ *   A converter with a limit can take nothing: it is a source, for example a solar panel. Since 0.8.20 (M2-solar).
  * - `endurance-curve`: a survival curve does not start at `[0, 1]`, or it does not end at a chance of 0.
  *   Or its days do not increase, or its chance increases.
  * - `endurance-bound`: the bound of a cut is not a value of `CUT_BOUNDS` of the core. Since 0.8.4.
@@ -29,6 +30,8 @@ import type { Converter, EnduranceLayer } from "./layer.ts";
  * - `endurance-season`: the season of a converter has a day that is not `MM-DD`. Or its delay or its shelf life is not more than 0.
  *   Or its count of sowings is not a finite number of 0 or more. Or the converter with a season gives a need, or it has
  *   `perDay` or `devices`. Since 0.8.16 (M2-grow).
+ * - `endurance-monthly`: the shares `monthly` of a converter are not 12 numbers from 0 to 1. Or the converter has
+ *   `monthly` and no `perDay`, or a season. Or two converters of one device have different shares. Since 0.8.20 (M2-solar).
  */
 export const ENDURANCE_CODES: readonly [
   "endurance-twice",
@@ -47,6 +50,7 @@ export const ENDURANCE_CODES: readonly [
   "endurance-no-way",
   "endurance-cut-no-curve",
   "endurance-season",
+  "endurance-monthly",
 ] = [
   "endurance-twice",
   "endurance-level-unknown",
@@ -64,6 +68,7 @@ export const ENDURANCE_CODES: readonly [
   "endurance-no-way",
   "endurance-cut-no-curve",
   "endurance-season",
+  "endurance-monthly",
 ];
 
 /** A code of `ENDURANCE_CODES`. */
@@ -153,12 +158,22 @@ export function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceF
     range(converter.id, "amount", converter.gives.amount);
     const made = giftResource(converter);
     if (made !== undefined) resource(converter.id, made);
-    if (!converter.takes.some((input) => input.amount > 0) || converter.gives.amount === 0) add("error", "endurance-converter-empty", converter.id, `The converter "${converter.id}" takes nothing, or it gives nothing.`);
+    const source = converter.perDay !== undefined && converter.perDay > 0;
+    if ((!source && !converter.takes.some((input) => input.amount > 0)) || converter.gives.amount === 0) add("error", "endurance-converter-empty", converter.id, `The converter "${converter.id}" takes nothing, or it gives nothing.`);
     part(converter.id, "device", converter.device);
     if (converter.perDay !== undefined) range(converter.id, "rate perDay", converter.perDay);
     if (converter.devices !== undefined && !(Number.isSafeInteger(converter.devices) && converter.devices >= 1))
       add("error", "endurance-range", converter.id, `The count of devices of "${converter.id}" is ${String(converter.devices)}. It must be a whole number of 1 or more.`);
     if (converter.season !== undefined) for (const message of seasonFaults(converter)) add("error", "endurance-season", converter.id, message);
+    for (const message of monthlyFaults(converter)) add("error", "endurance-monthly", converter.id, message);
+  }
+  const shares = new Map<string, Converter>();
+  for (const converter of converters) {
+    if (converter.device === undefined || converter.perDay === undefined) continue;
+    const seen = shares.get(converter.device);
+    if (seen === undefined) shares.set(converter.device, converter);
+    else if (!sameShares(seen.monthly, converter.monthly))
+      add("error", "endurance-monthly", converter.id, `The converter "${converter.id}" and the converter "${seen.id}" of the device "${converter.device}" have different shares monthly. The converters of one device have the same shares.`);
   }
   const counts = new Map<string, number>();
   for (const converter of converters) {
@@ -235,6 +250,26 @@ function seasonFaults(converter: Converter): string[] {
   if (giftResource(converter) === undefined) out.push(`The converter "${converter.id}" has a season and gives a need. A converter with a season gives a resource.`);
   if (converter.perDay !== undefined || converter.devices !== undefined) out.push(`The converter "${converter.id}" has a season and a limit perDay or devices. A converter with a season has no such limit.`);
   return out;
+}
+
+/** This function gives the messages of the faults of the shares `monthly` of a converter (M2-solar). */
+function monthlyFaults(converter: Converter): string[] {
+  const monthly = converter.monthly;
+  if (monthly === undefined) return [];
+  const out: string[] = [];
+  if (monthly.length !== 12 || !monthly.every((share) => Number.isFinite(share) && share >= 0 && share <= 1))
+    out.push(`The shares monthly of "${converter.id}" are not 12 numbers from 0 to 1.`);
+  if (converter.perDay === undefined) out.push(`The converter "${converter.id}" has shares monthly and no limit perDay. The shares are parts of the limit.`);
+  if (converter.season !== undefined) out.push(`The converter "${converter.id}" has shares monthly and a season. A converter has one or the other.`);
+  return out;
+}
+
+/** This function tells if two lists of shares `monthly` are equal. No list is equal to a list of 12 ones. */
+function sameShares(a: readonly number[] | undefined, b: readonly number[] | undefined): boolean {
+  const full = (shares: readonly number[] | undefined): readonly number[] => shares ?? Array.from({ length: 12 }, () => 1);
+  const left = full(a);
+  const right = full(b);
+  return left.length === right.length && left.every((share, index) => share === right[index]);
 }
 
 /**

@@ -74,11 +74,16 @@ hasEnduranceError: build/index.d.ts#hasEnduranceError
 hasSeason: build/index.d.ts#hasSeason
 heldTail: build/index.d.ts#heldTail
 independentStop: build/index.d.ts#independentStop
+isSource: build/index.d.ts#isSource
 joinEndurance: build/index.d.ts#joinEndurance
 jointDays: build/index.d.ts#jointDays
 longestStop: build/index.d.ts#longestStop
 minimalStops: build/index.d.ts#minimalStops
+monthEdges: build/index.d.ts#monthEdges
+monthOf: build/index.d.ts#monthOf
+monthlyShares: build/index.d.ts#monthlyShares
 seasonSupply: build/index.d.ts#seasonSupply
+shareOf: build/index.d.ts#shareOf
 sowDays: build/index.d.ts#sowDays
 stopCurves: build/index.d.ts#stopCurves
 storeAmounts: build/index.d.ts#storeAmounts
@@ -167,7 +172,7 @@ export interface DrawOutlook {
 }
 
 ### build/index.d.ts#ENDURANCE_CODES
-export declare const ENDURANCE_CODES: readonly ["endurance-twice", "endurance-level-unknown", "endurance-resource-unknown", "endurance-part-unknown", "endurance-range", "endurance-date", "endurance-converter-empty", "endurance-curve", "endurance-bound", "endurance-prior-case", "endurance-cycle", "endurance-devices", "endurance-device-mix", "endurance-no-way", "endurance-cut-no-curve", "endurance-season"];
+export declare const ENDURANCE_CODES: readonly ["endurance-twice", "endurance-level-unknown", "endurance-resource-unknown", "endurance-part-unknown", "endurance-range", "endurance-date", "endurance-converter-empty", "endurance-curve", "endurance-bound", "endurance-prior-case", "endurance-cycle", "endurance-devices", "endurance-device-mix", "endurance-no-way", "endurance-cut-no-curve", "endurance-season", "endurance-monthly"];
 
 ### build/index.d.ts#EnduranceCode
 export type EnduranceCode = (typeof ENDURANCE_CODES)[number];
@@ -237,6 +242,7 @@ export interface SeasonSupply {
   readonly harvests: Harvest[];
   readonly lots: readonly HarvestLot[];
   readonly horizon: number;
+  readonly start: IsoDate;
 }
 
 ### build/index.d.ts#Share
@@ -353,6 +359,9 @@ export declare function heldTail(curve: Survival, held: Pick<DrawEndurance, "day
 ### build/index.d.ts#independentStop
 export declare function independentStop(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined, maxWork?: number): Survival | undefined;
 
+### build/index.d.ts#isSource
+export declare function isSource(converter: Converter): boolean;
+
 ### build/index.d.ts#joinEndurance
 export declare function joinEndurance(pieces: readonly LayerPiece<EnduranceLayer>[]): LayerParse<EnduranceLayer>;
 
@@ -365,8 +374,20 @@ export declare function longestStop(curves: readonly Survival[]): Survival;
 ### build/index.d.ts#minimalStops
 export declare function minimalStops(count: number, stops: (cuts: readonly number[]) => boolean): number[][] | undefined;
 
+### build/index.d.ts#monthEdges
+export declare function monthEdges(start: IsoDate, horizon: number): number[];
+
+### build/index.d.ts#monthOf
+export declare function monthOf(start: IsoDate, day: number): number;
+
+### build/index.d.ts#monthlyShares
+export declare function monthlyShares(converters: Iterable<Converter>): Map<string, readonly number[]>;
+
 ### build/index.d.ts#seasonSupply
 export declare function seasonSupply(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, options: CaseOptions): SeasonSupply;
+
+### build/index.d.ts#shareOf
+export declare function shareOf(shares: ReadonlyMap<string, readonly number[]>, key: string, month: number): number;
 
 ### build/index.d.ts#sowDays
 export declare function sowDays(season: Pick<Season, "from" | "to">, start: IsoDate, horizon: number): number[];
@@ -405,6 +426,7 @@ interface Converter {
   }[];
   readonly gives: Gift;
   readonly perDay?: number | undefined;
+  readonly monthly?: readonly number[] | undefined;
   readonly devices?: number | undefined;
   readonly season?: Season | undefined;
 }
