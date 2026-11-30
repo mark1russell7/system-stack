@@ -138,6 +138,57 @@ describe("the linear programs with a source and shares monthly (M2-solar)", () =
   });
 });
 
+describe("a store with a capacity and a charge from a source (M2-solar-charge)", () => {
+  // The panel gives the resource of the battery, and a direct use gives the power from it. Thus the energy of a day passes through.
+  // The battery is empty on June 1. From June to September the panel gives 200 Wh a day or more above the load.
+  const charging = (capacity: number): EnduranceLayer => ({
+    ...site({ ...panel, gives: { resource: "battery", amount: 1 } }),
+    stores: [{ id: "bank", resource: "battery", amount: 0, capacity }],
+  });
+  const options = { at: "2027-06-01", horizon: 365 };
+
+  it("fills the battery in June, and holds to the battery days of November", () => {
+    // June fills 6000 Wh. October takes 100 Wh a day for 31 days, thus 2900 Wh are left on November 1 (day 153).
+    // November takes 400 Wh a day from the battery, for 2900 / 400 days.
+    const layer = charging(6000);
+    expect(checkEndurance(layer).filter((fault) => fault.level === "error")).toEqual([]);
+    const best = bestEndurance(layer, out(layer), options).needs["power"];
+    expect(best?.days).toBeCloseTo(153 + 2900 / 400, 6);
+    expect(best?.binding).toEqual(["battery"]);
+    expect(jointDays(layer, out(layer), options, ["power"]).days).toBeCloseTo(153 + 2900 / 400, 6);
+  });
+
+  it("keeps the level at most the capacity", () => {
+    // 2000 Wh on October 1 (day 122) give 100 Wh a day for 20 days.
+    const layer = charging(2000);
+    expect(bestEndurance(layer, out(layer), options).needs["power"]?.days).toBeCloseTo(142, 6);
+  });
+
+  it("gives no charge in the sweep of enduranceOf, the safe side", () => {
+    // With no charge, the empty battery gives nothing, and the draw stops on October 1.
+    const layer = charging(6000);
+    expect(enduranceOf(layer, out(layer), options).needs["power"]?.days).toBeCloseTo(122, 6);
+  });
+
+  it("gives no charge to a store with no capacity", () => {
+    const layer: EnduranceLayer = { ...charging(6000), stores: [{ id: "bank", resource: "battery", amount: 0 }] };
+    expect(bestEndurance(layer, out(layer), options).needs["power"]?.days).toBeCloseTo(122, 6);
+  });
+
+  it("refuses a bad capacity, a capacity with a due date, and a resource with a mix of stores", () => {
+    const codes = (stores: EnduranceLayer["stores"]): string[] =>
+      checkEndurance({ ...charging(6000), stores })
+        .filter((fault) => fault.level === "error")
+        .map((fault) => fault.code);
+    expect(codes([{ id: "bank", resource: "battery", amount: 0, capacity: 0 }])).toEqual(["endurance-capacity"]);
+    expect(codes([{ id: "bank", resource: "battery", amount: 7000, capacity: 6000 }])).toEqual(["endurance-capacity"]);
+    expect(codes([{ id: "bank", resource: "battery", amount: 0, capacity: 6000, due: "2028-01-01" }])).toEqual(["endurance-capacity"]);
+    expect(codes([{ id: "bank", resource: "battery", amount: 0, capacity: 6000 }, { id: "spare", resource: "battery", amount: 500 }])).toEqual(["endurance-capacity"]);
+    expect(parseEndurance(charging(6000)).ok).toBe(true);
+    expect(parseEndurance({ ...charging(6000), stores: [{ id: "bank", resource: "battery", amount: 0, capacity: "big" }] }).ok).toBe(false);
+  });
+});
+
 describe("the gate of the shares monthly", () => {
   const codes = (converter: Converter, layer: EnduranceLayer = site(converter)): string[] =>
     checkEndurance(layer)

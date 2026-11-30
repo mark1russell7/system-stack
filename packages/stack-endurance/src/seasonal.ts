@@ -1,6 +1,7 @@
 import { type Objective, solveLexicographic } from "@mark1russell7/linear";
 import { add, div, equals, mul, neg, ONE, type Rational, sign, sub, toNumber, ZERO } from "@mark1russell7/rational";
-import { drawDemand, type HarvestLot, monthEdges, monthlyShares, monthOf, type SeasonSupply, shareOf } from "./endurance.ts";
+import { deviceKey, isSource } from "./converter.ts";
+import { drawDemand, giftResource, type HarvestLot, monthEdges, monthlyShares, monthOf, type SeasonSupply, shareOf } from "./endurance.ts";
 import type { CaseCuts, Converter, Draw, DrawEndurance, EnduranceLayer, IsoDate } from "./layer.ts";
 import { type CaseParts, caseParts, deviceUse, drawBlock, type DrawBlock, fewestRow, partsOf, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
@@ -36,26 +37,72 @@ export interface SeasonPlan {
   readonly shares: ReadonlyMap<string, readonly number[]>;
   /** The month of each segment, 0 for January. */
   readonly months: readonly number[];
+  /** The stores with a capacity that a source charges (M2-solar-charge), in the order of their resources. */
+  readonly charges: readonly PlanCharge[];
+}
+
+/** A resource whose stores have a capacity, with the sources that charge it (M2-solar-charge). */
+export interface PlanCharge {
+  readonly resource: string;
+  /** The sum of the capacities of the stores of the resource. */
+  readonly capacity: Rational;
+  /** The lot of the stores of the resource. Its amount is the level on day 0, and it can be 0. */
+  readonly lot: PlanLot;
+  /** The sources that give the resource: converters with a limit `perDay` and no inputs. */
+  readonly sources: readonly Converter[];
+}
+
+/**
+ * This function gives the capacity of each resource whose stores have a capacity (M2-solar-charge). A store whose part is
+ * in `stoppedParts` has no capacity. A store with a due date has no charge: the gate refuses a capacity with a due date.
+ */
+export function storeCapacities(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const store of layer.stores) {
+    if (store.capacity === undefined || store.due !== undefined) continue;
+    if (store.part !== undefined && stoppedParts.has(store.part)) continue;
+    out.set(store.resource, (out.get(store.resource) ?? 0) + store.capacity);
+  }
+  return out;
 }
 
 /**
  * This function gives the parts of the programs of a case with a season. `parts` are the parts of the case with the
  * stock after the sowings (`seasonSupply`).
  */
-export function seasonPlan(supply: SeasonSupply, parts: CaseParts, caseCuts: CaseCuts, draws: readonly Draw[], devices: ReadonlyMap<string, number>): SeasonPlan {
+export function seasonPlan(
+  supply: SeasonSupply,
+  parts: CaseParts,
+  caseCuts: CaseCuts,
+  draws: readonly Draw[],
+  devices: ReadonlyMap<string, number>,
+  capacities: ReadonlyMap<string, number> = new Map(),
+): SeasonPlan {
   const total = new Map(supply.stock);
   const harvests = supply.lots.map((lot, origin) => ({ ...lot, origin })).filter((lot) => parts.resources.has(lot.resource));
   for (const lot of harvests) total.set(lot.resource, (total.get(lot.resource) ?? 0) + lot.amount);
-  const all = partsOf(total, parts.direct, parts.cooks, parts.makers);
+  const found = partsOf(total, parts.direct, parts.cooks, parts.makers);
+  // A store with a capacity that a source charges has a lot, also when it is empty (M2-solar-charge).
+  const sourcesOf = (resource: string): Converter[] => found.makers.filter((maker) => isSource(maker) && giftResource(maker) === resource);
+  const charged = [...capacities.keys()].filter((resource) => found.resources.has(resource) && sourcesOf(resource).length > 0).sort();
+  const all: CaseParts = { ...found, stocked: [...new Set([...found.stocked, ...charged])].sort() };
+  const storeLot = (resource: string): PlanLot => ({ resource, day: 0, spoils: Infinity, amount: exact(supply.stock.get(resource) ?? 0) });
   const lots: PlanLot[] = [
-    ...all.stocked.filter((resource) => (supply.stock.get(resource) ?? 0) > 0).map((resource) => ({ resource, day: 0, spoils: Infinity, amount: exact(supply.stock.get(resource) ?? 0) })),
+    ...all.stocked.filter((resource) => (supply.stock.get(resource) ?? 0) > 0 || charged.includes(resource)).map(storeLot),
     ...harvests.map((lot) => ({ resource: lot.resource, day: Math.max(0, lot.day), spoils: lot.spoils, amount: exact(lot.amount), origin: lot.origin })),
   ];
   const inside = (day: number): boolean => day > 0 && day < supply.horizon;
   const shares = monthlyShares([...all.cooks, ...all.makers]);
   const months = shares.size === 0 ? [] : monthEdges(supply.start, supply.horizon);
   const edges = [...new Set([0, supply.horizon, ...months, ...lots.flatMap((lot) => [lot.day, lot.spoils]).filter(inside)])].sort((a, b) => a - b);
-  return { parts: all, caseCuts, draws, devices, lots, edges, shares, months: edges.slice(0, -1).map((edge) => (shares.size === 0 ? 0 : monthOf(supply.start, edge))) };
+  const charges = charged.map((resource): PlanCharge => {
+    const lot = lots.find((item) => item.resource === resource && item.origin === undefined) as PlanLot;
+    // The gate keeps the amount within the capacity. The largest of the two keeps the program feasible when it does not.
+    const capacity = Math.max(capacities.get(resource) ?? 0, toNumber(lot.amount));
+    return { resource, capacity: exact(capacity), lot, sources: sourcesOf(resource) };
+  });
+  const monthOfSegment = edges.slice(0, -1).map((edge) => (shares.size === 0 ? 0 : monthOf(supply.start, edge)));
+  return { parts: all, caseCuts, draws, devices, lots, edges, shares, months: monthOfSegment, charges };
 }
 
 /** The first stop of a draw whose days are fixed. */
@@ -100,6 +147,8 @@ interface Step {
   readonly shared: ReadonlyMap<number, ReadonlyMap<string, Shared>>;
   /** The index of the segment of the stop. */
   readonly segment: number;
+  /** The charge columns of the step (M2-solar-charge). */
+  readonly charges: Charges;
 }
 
 const edgeOf = (plan: SeasonPlan, index: number): Rational => exact(plan.edges[index] ?? 0);
@@ -141,9 +190,11 @@ function addCell(program: Program, plan: SeasonPlan, draw: Draw, segment: number
   return { draw, segment, block, fed, takes };
 }
 
-/** This function adds the row of each lot: the takes of all the cells are not more than its amount. */
+/** This function adds the row of each lot: the takes of all the cells are not more than its amount. The rows of `addCharges` cover the lot of a charge. */
 function lotRows(program: Program, plan: SeasonPlan, cells: readonly Cell[]): void {
+  const charged = new Set(plan.charges.map((charge) => charge.lot));
   for (const lot of plan.lots) {
+    if (charged.has(lot)) continue;
     const row: Row = new Map();
     for (const cell of cells) {
       const column = cell.takes.get(lot);
@@ -151,6 +202,57 @@ function lotRows(program: Program, plan: SeasonPlan, cells: readonly Cell[]): vo
     }
     if (row.size > 0) program.push(row, "<=", lot.amount);
   }
+}
+
+/** The charge columns of a program (M2-solar-charge). */
+interface Charges {
+  /** The pairs of a source and its charge column in each segment, for the rows of the device-days. */
+  readonly pairs: ReadonlyMap<number, readonly (readonly [Converter, number])[]>;
+  /** The gift of all the charges of each resource, as a row. */
+  readonly gifts: ReadonlyMap<string, Row>;
+}
+
+/**
+ * This function adds the charge of each store with a capacity in the segments before `through` (M2-solar-charge).
+ * Each source has one charge column in each segment before the last one: no take of the program uses the charge of the last one.
+ * The level at the start of a segment is the amount of the lot plus the charges of the segments before it, less their takes.
+ * - The takes of a segment are not more than the level at its start.
+ * - The level at the start of a segment plus its charge is not more than the capacity.
+ * Thus each order of the takes and the charges in a segment is a plan. The caller adds the charge columns to the rows of the device-days.
+ */
+function addCharges(program: Program, plan: SeasonPlan, cells: readonly Cell[], through: number): Charges {
+  const pairs = new Map<number, [Converter, number][]>();
+  const gifts = new Map<string, Row>();
+  for (const charge of plan.charges) {
+    // The level at the start of the segment, less the amount of the lot.
+    const level: Row = new Map();
+    const given: Row = new Map();
+    gifts.set(charge.resource, given);
+    for (let segment = 0; segment < through; segment += 1) {
+      const takes: Row = new Map();
+      for (const cell of cells) {
+        const column = cell.segment === segment ? cell.takes.get(charge.lot) : undefined;
+        if (column !== undefined) addTo(takes, column, ONE);
+      }
+      const most: Row = new Map(takes);
+      for (const [column, value] of level) addTo(most, column, neg(value));
+      program.push(most, "<=", charge.lot.amount);
+      if (segment + 1 < through) {
+        const full: Row = new Map(level);
+        for (const source of charge.sources) {
+          const column = program.next();
+          pairs.set(segment, [...(pairs.get(segment) ?? []), [source, column]]);
+          const each = exact(source.gives.amount);
+          addTo(full, column, each);
+          addTo(level, column, each);
+          addTo(given, column, each);
+        }
+        program.push(full, "<=", sub(charge.capacity, charge.lot.amount));
+      }
+      for (const [column, value] of takes) addTo(level, column, neg(value));
+    }
+  }
+  return { pairs, gifts };
 }
 
 /**
@@ -212,9 +314,11 @@ function buildStep(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedStop>, open
     floors.set(draw.need, program.push(new Map([[fed, ONE], [t, neg(ONE)]]), ">=", neg(edgeOf(plan, segment))));
     cells.push(addCell(program, plan, draw, segment, fed));
   }
+  const charges = addCharges(program, plan, cells, segment + 1);
   const shared = new Map<number, Map<string, Shared>>();
   for (let index = 0; index <= segment; index += 1) {
-    const { limits, stopped } = deviceUse(cells.filter((cell) => cell.segment === index && opened.has(cell.draw.need)).flatMap((cell) => [...cell.block.runs]));
+    const runs = cells.filter((cell) => cell.segment === index && opened.has(cell.draw.need)).flatMap((cell) => [...cell.block.runs]);
+    const { limits, stopped } = deviceUse([...runs, ...(charges.pairs.get(index) ?? [])]);
     for (const column of stopped) program.push(new Map([[column, ONE]]), "<=", ZERO);
     const bySegment = new Map<string, Shared>();
     shared.set(index, bySegment);
@@ -230,7 +334,7 @@ function buildStep(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedStop>, open
     }
   }
   lotRows(program, plan, cells);
-  return { program, t, cells, floors, shared, segment };
+  return { program, t, cells, floors, shared, segment, charges };
 }
 
 /** The first stop of a set of open draws: the step, its solution and the days. */
@@ -275,7 +379,9 @@ export function fewestOpen(step: Step, open: ReadonlySet<string>): Objective {
 /** This function gives the smallest sum of the shares of the stocks, each over the total of its lots, as an objective. */
 export function leastShares(plan: SeasonPlan, cells: readonly Cell[], count: number): Objective {
   const least: Row = new Map();
-  for (const cell of cells) for (const [resource, index] of cell.block.shares) addTo(least, index, div(ONE, exact(plan.parts.stock.get(resource) ?? 1)));
+  // The stock of an empty store with a charge is 0 (M2-solar-charge). Its weight is 1.
+  const weight = (resource: string): Rational => div(ONE, exact((plan.parts.stock.get(resource) ?? 0) > 0 ? (plan.parts.stock.get(resource) as number) : 1));
+  for (const cell of cells) for (const [resource, index] of cell.block.shares) addTo(least, index, weight(resource));
   return { sense: "min", coefficients: dense(least, count) };
 }
 
@@ -321,12 +427,14 @@ function takesOf(cells: readonly Cell[], need: string, x: readonly Rational[]): 
 }
 
 /** This function gives the resources of `closure` with a store in the layer whose lots are used up at `x`. They are in the order of their codes. */
-export function usedUp(plan: SeasonPlan, cells: readonly Cell[], x: readonly Rational[], closure: ReadonlySet<string>, stored: ReadonlySet<string>): string[] {
+export function usedUp(plan: SeasonPlan, cells: readonly Cell[], x: readonly Rational[], closure: ReadonlySet<string>, stored: ReadonlySet<string>, charges?: Charges): string[] {
   return [...closure]
     .filter((resource) => stored.has(resource))
     .filter((resource) => {
       let taken = ZERO;
-      let amount = ZERO;
+      // The charges of a store with a capacity add to its lots (M2-solar-charge).
+      const given = charges?.gifts.get(resource);
+      let amount = given === undefined ? ZERO : valueAt(given, x);
       for (const lot of plan.lots) {
         if (lot.resource !== resource) continue;
         amount = add(amount, lot.amount);
@@ -403,6 +511,14 @@ export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedSto
       }
     }
   }
+  // The charge of each segment uses the device-days that the cells after the stops leave (M2-solar-charge).
+  const charges = addCharges(program, plan, cells, segments);
+  for (const [segment, list] of charges.pairs) {
+    const later = [...again.keys()].filter((cell) => cell.segment === segment);
+    const { limits } = deviceUse([...later.flatMap((cell) => [...cell.block.runs]), ...list]);
+    const keys = new Set(list.map(([source]) => deviceKey(source)));
+    for (const [key, limit] of limits) if (keys.has(key)) program.push(limit.row, "<=", mul(roomOf(plan, kept, segment, key, limit.devices), lengthOf(plan, segment)));
+  }
   lotRows(program, plan, cells);
   const objectives: Objective[] = levels.map((level) => {
     const needs = new Set(level.map((draw) => draw.need));
@@ -446,7 +562,7 @@ export function seasonBest(plan: SeasonPlan, fixed: ReadonlyMap<string, FixedSto
     const { closure } = reachOf(plan.parts, new Set([draw.need]));
     needs[draw.need] = {
       days: toNumber(fix.stop),
-      binding: fix.atHorizon ? [] : usedUp(plan, cells, x, closure, stored),
+      binding: fix.atHorizon ? [] : usedUp(plan, cells, x, closure, stored, charges),
       takes: takesOf(cells, draw.need, x),
       ...(fix.capped.length === 0 ? {} : { capped: fix.capped }),
       ...(fix.atHorizon ? { atHorizon: true as const } : {}),
@@ -503,7 +619,7 @@ export function seasonJoint(plan: SeasonPlan, stored: ReadonlySet<string>): Seas
   const fixed = new Map<string, FixedStop>();
   fixStops(plan, stop, plan.draws, fixed);
   const capped = [...new Set([...fixed.values()].flatMap((fix) => fix.capped))].sort();
-  return { days: toNumber(stop.days), atHorizon: stop.atHorizon, takes, binding: usedUp(plan, step.cells, x, reachOf(plan.parts, open).closure, stored), runs, capped };
+  return { days: toNumber(stop.days), atHorizon: stop.atHorizon, takes, binding: usedUp(plan, step.cells, x, reachOf(plan.parts, open).closure, stored, step.charges), runs, capped };
 }
 
 /** The endurance of one draw with a season and a shared device, and the supply that it leaves to the lower draws. */

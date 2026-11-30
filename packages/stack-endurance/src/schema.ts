@@ -17,6 +17,7 @@ const store = z.strictObject({
   amount,
   due: id.optional(),
   part: id.optional(),
+  capacity: amount.optional(),
 });
 
 const draw = z.strictObject({

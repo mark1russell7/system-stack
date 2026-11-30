@@ -4,7 +4,7 @@ import { type CaseOptions, caseDraws, caseStopped, drawDemand, hasSeason, season
 import type { CaseCuts, Converter, Draw, DrawEndurance, Endurance, EnduranceLayer } from "./layer.ts";
 import { type CaseParts, caseParts, deviceUse, drawBlock, type DrawBlock, fewestRow, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
-import { firstStop, fewestOpen, type FixedStop, fixStops, seasonBest, seasonPlan } from "./seasonal.ts";
+import { firstStop, fewestOpen, type FixedStop, fixStops, seasonBest, seasonPlan, storeCapacities } from "./seasonal.ts";
 
 // The best endurance: the days of each draw with the best share of the stores, the most important level first.
 // Each step is a linear program over the totals of the spans, with exact rationals (@mark1russell7/linear).
@@ -191,7 +191,7 @@ function bestSeason(layer: EnduranceLayer, caseCuts: CaseCuts, options: BestOpti
   const draws = caseDraws(layer, caseCuts, stoppedParts);
   const parts = caseParts(layer, stoppedParts, supply.stock, new Set(draws.map((draw) => draw.need)));
   const devices = new Map([...deviceUse([...parts.cooks, ...parts.makers].map((converter) => [converter, 0] as const)).limits].map(([key, limit]) => [key, limit.devices] as const));
-  const plan = seasonPlan(supply, parts, caseCuts, draws, devices);
+  const plan = seasonPlan(supply, parts, caseCuts, draws, devices, storeCapacities(layer, stoppedParts));
   const harvests = supply.harvests.length === 0 ? {} : { harvests: supply.harvests };
   if (draws.length === 0) return { case: caseCuts.case, at: options.at, needs: {}, ...harvests };
   const levels = levelGroups(layer, draws);

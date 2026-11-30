@@ -28,6 +28,22 @@ export interface Store {
   readonly due?: IsoDate | undefined;
   /** The `id` of the part of the stack that holds the store. When the part stops, the store gives nothing. */
   readonly part?: string | undefined;
+  /**
+   * The most amount that the store holds, more than 0 and not less than `amount` (M2-solar-charge, since 0.8.21).
+   * A store with a capacity takes a charge: the runs of a source that give its resource and that no draw takes on their day.
+   * Example: a battery of 6000 Wh takes the energy of a sunny day that the load does not use.
+   *
+   * - The linear programs of `bestEndurance` and `jointDays` give the charge in each segment of the days. In a segment,
+   *   the takes of the store are not more than its level at the start of the segment. Also the level at the start plus
+   *   the charge of the segment is not more than the capacity. Thus each order of the takes and the charges in the
+   *   segment is a plan: this is the safe side.
+   * - The sweep of `enduranceOf` takes one draw at a time, and it gives no charge. There, the store has the safe side of a
+   *   store with no capacity (the follow-up M2-solar-charge-sweep).
+   * - A source is a converter with a limit `perDay` and no inputs. A maker with inputs gives no charge, because its
+   *   inputs keep to the day of the take.
+   * - The stores of one resource all have a capacity, or none has one. A store with a capacity has no due date.
+   */
+  readonly capacity?: number | undefined;
 }
 
 /**

@@ -32,6 +32,9 @@ import type { Converter, EnduranceLayer } from "./layer.ts";
  *   `perDay` or `devices`. Since 0.8.16 (M2-grow).
  * - `endurance-monthly`: the shares `monthly` of a converter are not 12 numbers from 0 to 1. Or the converter has
  *   `monthly` and no `perDay`, or a season. Or two converters of one device have different shares. Since 0.8.20 (M2-solar).
+ * - `endurance-capacity`: the capacity of a store is not a finite number more than 0, or it is less than the amount.
+ *   Or a store with a capacity has a due date. Or a resource has a store with a capacity and a store with no capacity.
+ *   Since 0.8.21 (M2-solar-charge).
  */
 export const ENDURANCE_CODES: readonly [
   "endurance-twice",
@@ -51,6 +54,7 @@ export const ENDURANCE_CODES: readonly [
   "endurance-cut-no-curve",
   "endurance-season",
   "endurance-monthly",
+  "endurance-capacity",
 ] = [
   "endurance-twice",
   "endurance-level-unknown",
@@ -69,6 +73,7 @@ export const ENDURANCE_CODES: readonly [
   "endurance-cut-no-curve",
   "endurance-season",
   "endurance-monthly",
+  "endurance-capacity",
 ];
 
 /** A code of `ENDURANCE_CODES`. */
@@ -134,6 +139,19 @@ export function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceF
     range(store.id, "amount", store.amount);
     if (store.due !== undefined) date(store.id, store.due);
     part(store.id, "part", store.part);
+    if (store.capacity !== undefined) {
+      if (!(Number.isFinite(store.capacity) && store.capacity > 0 && store.capacity >= store.amount)) {
+        add("error", "endurance-capacity", store.id, `The capacity of "${store.id}" is ${String(store.capacity)}. It must be a finite number more than 0, and not less than the amount.`);
+      }
+      if (store.due !== undefined) add("error", "endurance-capacity", store.id, `The store "${store.id}" has a capacity and a due date. A store with a charge has no due date.`);
+    }
+  }
+  for (const code of new Set(layer.stores.map((store) => store.resource))) {
+    const all = layer.stores.filter((store) => store.resource === code);
+    const charged = all.filter((store) => store.capacity !== undefined);
+    if (charged.length > 0 && charged.length < all.length) {
+      add("error", "endurance-capacity", code, `The resource "${code}" has a store with a capacity and a store with no capacity. Its stores all have a capacity, or none has one.`);
+    }
   }
   const levels = new Set(layer.levels);
   for (const draw of layer.draws) {
