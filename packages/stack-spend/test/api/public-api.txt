@@ -139,10 +139,93 @@ stopScript: build/gcp-stop.d.ts#stopScript
 stopSource: build/gcp-stop.d.ts#stopSource
 tokenRequest: build/gcp-stop.d.ts#tokenRequest
 
+## ./capital (build/capital.d.ts): names
+
+AmountRange: build/capital.d.ts#AmountRange
+LoanPayment: build/capital.d.ts#LoanPayment
+LoanTerms: build/capital.d.ts#LoanTerms
+OptionCosts: build/capital.d.ts#OptionCosts
+RemovedKind: build/capital.d.ts#RemovedKind
+RemovedRisk: build/capital.d.ts#RemovedRisk
+SpendOption: build/capital.d.ts#SpendOption
+loanBalance: build/capital.d.ts#loanBalance
+loanPayment: build/capital.d.ts#loanPayment
+loanProblems: build/capital.d.ts#loanProblems
+optionCosts: build/capital.d.ts#optionCosts
+optionProblems: build/capital.d.ts#optionProblems
+
 ## Declarations
 
 ### build/add-on.d.ts#spendAddOn
 export declare function spendAddOn(options: SpendOptions): StackJoiner<SpendLayer>;
+
+### build/capital.d.ts#AmountRange
+export interface AmountRange {
+  readonly low: Quantity;
+  readonly high: Quantity;
+}
+
+### build/capital.d.ts#LoanPayment
+export interface LoanPayment {
+  readonly exact: Rational;
+  readonly payment: Quantity;
+  readonly total: Quantity;
+  readonly interest: Quantity;
+}
+
+### build/capital.d.ts#LoanTerms
+export interface LoanTerms {
+  readonly principal: Quantity;
+  readonly rate: number;
+  readonly months: number;
+}
+
+### build/capital.d.ts#OptionCosts
+export interface OptionCosts {
+  readonly start: Interval;
+  readonly month: Interval;
+  readonly loan?: LoanPayment;
+}
+
+### build/capital.d.ts#RemovedKind
+export type RemovedKind = "cited" | "derived" | "unread";
+
+### build/capital.d.ts#RemovedRisk
+export type RemovedRisk = {
+  readonly kind: "cited" | "derived";
+  readonly value: number;
+  readonly source: string;
+  readonly note?: string;
+} | {
+  readonly kind: "unread";
+  readonly note: string;
+};
+
+### build/capital.d.ts#SpendOption
+export interface SpendOption {
+  readonly id: string;
+  readonly title: string;
+  readonly price: AmountRange;
+  readonly running?: AmountRange;
+  readonly loan?: LoanTerms;
+  readonly removed: RemovedRisk;
+  readonly max?: number;
+}
+
+### build/capital.d.ts#loanBalance
+export declare function loanBalance(terms: LoanTerms, paid: number): Rational;
+
+### build/capital.d.ts#loanPayment
+export declare function loanPayment(terms: LoanTerms): LoanPayment;
+
+### build/capital.d.ts#loanProblems
+export declare function loanProblems(terms: LoanTerms): string[];
+
+### build/capital.d.ts#optionCosts
+export declare function optionCosts(option: SpendOption, currency?: string): OptionCosts;
+
+### build/capital.d.ts#optionProblems
+export declare function optionProblems(option: SpendOption, currency: string): string[];
 
 ### build/check.chunk.d.ts#SPEND_CODES
 declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old"];

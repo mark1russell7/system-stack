@@ -27,6 +27,7 @@ An alert stops nothing, so an alert is not a limit. A balance that gets money au
 | `@mark1russell7/stack-spend/schema` | `spendSchema` and `parseSpend` for a layer, and `readsSchema` and `parseReads` for a list of reads. |
 | `@mark1russell7/stack-spend/add-on` | `spendAddOn`, the add-on in the form of the layer contract of the core. |
 | `@mark1russell7/stack-spend/gcp-stop` | A stop for a project of Google Cloud: the function that removes the billing account at the amount, and the script that makes it. |
+| `@mark1russell7/stack-spend/capital` | Spend options with a price, a running cost, a loan and the risk that each removes. The exact payment and balance of a loan. |
 
 The root entry has no schema library. Thus a page that only shows the cost of a month gets no zod.
 
@@ -533,6 +534,36 @@ The limits of the stop:
 - To undo a stop, raise the amount of the budget, link the billing account again, and start each server again. The script tells the commands.
 
 The entry has no dependencies. The functions that make each request (`tokenRequest`, `projectRequest`, `billingInfoRequest`, `detachRequest` and `permissionRequest`) give the request as data. `readNotification` reads a notification, and `decideStop` gives the decision.
+
+## The capital of a plan
+
+The entry `/capital` gives the costs of spend options. An option is a record: a price interval, a running cost interval, the terms of a loan, and the risk that one unit removes. A loan is a plan with a monthly cost. It moves the principal from the money at the start to the money of each month.
+
+```ts
+import { quantity } from "@mark1russell7/quantity";
+import { loanPayment, optionCosts } from "@mark1russell7/stack-spend/capital";
+
+const loan = loanPayment({ principal: quantity(162000, "USD"), rate: 0.03875, months: 360 });
+// loan.payment is about 761.78 USD/mo, and loan.exact is the exact rational.
+
+const costs = optionCosts({
+  id: "battery",
+  title: "A home battery",
+  price: { low: quantity(12000, "USD"), high: quantity(15000, "USD") },
+  loan: { principal: quantity(10000, "USD"), rate: 0.08, months: 120 },
+  removed: { kind: "derived", value: 0.5, source: "A sample value." },
+});
+// costs.start is [2000, 5000] USD. costs.month holds the payment of about 121.33 USD/mo.
+```
+
+- The terms of a loan are input facts: the principal, the annual rate and the count of monthly payments.
+- `loanPayment` calculates over exact rationals. Each input is the rational of its shortest decimal text.
+- `loanBalance` gives the exact balance after a count of payments. After the last payment, the balance is 0.
+- The caller gives the removed risk as a value with its kind: `cited`, `derived` or `unread`. An unread risk has no number.
+- The costs are intervals from `@mark1russell7/interval`. An interval holds the exact value.
+- The entry gives facts and costs only. It gives no advice.
+
+A test compares the payment with the sample Loan Estimate H-24(B) of Regulation Z. The payment is $761.78 for each month. The principal paid in 5 years is $15,773.
 
 ## The read of JSON
 

@@ -562,6 +562,15 @@ importers:
 
   packages/stack-spend:
     dependencies:
+      '@mark1russell7/interval':
+        specifier: ^0.1.1
+        version: 0.1.1
+      '@mark1russell7/quantity':
+        specifier: ^0.5.2
+        version: 0.5.2(zod@4.6.7)
+      '@mark1russell7/rational':
+        specifier: ^0.1.3
+        version: 0.1.3
       '@mark1russell7/system-stack':
         specifier: workspace:*
         version: link:../system-stack
@@ -1012,8 +1021,8 @@ packages:
     resolution: {integrity: sha512-Ck+si2CfuMS+DBZ8HamXbV9xhUsf1nuRcLvpQWNongcri5ObEfD27eSkoFxPBP4DiF0iVG/qmO1AxhC/TK2thA==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/interval@0.1.0':
-    resolution: {integrity: sha512-gxOyU9JQ4ikiomiisbOmNPwwKuOtWqQ6hPWcJANOWvIipjwQu2aYOvCeLokYpMEoCEhJHoY5FxzBGpn/mbgx+A==}
+  '@mark1russell7/interval@0.1.1':
+    resolution: {integrity: sha512-krKn7z8FCan1pw8ae3tlzyBSZKxyN935tIpBaQwAwn5N8eJyRK52kDKdxac0BBT3rflecm701hswW+IW5mjhzw==}
     engines: {node: '>=22'}
 
   '@mark1russell7/linear@0.1.3':
@@ -2567,7 +2576,7 @@ snapshots:
       '@mark1russell7/algebra': 0.9.11(zod@4.6.7)
       '@mark1russell7/collections': 0.11.2(zod@4.6.7)
       '@mark1russell7/geo': 0.5.25(zod@4.6.7)
-      '@mark1russell7/interval': 0.1.0
+      '@mark1russell7/interval': 0.1.1
       '@mark1russell7/optional': 1.5.1
       '@mark1russell7/quantity': 0.4.8(zod@4.6.7)
       '@mark1russell7/rigor-generators': 0.2.4
@@ -2668,7 +2677,7 @@ snapshots:
 
   '@mark1russell7/guidebook@0.5.1': {}
 
-  '@mark1russell7/interval@0.1.0': {}
+  '@mark1russell7/interval@0.1.1': {}
 
   '@mark1russell7/linear@0.1.3':
     dependencies:
