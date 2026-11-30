@@ -1,6 +1,6 @@
 import { NUMBER_RING, pathSetReliability } from "@mark1russell7/collections/graph";
 import { pathSets, type PathOptions, type Stack } from "@mark1russell7/system-stack";
-import { chancesByPart, delayFault, inTimeChance, isChance, type RiskLayer } from "./layer.ts";
+import { delayFault, inTimeChance, isChance, partChances, type RiskLayer } from "./layer.ts";
 
 // The chance that a part works, from the chance of each part of its paths. Each part works or fails alone.
 
@@ -29,8 +29,10 @@ export interface PartImportance {
  *
  * - `exact`: `value` is the chance that the part works. `importance` has the part and each part of its paths, from the
  *   largest importance. Parts with one importance are in the sequence of the stack, after the part itself. `assumed`
- *   has the parts of the paths with no chance record, in the sequence of the stack: the calculation uses the chance 1
- *   for each. The part itself is not in `assumed`. A part that cannot work has the value 0 and two empty lists.
+ *   has the parts of the paths with no chance record of the part or of its kind, in the sequence of the stack. The
+ *   calculation uses the chance 1 for each. The part itself is not in `assumed`.
+ *
+ *   A part that cannot work has the value 0 and two empty lists.
  * - `budget`: the search of the paths or the calculation passed its limit, so the result has no value.
  */
 export type WorksChance = { readonly kind: "exact"; readonly value: number; readonly importance: readonly PartImportance[]; readonly assumed: readonly string[] } | { readonly kind: "budget" };
@@ -44,7 +46,8 @@ function compareTexts(a: string, b: string): number {
  * This function gives the chance that a part of a stack works.
  *
  * - The part works when each part of one of its path sets works, and the part itself works.
- * - Each part works or fails alone, with the chance of its record in the layer. A part with no record has the chance 1.
+ * - Each part works or fails alone, with the chance of its record in the layer, or else of the record of its kind.
+ *   A part with neither record has the chance 1.
  * - A shared cause of failure is thus a part of the stack: a provider, an account or a power feed. Do not put it in a number.
  * - The value is exact: `pathSetReliability` of `@mark1russell7/collections/graph` counts a shared part one time.
  * - A part that does not work with the parts of `down` has the chance 0.
@@ -72,7 +75,7 @@ export function worksChance(layer: RiskLayer, stack: Stack, part: string, option
   // The order of the path sets and of the parts of a set has no effect on the result of `pathSetReliability`.
   const fixed = [...ids].sort(compareTexts);
   const index = new Map(fixed.map((id, at) => [id, at]));
-  const records = chancesByPart(layer);
+  const records = partChances(layer, stack);
   const chances = fixed.map((id) => {
     const record = records.get(id);
     if (within === undefined || record === undefined) return record?.works ?? 1;

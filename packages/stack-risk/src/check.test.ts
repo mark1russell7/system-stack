@@ -230,7 +230,30 @@ describe("checkRisk", () => {
     it("names the parts of the paths with no chance record", () => {
       const faults = check(risk({ goals: [{ part: "a", survives: 0, chance: 0.5 }], chances: [{ part: "b", works: 0.9 }] }), small);
       expect(faults).toEqual([
-        { level: "error", code: "chance-none", at: "a", message: 'The goal of "a" has a chance, and these parts of its paths have no chance record: ["c", "d"].', parts: ["c", "d"] },
+        { level: "error", code: "chance-none", at: "a", message: 'The goal of "a" has a chance, and these parts of its paths have no chance record of the part or of its kind: ["c", "d"].', parts: ["c", "d"] },
+      ]);
+    });
+
+    it("takes the chance of a part with no record from the record of its kind", () => {
+      const goals = [{ part: "a", survives: 0, chance: 0.9 }];
+      const kinds = [{ kind: "x", works: 0.99, source: "A default" }];
+      expect(check(risk({ goals, kinds }), small)).toEqual([]);
+      expect(check(risk({ goals, kinds, chances: [{ part: "d", works: 0.5 }] }), small).map((fault) => fault.code)).toEqual(["chance-low"]);
+    });
+
+    it("refuses a kind with no part, a second record of a kind, a kind chance out of the range and a bad kind wait", () => {
+      const kinds = [
+        { kind: "y", works: 0.9, source: "A" },
+        { kind: "x", works: 1.5, source: "B" },
+        { kind: "x", works: 0.5, source: "C" },
+        { kind: "function", works: 0.9, source: "D", wait: -1 },
+      ];
+      const faults = check(risk({ goals: [{ part: "a", survives: 0, chance: 0.5 }], kinds }), small);
+      expect(faults).toEqual([
+        { level: "error", code: "chance-part", at: "y", message: 'A kind record names the kind "y", and no part of the stack has it.' },
+        { level: "error", code: "chance-range", at: "x", message: 'The chance 1.5 of the kind "x" is not from 0 to 1.' },
+        { level: "error", code: "chance-duplicate", at: "x", message: 'Two kind records name the kind "x".' },
+        { level: "error", code: "chance-delay", at: "function", message: 'The wait -1 of "kind function" is not a time of 0 or more.' },
       ]);
     });
 

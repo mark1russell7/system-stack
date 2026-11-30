@@ -2,7 +2,7 @@ import { SAMPLE_STACK, STACK_SCHEMA, works, type Need, type Part, type Stack } f
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { worksChance, type WorksChance } from "./chance.ts";
-import { inTimeChance, RISK_SCHEMA, type Chance, type RiskLayer } from "./layer.ts";
+import { inTimeChance, partChances, RISK_SCHEMA, type Chance, type RiskLayer } from "./layer.ts";
 import { SAMPLE_RISK } from "./sample.ts";
 
 const stack = (...parts: Part[]): Stack => ({ schema: STACK_SCHEMA, parts });
@@ -80,6 +80,29 @@ describe("worksChance", () => {
     // The names are in the sequence of the stack.
     const both = stack({ id: "c", kind: "x" }, { id: "b", kind: "x" }, { id: "a", kind: "function", needs: ["b", "c"] });
     expect(exact(worksChance(layer({}), both, "a")).assumed).toEqual(["c", "b"]);
+  });
+
+  it("uses the kind record of a part with no record of its own, and the record of the part before it", () => {
+    const kinds: RiskLayer = { schema: RISK_SCHEMA, goals: [], chances: [{ part: "b", works: 0.9 }], kinds: [{ kind: "x", works: 0.5, source: "A default" }] };
+    const result = exact(worksChance(kinds, pair, "a"));
+    // b works with 0.9 from its own record, c with 0.5 from its kind. The function a has no record and no kind record.
+    expect(result.value).toBeCloseTo(1 - 0.1 * 0.5, 12);
+    expect(result.assumed).toEqual([]);
+    expect(partChances(kinds, pair)).toEqual(new Map([["b", { part: "b", works: 0.9 }], ["c", { part: "c", works: 0.5, source: "A default" }]]));
+    // The first kind record of a kind is used.
+    const twice: RiskLayer = { ...kinds, kinds: [{ kind: "x", works: 0.5, source: "A" }, { kind: "x", works: 0.1, source: "B" }] };
+    expect(exact(worksChance(twice, pair, "a")).value).toBeCloseTo(0.95, 12);
+  });
+
+  it("gives the same chance from a kind record as from equal records of each part", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (b, x) => {
+        const byKind: RiskLayer = { schema: RISK_SCHEMA, goals: [], chances: [{ part: "b", works: b }], kinds: [{ kind: "x", works: x, source: "A" }] };
+        const byPart = layer({ b, c: x, d: x });
+        const of = shared([{ any: ["b", "c"] }]);
+        expect(exact(worksChance(byKind, of, "a")).value).toBeCloseTo(exact(worksChance(byPart, of, "a")).value, 12);
+      }),
+    );
   });
 
   it("uses the first chance record of a part", () => {

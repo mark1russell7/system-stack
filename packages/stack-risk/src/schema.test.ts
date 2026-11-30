@@ -23,6 +23,13 @@ describe("parseRisk", () => {
     expect(parseRisk({ schema: "risk/1", goals: [] }).ok).toBe(true);
   });
 
+  it("reads kind records, and refuses a kind record with no source", () => {
+    const kinds = [{ kind: "secret", works: 1, source: "A secret fails only through its store, which is a part." }];
+    expect(parseRisk({ schema: "risk/1", goals: [], kinds })).toEqual({ ok: true, layer: { schema: "risk/1", goals: [], kinds } });
+    expect(parseRisk({ schema: "risk/1", goals: [], kinds: [{ kind: "secret", works: 1 }] }).ok).toBe(false);
+    expect(parseRisk({ schema: "risk/1", goals: [], kinds: [{ kind: "secret", works: 1, source: "" }] }).ok).toBe(false);
+  });
+
   it("refuses a different format", () => {
     const read = parseRisk({ ...sample(), schema: "risk/2" });
     expect(read.ok).toBe(false);

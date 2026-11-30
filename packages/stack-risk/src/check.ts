@@ -88,10 +88,10 @@ function setKey(parts: readonly string[]): string {
  * - `goal-survives`: the count of a goal is not a whole number from 0.
  * - `goal-chance`: the chance of a goal is not from 0 to 1.
  * - `goal-within`: the limit of time of a goal is not a time of 0 or more, or the goal has no chance.
- * - `chance-part`: a chance record names no part of the stack.
- * - `chance-duplicate`: two chance records name one part.
- * - `chance-range`: the chance of a part is not from 0 to 1.
- * - `chance-delay`: the wait of a part is not a time of 0 or more, or its delay points are not in order.
+ * - `chance-part`: a chance record names no part of the stack, or a kind record names a kind with no part.
+ * - `chance-duplicate`: two chance records name one part, or two kind records name one kind.
+ * - `chance-range`: the chance of a part or of a kind is not from 0 to 1.
+ * - `chance-delay`: the wait of a part or of a kind is not a time of 0 or more. Or its delay points are not in order.
  * - `accept-part`: an accepted risk names a part with no goal.
  * - `accept-stop`: an accepted risk names no part, or a part that is not in the stack.
  * - `accept-date`: the last date of an accepted risk is not a date.
@@ -101,12 +101,12 @@ function setKey(parts: readonly string[]): string {
  * - `stop-set`: the failure of a set of parts stops a part, and the goal is to survive a set of that size. No record accepts the set.
  * - `accept-old`: the acceptance of a stop set ended before `today`.
  * - `accept-unused`: an accepted risk names a set that is no stop set of its goal. Remove the record.
- * - `chance-none`: a goal has a chance, and a part of its paths has no chance record.
+ * - `chance-none`: a goal has a chance, and a part of its paths has no chance record of the part or of its kind.
  * - `chance-low`: the chance that a part works is less than the chance of its goal. With a limit of time, the part
  *   must also end its work in time.
  * - `no-read`: a search passed its limit. The gate has no result for the goal, so it does not pass.
  *
- * The faults are in the sequence of the chance records, the accepted risks and the goals. The function is pure.
+ * The faults are in the sequence of the chance records, the kind records, the accepted risks and the goals. The function is pure.
  *
  * @throws RangeError when `today` is not a date `YYYY-MM-DD`, or `maxSets` or `maxSteps` is not valid
  */
@@ -135,6 +135,27 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
       chancesValid = false;
     }
     const fault = delayFault(chance);
+    if (fault !== undefined) {
+      add("chance-delay", at, fault);
+      chancesValid = false;
+    }
+  }
+
+  const kinds = new Set(stack.parts.map((part) => part.kind));
+  const kindRecords = new Set<string>();
+  for (const record of layer.kinds ?? []) {
+    const at = record.kind;
+    if (kindRecords.has(at)) {
+      add("chance-duplicate", at, `Two kind records name the kind "${at}".`);
+      continue;
+    }
+    kindRecords.add(at);
+    if (!kinds.has(at)) add("chance-part", at, `A kind record names the kind "${at}", and no part of the stack has it.`);
+    if (!isChance(record.works)) {
+      add("chance-range", at, `The chance ${String(record.works)} of the kind "${at}" is not from 0 to 1.`);
+      chancesValid = false;
+    }
+    const fault = delayFault({ part: `kind ${at}`, works: record.works, wait: record.wait, delay: record.delay });
     if (fault !== undefined) {
       add("chance-delay", at, fault);
       chancesValid = false;
@@ -216,7 +237,7 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     const chance = worksChance(layer, stack, at, within === undefined ? limits : { ...limits, within });
     if (chance.kind === "budget") add("no-read", at, `The calculation of the chance of "${at}" passed its limit. The gate has no result for this goal.`);
     else if (chance.assumed.length > 0) {
-      add("chance-none", at, `The goal of "${at}" has a chance, and these parts of its paths have no chance record: ${setText(chance.assumed)}.`, { parts: chance.assumed });
+      add("chance-none", at, `The goal of "${at}" has a chance, and these parts of its paths have no chance record of the part or of its kind: ${setText(chance.assumed)}.`, { parts: chance.assumed });
     } else if (chance.value < goal.chance) {
       const what = within === undefined ? "works" : `works and ends within ${String(within)} seconds`;
       add("chance-low", at, `The chance that "${at}" ${what} is ${String(chance.value)}. The goal is ${String(goal.chance)}.`);

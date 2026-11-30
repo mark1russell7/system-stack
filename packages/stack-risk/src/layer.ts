@@ -1,3 +1,5 @@
+import type { Stack } from "@mark1russell7/system-stack";
+
 // The records of the risk add-on. They are one layer of a stack, with the key `risk/1` in `Stack.layers`.
 // A goal tells how many failures a part must survive. The answers are queries over the stack: the layer keeps no list of risks.
 
@@ -47,6 +49,23 @@ export interface Chance {
   readonly delay?: readonly DelayPoint[] | undefined;
 }
 
+/**
+ * The chance of each part of one kind that has no chance record of its own, for example of each secret or each DNS zone.
+ * A record of a part comes before the record of its kind. Thus a kind record gives a default, and a part record gives an exception.
+ */
+export interface KindChance {
+  /** The `kind` of the parts. */
+  readonly kind: string;
+  /** The chance that a part of the kind works at a moment, from 0 to 1, when each of its needs holds. */
+  readonly works: number;
+  /** The source of the number. A default for many parts needs its reason, so the source is necessary. */
+  readonly source: string;
+  /** The wait of each part of the kind before it starts, in seconds. The default is 0. */
+  readonly wait?: number | undefined;
+  /** The distribution of the time of each part of the kind, as in `Chance`. */
+  readonly delay?: readonly DelayPoint[] | undefined;
+}
+
 /** An accepted risk: one set of parts whose failure stops a part, which the owner accepts for a reason. */
 export interface Accepted {
   /** The `id` of the part with the goal. */
@@ -64,6 +83,8 @@ export interface RiskLayer {
   readonly schema: typeof RISK_SCHEMA;
   readonly goals: readonly Goal[];
   readonly chances?: readonly Chance[] | undefined;
+  /** The chance of each kind of parts. A part with no chance record gets the record of its kind. */
+  readonly kinds?: readonly KindChance[] | undefined;
   readonly accepted?: readonly Accepted[] | undefined;
 }
 
@@ -81,6 +102,24 @@ export function firstGoals(layer: RiskLayer): readonly Goal[] {
 export function chancesByPart(layer: RiskLayer): Map<string, Chance> {
   const chances = new Map<string, Chance>();
   for (const chance of layer.chances ?? []) if (!chances.has(chance.part)) chances.set(chance.part, chance);
+  return chances;
+}
+
+/**
+ * This function gives the chance record of each part of a stack that has one. It is the record of the part, or else
+ * the record of its kind, with the `id` of the part. The first record of a part or of a kind is used. A part with neither
+ * record is not in the map. The function is pure.
+ */
+export function partChances(layer: RiskLayer, stack: Stack): Map<string, Chance> {
+  const chances = chancesByPart(layer);
+  const kinds = new Map<string, KindChance>();
+  for (const record of layer.kinds ?? []) if (!kinds.has(record.kind)) kinds.set(record.kind, record);
+  if (kinds.size === 0) return chances;
+  for (const part of stack.parts) {
+    const record = kinds.get(part.kind);
+    if (record === undefined || chances.has(part.id)) continue;
+    chances.set(part.id, { part: part.id, works: record.works, source: record.source, wait: record.wait, delay: record.delay });
+  }
   return chances;
 }
 
