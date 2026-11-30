@@ -272,6 +272,14 @@ describe("bedOf", () => {
     expect(bedOf({ ...input, area: { value: 1, unit: "ha" } }).converter.season.runs).toBeCloseTo(10_000, 6);
   });
 
+  it("gives the raw use of the harvest from the supply catalog (M2-grow-cook)", () => {
+    // People cook potatoes, and eat carrots and cabbage raw. The catalog has no read of the raw use of sweet potatoes.
+    expect(bedOf(input).raw).toBe(false);
+    expect(bedOf({ ...input, crop: "carrot" }).raw).toBe(true);
+    expect(bedOf({ ...input, crop: "cabbage" }).raw).toBe(true);
+    expect(bedOf({ ...input, crop: "sweet-potato" }).raw).toBeUndefined();
+  });
+
   it("refuses a seed of 0, an area that is not an area and a crop that the catalog does not have", () => {
     expect(() => bedOf({ ...input, seed: { resource: "seed.potato", amount: 0 } })).toThrow(RangeError);
     expect(() => bedOf({ ...input, area: { value: 10, unit: "kg" } })).toThrow();

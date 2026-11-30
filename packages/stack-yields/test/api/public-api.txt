@@ -67,6 +67,7 @@ export declare const BED_HARVESTS: readonly ["field", "home-low", "home-high"];
 interface Bed {
   readonly converter: BedConverter;
   readonly energy: HarvestUse;
+  readonly raw?: boolean | undefined;
 }
 
 ### build/index.d.ts#BedConverter
