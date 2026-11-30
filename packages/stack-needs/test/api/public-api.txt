@@ -25,6 +25,9 @@ CFR_107_10_SOURCE: build/index.d.ts#CFR_107_10_SOURCE
 CHLORINE_WAIT: build/index.d.ts#CHLORINE_WAIT
 CLOUDY_BLEACH_FACTOR: build/index.d.ts#CLOUDY_BLEACH_FACTOR
 COLD_START_CELSIUS: build/index.d.ts#COLD_START_CELSIUS
+CO_ALARM_RULE: build/index.d.ts#CO_ALARM_RULE
+CPSC_CO_SOURCE: build/index.d.ts#CPSC_CO_SOURCE
+CPSC_HEATERS_SOURCE: build/index.d.ts#CPSC_HEATERS_SOURCE
 CalorieChange: build/index.d.ts#CalorieChange
 CalorieNeed: build/index.d.ts#CalorieNeed
 CalorieNeedLine: build/index.d.ts#CalorieNeedLine
@@ -55,6 +58,7 @@ DEGREE_DAY_SOURCE: build/index.d.ts#DEGREE_DAY_SOURCE
 DGA_CALORIES: build/index.d.ts#DGA_CALORIES
 DGA_SOURCE: build/index.d.ts#DGA_SOURCE
 DIRECT_USES: build/index.d.ts#DIRECT_USES
+DOE_ENERGY_COSTS_SOURCE: build/index.d.ts#DOE_ENERGY_COSTS_SOURCE
 DailyNeed: build/index.d.ts#DailyNeed
 DailyNeedCode: build/index.d.ts#DailyNeedCode
 DailyNeedFinding: build/index.d.ts#DailyNeedFinding
@@ -70,7 +74,10 @@ DeviceLine: build/index.d.ts#DeviceLine
 DeviceNoRead: build/index.d.ts#DeviceNoRead
 DeviceRead: build/index.d.ts#DeviceRead
 DeviceRun: build/index.d.ts#DeviceRun
+EIA_BTU_SOURCE: build/index.d.ts#EIA_BTU_SOURCE
+EIA_CO2_SOURCE: build/index.d.ts#EIA_CO2_SOURCE
 EPA_EMERGENCY_DISINFECTION_SOURCE: build/index.d.ts#EPA_EMERGENCY_DISINFECTION_SOURCE
+EPA_WOOD_FAQ_SOURCE: build/index.d.ts#EPA_WOOD_FAQ_SOURCE
 EnvelopeElement: build/index.d.ts#EnvelopeElement
 FDC_SR_LEGACY_SOURCE: build/index.d.ts#FDC_SR_LEGACY_SOURCE
 FILTER_CAPACITY: build/index.d.ts#FILTER_CAPACITY
@@ -85,6 +92,7 @@ FORMULA_NEED: build/index.d.ts#FORMULA_NEED
 FORMULA_POWDER: build/index.d.ts#FORMULA_POWDER
 FORMULA_READY: build/index.d.ts#FORMULA_READY
 FORMULA_WATER: build/index.d.ts#FORMULA_WATER
+FUEL_INSPECTION_RULE: build/index.d.ts#FUEL_INSPECTION_RULE
 FilterClass: build/index.d.ts#FilterClass
 FilterRating: build/index.d.ts#FilterRating
 FormulaMixCheck: build/index.d.ts#FormulaMixCheck
@@ -98,6 +106,19 @@ FragmentResource: build/index.d.ts#FragmentResource
 FragmentStore: build/index.d.ts#FragmentStore
 GiftNoRead: build/index.d.ts#GiftNoRead
 HOURS_IN_DAY: build/index.d.ts#HOURS_IN_DAY
+HeatConverter: build/index.d.ts#HeatConverter
+HeatGift: build/index.d.ts#HeatGift
+HeatLine: build/index.d.ts#HeatLine
+HeatNoRead: build/index.d.ts#HeatNoRead
+HeatRule: build/index.d.ts#HeatRule
+HeatStoveFragment: build/index.d.ts#HeatStoveFragment
+HeatStoveInput: build/index.d.ts#HeatStoveInput
+HeatStoveResult: build/index.d.ts#HeatStoveResult
+HeatTake: build/index.d.ts#HeatTake
+HeaterBase: build/index.d.ts#HeaterBase
+HeaterEfficiency: build/index.d.ts#HeaterEfficiency
+HeaterKind: build/index.d.ts#HeaterKind
+HeaterRate: build/index.d.ts#HeaterRate
 HouseholdFragment: build/index.d.ts#HouseholdFragment
 HouseholdFragmentInput: build/index.d.ts#HouseholdFragmentInput
 HouseholdFragmentNoRead: build/index.d.ts#HouseholdFragmentNoRead
@@ -111,6 +132,10 @@ JOIN_CODES: build/index.d.ts#JOIN_CODES
 JoinCode: build/index.d.ts#JoinCode
 JoinFinding: build/index.d.ts#JoinFinding
 JoinReferences: build/index.d.ts#JoinReferences
+KEROSENE_FUEL: build/index.d.ts#KEROSENE_FUEL
+KEROSENE_GRADE_RULE: build/index.d.ts#KEROSENE_GRADE_RULE
+KEROSENE_HEAT_CONTENT: build/index.d.ts#KEROSENE_HEAT_CONTENT
+KeroseneHeaterInput: build/index.d.ts#KeroseneHeaterInput
 LIGHT_NEED: build/index.d.ts#LIGHT_NEED
 LONG_BOIL_ELEVATION: build/index.d.ts#LONG_BOIL_ELEVATION
 LONG_BOIL_MINUTES: build/index.d.ts#LONG_BOIL_MINUTES
@@ -137,8 +162,11 @@ NeedsFinding: build/index.d.ts#NeedsFinding
 NoRowAction: build/index.d.ts#NoRowAction
 OpenedWaste: build/index.d.ts#OpenedWaste
 POWER_NEED: build/index.d.ts#POWER_NEED
+PROPANE_HEAT_CONTENT: build/index.d.ts#PROPANE_HEAT_CONTENT
+PROPANE_LIQUID_FUEL: build/index.d.ts#PROPANE_LIQUID_FUEL
 PVGIS_SOURCE: build/index.d.ts#PVGIS_SOURCE
 Person: build/index.d.ts#Person
+PropaneHeaterInput: build/index.d.ts#PropaneHeaterInput
 RAW_WATER: build/index.d.ts#RAW_WATER
 RESOURCE_SUBSETS: build/index.d.ts#RESOURCE_SUBSETS
 RawWaterInput: build/index.d.ts#RawWaterInput
@@ -159,6 +187,7 @@ StoveShare: build/index.d.ts#StoveShare
 SubsetConverter: build/index.d.ts#SubsetConverter
 TABLET_STOCK: build/index.d.ts#TABLET_STOCK
 THERMAL_TRANSMITTANCE_SOURCE: build/index.d.ts#THERMAL_TRANSMITTANCE_SOURCE
+UNVENTED_SLEEP_RULE: build/index.d.ts#UNVENTED_SLEEP_RULE
 USDA_CANNING_GUIDE_SOURCE: build/index.d.ts#USDA_CANNING_GUIDE_SOURCE
 USGS_WATER_DENSITY_SOURCE: build/index.d.ts#USGS_WATER_DENSITY_SOURCE
 WARMTH_NEED: build/index.d.ts#WARMTH_NEED
@@ -167,6 +196,9 @@ WATER_DENSITY_MIN: build/index.d.ts#WATER_DENSITY_MIN
 WATER_NEED: build/index.d.ts#WATER_NEED
 WATER_SPECIFIC_HEAT: build/index.d.ts#WATER_SPECIFIC_HEAT
 WIC_INFANT_SOURCE: build/index.d.ts#WIC_INFANT_SOURCE
+WOOD_FUEL: build/index.d.ts#WOOD_FUEL
+WOOD_HEAT_CONTENT: build/index.d.ts#WOOD_HEAT_CONTENT
+WOOD_STOVE_EFFICIENCIES: build/index.d.ts#WOOD_STOVE_EFFICIENCIES
 WarmthDay: build/index.d.ts#WarmthDay
 WarmthHeat: build/index.d.ts#WarmthHeat
 WarmthInput: build/index.d.ts#WarmthInput
@@ -182,6 +214,9 @@ WaterTreatFragment: build/index.d.ts#WaterTreatFragment
 WaterTreatInput: build/index.d.ts#WaterTreatInput
 WaterTreatNoRead: build/index.d.ts#WaterTreatNoRead
 WaterTreatResult: build/index.d.ts#WaterTreatResult
+WoodStoveClass: build/index.d.ts#WoodStoveClass
+WoodStoveEfficiency: build/index.d.ts#WoodStoveEfficiency
+WoodStoveInput: build/index.d.ts#WoodStoveInput
 calorieChange: build/index.d.ts#calorieChange
 calorieNeed: build/index.d.ts#calorieNeed
 calorieRow: build/index.d.ts#calorieRow
@@ -199,6 +234,7 @@ formulaMixWater: build/index.d.ts#formulaMixWater
 hasNeedsError: build/index.d.ts#hasNeedsError
 heatLossFromUse: build/index.d.ts#heatLossFromUse
 heatLossOf: build/index.d.ts#heatLossOf
+heatStoveFragment: build/index.d.ts#heatStoveFragment
 householdFragment: build/index.d.ts#householdFragment
 isActivityLevel: build/index.d.ts#isActivityLevel
 lightHours: build/index.d.ts#lightHours
@@ -274,6 +310,15 @@ export declare const CLOUDY_BLEACH_FACTOR: CookConstant;
 
 ### build/index.d.ts#COLD_START_CELSIUS
 export declare const COLD_START_CELSIUS = 0;
+
+### build/index.d.ts#CO_ALARM_RULE
+export declare const CO_ALARM_RULE: HeatRule;
+
+### build/index.d.ts#CPSC_CO_SOURCE
+export declare const CPSC_CO_SOURCE: Source;
+
+### build/index.d.ts#CPSC_HEATERS_SOURCE
+export declare const CPSC_HEATERS_SOURCE: Source;
 
 ### build/index.d.ts#CalorieChange
 export interface CalorieChange {
@@ -521,6 +566,9 @@ export declare const DGA_SOURCE: Source;
 ### build/index.d.ts#DIRECT_USES
 export declare const DIRECT_USES: readonly FragmentDirectUse[];
 
+### build/index.d.ts#DOE_ENERGY_COSTS_SOURCE
+export declare const DOE_ENERGY_COSTS_SOURCE: Source;
+
 ### build/index.d.ts#DailyNeed
 export interface DailyNeed {
   readonly code: string;
@@ -634,8 +682,17 @@ export interface DeviceRun {
   readonly cite: string;
 }
 
+### build/index.d.ts#EIA_BTU_SOURCE
+export declare const EIA_BTU_SOURCE: Source;
+
+### build/index.d.ts#EIA_CO2_SOURCE
+export declare const EIA_CO2_SOURCE: Source;
+
 ### build/index.d.ts#EPA_EMERGENCY_DISINFECTION_SOURCE
 export declare const EPA_EMERGENCY_DISINFECTION_SOURCE: Source;
+
+### build/index.d.ts#EPA_WOOD_FAQ_SOURCE
+export declare const EPA_WOOD_FAQ_SOURCE: Source;
 
 ### build/index.d.ts#EnvelopeElement
 export interface EnvelopeElement {
@@ -681,6 +738,9 @@ export declare const FORMULA_READY = "food.infant-formula-ready";
 
 ### build/index.d.ts#FORMULA_WATER
 export declare const FORMULA_WATER: CitedFormulaWater;
+
+### build/index.d.ts#FUEL_INSPECTION_RULE
+export declare const FUEL_INSPECTION_RULE: HeatRule;
 
 ### build/index.d.ts#FilterClass
 export type FilterClass = "absolute-1-micron" | "nsf-53-58-cyst" | "absolute-0.3-micron" | "reverse-osmosis";
@@ -782,6 +842,100 @@ export interface GiftNoRead {
 ### build/index.d.ts#HOURS_IN_DAY
 export declare const HOURS_IN_DAY: number;
 
+### build/index.d.ts#HeatConverter
+export interface HeatConverter {
+  readonly id: string;
+  readonly device?: string | undefined;
+  readonly takes: readonly HeatTake[];
+  readonly gives: HeatGift;
+  readonly perDay?: number | undefined;
+}
+
+### build/index.d.ts#HeatGift
+export interface HeatGift {
+  readonly need: string;
+  readonly amount: number;
+}
+
+### build/index.d.ts#HeatLine
+export interface HeatLine {
+  readonly heater: HeaterKind;
+  readonly resource: string;
+  readonly content: CookRead;
+  readonly efficiency: CookRead;
+  readonly heat: CookRead;
+  readonly vented: boolean;
+  readonly rules: readonly HeatRule[];
+}
+
+### build/index.d.ts#HeatNoRead
+export interface HeatNoRead {
+  readonly heater: HeaterKind;
+  readonly why: string;
+}
+
+### build/index.d.ts#HeatRule
+export interface HeatRule {
+  readonly id: string;
+  readonly text: string;
+  readonly source: Source;
+  readonly locator: string;
+}
+
+### build/index.d.ts#HeatStoveFragment
+export interface HeatStoveFragment {
+  readonly schema: "endurance/1";
+  readonly levels: readonly string[];
+  readonly resources: readonly FragmentResource[];
+  readonly stores: readonly FragmentStore[];
+  readonly draws: readonly never[];
+  readonly converters: readonly HeatConverter[];
+}
+
+### build/index.d.ts#HeatStoveInput
+export interface HeatStoveInput {
+  readonly wood?: WoodStoveInput | undefined;
+  readonly propane?: PropaneHeaterInput | undefined;
+  readonly kerosene?: KeroseneHeaterInput | undefined;
+  readonly prefix?: string | undefined;
+}
+
+### build/index.d.ts#HeatStoveResult
+export interface HeatStoveResult {
+  readonly layer: HeatStoveFragment;
+  readonly lines: readonly HeatLine[];
+  readonly noReads: readonly HeatNoRead[];
+  readonly read: boolean;
+}
+
+### build/index.d.ts#HeatTake
+export interface HeatTake {
+  readonly resource: string;
+  readonly amount: number;
+}
+
+### build/index.d.ts#HeaterBase
+export interface HeaterBase {
+  readonly efficiency?: HeaterEfficiency | undefined;
+  readonly rate?: HeaterRate | undefined;
+  readonly device?: string | undefined;
+}
+
+### build/index.d.ts#HeaterEfficiency
+export interface HeaterEfficiency {
+  readonly value: number;
+  readonly cite: string;
+}
+
+### build/index.d.ts#HeaterKind
+export type HeaterKind = "wood" | "propane" | "kerosene";
+
+### build/index.d.ts#HeaterRate
+export interface HeaterRate {
+  readonly perHour: number;
+  readonly cite: string;
+}
+
 ### build/index.d.ts#HouseholdFragment
 export interface HouseholdFragment {
   readonly schema: "endurance/1";
@@ -865,6 +1019,21 @@ export type JoinFinding = Finding<JoinCode, "use" | "supply" | "subset">;
 export interface JoinReferences {
   readonly needs: readonly ReferenceNeed[];
   readonly parts: readonly ReferencePart[];
+}
+
+### build/index.d.ts#KEROSENE_FUEL
+export declare const KEROSENE_FUEL = "fuel.kerosene";
+
+### build/index.d.ts#KEROSENE_GRADE_RULE
+export declare const KEROSENE_GRADE_RULE: HeatRule;
+
+### build/index.d.ts#KEROSENE_HEAT_CONTENT
+export declare const KEROSENE_HEAT_CONTENT: CookConstant;
+
+### build/index.d.ts#KeroseneHeaterInput
+export interface KeroseneHeaterInput extends HeaterBase {
+  readonly gallons: number;
+  readonly vented?: boolean | undefined;
 }
 
 ### build/index.d.ts#LIGHT_NEED
@@ -995,6 +1164,12 @@ export interface OpenedWaste {
 ### build/index.d.ts#POWER_NEED
 export declare const POWER_NEED = "power.electric";
 
+### build/index.d.ts#PROPANE_HEAT_CONTENT
+export declare const PROPANE_HEAT_CONTENT: CookConstant;
+
+### build/index.d.ts#PROPANE_LIQUID_FUEL
+export declare const PROPANE_LIQUID_FUEL = "fuel.propane-liquid";
+
 ### build/index.d.ts#PVGIS_SOURCE
 export declare const PVGIS_SOURCE: Source;
 
@@ -1006,6 +1181,15 @@ export interface Person {
   readonly level?: ActivityLevel | undefined;
   readonly stage?: string | undefined;
   readonly feeding?: InfantFeeding | undefined;
+}
+
+### build/index.d.ts#PropaneHeaterInput
+export interface PropaneHeaterInput extends HeaterBase {
+  readonly amount: number;
+  readonly unit: "gal" | "lb";
+  readonly catalog?: SupplyCatalog | undefined;
+  readonly code?: string | undefined;
+  readonly vented?: boolean | undefined;
 }
 
 ### build/index.d.ts#RAW_WATER
@@ -1113,6 +1297,9 @@ export declare const TABLET_STOCK = "water.tablet";
 ### build/index.d.ts#THERMAL_TRANSMITTANCE_SOURCE
 export declare const THERMAL_TRANSMITTANCE_SOURCE: Source;
 
+### build/index.d.ts#UNVENTED_SLEEP_RULE
+export declare const UNVENTED_SLEEP_RULE: HeatRule;
+
 ### build/index.d.ts#USDA_CANNING_GUIDE_SOURCE
 export declare const USDA_CANNING_GUIDE_SOURCE: Source;
 
@@ -1136,6 +1323,15 @@ export declare const WATER_SPECIFIC_HEAT: CookConstant;
 
 ### build/index.d.ts#WIC_INFANT_SOURCE
 export declare const WIC_INFANT_SOURCE: Source;
+
+### build/index.d.ts#WOOD_FUEL
+export declare const WOOD_FUEL = "fuel.wood";
+
+### build/index.d.ts#WOOD_HEAT_CONTENT
+export declare const WOOD_HEAT_CONTENT: CookConstant;
+
+### build/index.d.ts#WOOD_STOVE_EFFICIENCIES
+export declare const WOOD_STOVE_EFFICIENCIES: readonly WoodStoveEfficiency[];
 
 ### build/index.d.ts#WarmthDay
 export interface WarmthDay {
@@ -1253,6 +1449,26 @@ export interface WaterTreatResult {
   readonly read: boolean;
 }
 
+### build/index.d.ts#WoodStoveClass
+export type WoodStoveClass = "catalytic" | "non-catalytic";
+
+### build/index.d.ts#WoodStoveEfficiency
+export interface WoodStoveEfficiency {
+  readonly rating: WoodStoveClass;
+  readonly low: number;
+  readonly mean: number;
+  readonly high: number;
+  readonly source: Source;
+  readonly locator: string;
+  readonly note: string;
+}
+
+### build/index.d.ts#WoodStoveInput
+export interface WoodStoveInput extends HeaterBase {
+  readonly cords: number;
+  readonly rating?: WoodStoveClass | undefined;
+}
+
 ### build/index.d.ts#calorieChange
 export declare function calorieChange(table: CalorieTable, sex: CalorieSex, stage: string): CalorieChange | undefined;
 
@@ -1306,6 +1522,9 @@ export declare function heatLossFromUse(heatKWh: number, degreeDaysKd: number): 
 
 ### build/index.d.ts#heatLossOf
 export declare function heatLossOf(elements: readonly EnvelopeElement[]): number;
+
+### build/index.d.ts#heatStoveFragment
+export declare function heatStoveFragment(input: HeatStoveInput): HeatStoveResult;
 
 ### build/index.d.ts#householdFragment
 export declare function householdFragment(input: HouseholdFragmentInput): HouseholdFragmentResult;

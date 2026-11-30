@@ -9,5 +9,6 @@ describe("the entry", () => {
     expect(entry.householdFragment).toBeTypeOf("function");
     expect(entry.cookFragment).toBeTypeOf("function");
     expect(entry.waterTreatFragment).toBeTypeOf("function");
+    expect(entry.heatStoveFragment).toBeTypeOf("function");
   });
 });
