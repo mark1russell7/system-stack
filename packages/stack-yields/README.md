@@ -126,11 +126,11 @@ These values are no read. Each one has an item on the roadmap.
 | USDA NASS, Crop Production 2024 Summary | US public domain | The yield of pinto beans |
 | USDA NASS, Agricultural Handbook 628 | US public domain | The usual dates of the field crops |
 | USDA NASS, Agricultural Handbook 507 | US public domain | The usual dates of the vegetables |
-| Virginia Cooperative Extension, publication 426-331 | Reuse with credit (the gate rule of all-rights-reserved) | The home rows of potatoes, sweet potatoes, cabbage and carrots |
+| Virginia Cooperative Extension, publication 426-331 | Reuse with credit (`reuse-with-credit`) | The home rows of potatoes, sweet potatoes, cabbage and carrots |
 
 The terms of each NASS source are the policies of USDA: a work of the US federal government is in the public domain. `YIELD_SOURCES` has the URL and the sha256 of each text.
 
-The terms of Virginia Cooperative Extension permit public use, reprint and citation with a credit. The guidebook gate has no license id for that grant. Thus the catalog uses the strictest rule that permits a fact (`all-rights-reserved`) and gives the credit (M2-grow-home-license).
+The terms of Virginia Cooperative Extension permit public use, reprint and citation with a credit. Since 0.0.3, the catalog gives that grant the license `reuse-with-credit` of guidebook 0.11.2. The note of the source quotes the grant, and the field `terms` gives its address.
 
 ## The entries
 
