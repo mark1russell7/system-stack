@@ -1,5 +1,5 @@
 import type { Source } from "@mark1russell7/guidebook";
-import { cookTimeMass, fuelEnergyPerMass, giftsOf, cookWater, quickSoakWater, soakWater, unsoakedCookWater, type CitedSpan, type HeatingValue, type RateBound, type StoveFacts, type SupplyCatalog, type SupplyProduct } from "@mark1russell7/market/supplies";
+import { cookTimeMass, foodEnergyPerMass, fuelEnergyPerMass, giftsOf, cookWater, quickSoakWater, soakWater, unsoakedCookWater, type CitedSpan, type HeatingValue, type RateBound, type StoveFacts, type SupplyCatalog, type SupplyProduct, type SupplyResource } from "@mark1russell7/market/supplies";
 import { valueIn, type Quantity } from "@mark1russell7/quantity";
 import { FOOD_NEED, FORMULA_POWDER, STORED_WATER } from "./uses.ts";
 import { inUnit, stoveOf, stoveRate, yieldHeat } from "./stove.ts";
@@ -85,6 +85,12 @@ export interface CookFragmentInput {
   readonly catalog: SupplyCatalog;
   /** The count of units of each product of the buy list, by the `id` of the product. */
   readonly units: Readonly<Record<string, number>>;
+  /**
+   * The food resources to cook from their own cook facts and food energy, by the code of the resource. Since 0.11.4.
+   * An example is the harvest of a garden bed of stack-yields, for example `food.potato`. Each resource is a food in a unit of mass.
+   * A resource with no cook water, no cook time or no food energy gives a no read, not 0.
+   */
+  readonly foods?: readonly string[] | undefined;
   /** The stove: the `id` of a product of the catalog with stove facts, or the cited stove facts of the caller. */
   readonly stove: string | StoveFacts;
   /**
@@ -131,6 +137,7 @@ export type CookRead = { readonly read: true; readonly value: number; readonly u
 
 /** The cook values of one dry food of the buy list, for one pot. */
 export interface CookLine {
+  /** The `id` of the product. For a food of the input `foods`, it is the code of the resource. */
   readonly product: string;
   /** The dry resource of the product, for example `food.rice-white-dry`. */
   readonly resource: string;
@@ -221,6 +228,15 @@ export interface CookFragmentResult {
 const read = (value: number, unit: string, bound?: RateBound): CookRead => (bound === undefined ? { read: true, value, unit } : { read: true, value, unit, bound });
 const noRead = (why: string): CookRead => ({ read: false, why });
 
+/** The food of one cook line: a product of the buy list, or a food resource of the input `foods`. */
+interface CookItem {
+  /** The `id` of the product, or the code of the resource. */
+  readonly id: string;
+  /** The name of the food in a reason, for example `product test.grain-1kg` or `resource food.potato`. */
+  readonly name: string;
+  readonly cook: SupplyProduct["cook"];
+}
+
 /** The inputs of one line that do not change with the product. */
 interface StoveContext {
   readonly stove: StoveFacts;
@@ -242,51 +258,56 @@ interface StoveContext {
  * At a high place the cook time is longer. From `SEA_LEVEL_TIME_ELEVATION`, the cook time and the fuel are a no read.
  * A boil fuel from an adverse factor is an estimate (`yieldHeat`), so that fuel is not a proven upper limit.
  */
-function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | undefined, foodGifts: number, context: StoveContext): CookLine {
+function productEnergy(product: SupplyProduct, resource: string, perUnitKg: number | undefined, foodGifts: number): CookRead {
+  if (foodGifts > 1) return noRead(`The product ${product.id} gives ${String(foodGifts)} foods. The catalog gives one energy for the whole product, not the energy of each food.`);
+  if (product.energy === undefined) return noRead(`The product ${product.id} has no food energy in the catalog.`);
+  if (!product.energy.read) return noRead(`The food energy of the product ${product.id} is a no read: ${product.energy.why}`);
+  const kcal = inUnit(product.energy.amount, product.energy.unit, "kcal");
+  if (kcal === undefined) return noRead(`The food energy of the product ${product.id} is in ${product.energy.unit}, which does not convert to kcal.`);
+  if (perUnitKg === undefined || !(perUnitKg > 0)) return noRead(`The gift of ${resource} of the product ${product.id} has no read in kg.`);
+  return read(kcal / perUnitKg, "kcal/kg");
+}
+
+/** This function gives the food energy of a food resource in `kcal/kg`, from `foodEnergyPerMass` of market. */
+function resourceEnergy(food: SupplyResource): CookRead {
+  const perMass = foodEnergyPerMass(food);
+  return perMass === undefined ? noRead(`The resource ${food.code} has no food energy in the catalog.`) : read(valueIn(perMass, "kcal/kg"), "kcal/kg");
+}
+
+function cookLine(item: CookItem, resource: string, energy: CookRead, context: StoveContext): CookLine {
   const { stove, batchKg, share, startC, fuelEnergy, method, elevationM } = context;
 
-  let energy: CookRead;
-  if (foodGifts > 1) energy = noRead(`The product ${product.id} gives ${String(foodGifts)} foods. The catalog gives one energy for the whole product, not the energy of each food.`);
-  else if (product.energy === undefined) energy = noRead(`The product ${product.id} has no food energy in the catalog.`);
-  else if (!product.energy.read) energy = noRead(`The food energy of the product ${product.id} is a no read: ${product.energy.why}`);
-  else {
-    const kcal = inUnit(product.energy.amount, product.energy.unit, "kcal");
-    if (kcal === undefined) energy = noRead(`The food energy of the product ${product.id} is in ${product.energy.unit}, which does not convert to kcal.`);
-    else if (perUnitKg === undefined || !(perUnitKg > 0)) energy = noRead(`The gift of ${resource} of the product ${product.id} has no read in kg.`);
-    else energy = read(kcal / perUnitKg, "kcal/kg");
-  }
-
-  const facts = product.cook;
+  const facts = item.cook;
   const soaked = facts?.soak !== undefined || facts?.quickSoak !== undefined;
   // The cited cook water of a soaked food is for the food after its soak. An unsoaked food takes up more water, so that rate is too low.
   // Thus with no soak, a soaked food takes only its cited cook water with no soak.
   const unsoakedWater = method === "none" && soaked;
-  const litres = unsoakedWater ? unsoakedCookWater(product) : cookWater(product);
+  const litres = unsoakedWater ? unsoakedCookWater(item) : cookWater(item);
   const water =
     unsoakedWater && facts?.unsoakedWater === undefined
-      ? noRead(`The product ${product.id} cites a soak and no cook water for the food with no soak. The cook water after a soak is too low for it.`)
+      ? noRead(`The ${item.name} cites a soak and no cook water for the food with no soak. The cook water after a soak is too low for it.`)
       : unsoakedWater && litres === undefined
-        ? noRead(`The unsoaked cook water of the product ${product.id} does not convert to L/kg. A rate for each volume needs a bulk mass.`)
+        ? noRead(`The unsoaked cook water of the ${item.name} does not convert to L/kg. A rate for each volume needs a bulk mass.`)
         : litres === undefined
-        ? noRead(`The catalog cites no cook water for the product ${product.id}, or no bulk mass for its water rate.`)
+        ? noRead(`The catalog cites no cook water for the ${item.name}, or no bulk mass for its water rate.`)
         : read(valueIn(litres, "L/kg"), "L/kg");
   // The soak water of the soak method. A product with no cited soak has none. A soak rate that gives no L/kg is a no read, not 0.
   const quickSoak = method === "quick" ? facts?.quickSoak : undefined;
   let soak: CookRead;
   if (method === "cold") {
-    const soakLitres = facts?.soak === undefined ? undefined : soakWater(product);
+    const soakLitres = facts?.soak === undefined ? undefined : soakWater(item);
     soak =
       facts?.soak === undefined
         ? read(0, "L/kg")
         : soakLitres === undefined
-          ? noRead(`The soak water of the product ${product.id} does not convert to L/kg. A rate for each volume needs a bulk mass.`)
+          ? noRead(`The soak water of the ${item.name} does not convert to L/kg. A rate for each volume needs a bulk mass.`)
           : read(valueIn(soakLitres, "L/kg"), "L/kg");
   } else if (method === "none" || !soaked) soak = read(0, "L/kg");
   else if (quickSoak === undefined)
-    soak = noRead(`The product ${product.id} cites a cold soak and no quick soak. The cold soak gives no water and no boil time for the quick soak.`);
+    soak = noRead(`The ${item.name} cites a cold soak and no quick soak. The cold soak gives no water and no boil time for the quick soak.`);
   else {
-    const quickLitres = quickSoakWater(product);
-    soak = quickLitres === undefined ? noRead(`The quick soak water of the product ${product.id} does not convert to L/kg. A rate for each volume needs a bulk mass.`) : read(valueIn(quickLitres, "L/kg"), "L/kg");
+    const quickLitres = quickSoakWater(item);
+    soak = quickLitres === undefined ? noRead(`The quick soak water of the ${item.name} does not convert to L/kg. A rate for each volume needs a bulk mass.`) : read(valueIn(quickLitres, "L/kg"), "L/kg");
   }
 
   // The heat to boil one pot: the mass of the water and the dry food times the specific heat of water times the rise to the boil.
@@ -317,8 +338,8 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
     // The check of the field stays, because a catalog of a caller can have a bad value.
     const boil = quickSoak.boil as CitedSpan | undefined;
     const boilMin = boil === undefined ? undefined : inUnit(boil.high, boil.unit, "min");
-    if (boil === undefined) why.push(`The quick soak of the product ${product.id} has no cited boil time.`);
-    else if (boilMin === undefined || !(boilMin >= 0)) why.push(`The boil time of the quick soak of the product ${product.id} is ${String(boil.high)} ${boil.unit}, which is not a time of 0 min or more.`);
+    if (boil === undefined) why.push(`The quick soak of the ${item.name} has no cited boil time.`);
+    else if (boilMin === undefined || !(boilMin >= 0)) why.push(`The boil time of the quick soak of the ${item.name} is ${String(boil.high)} ${boil.unit}, which is not a time of 0 min or more.`);
     else soakBoilMin = boilMin;
   }
   // With no soak, a soaked food cooks for its unsoaked time. A food with no soak facts keeps its one cook time.
@@ -338,11 +359,11 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
   if (time === undefined)
     why.push(
       unsoaked
-        ? `The product ${product.id} cites a soak and no unsoaked cook time. The cook time of the food with no soak has no source.`
-        : `The catalog cites no cook time for the product ${product.id}.`,
+        ? `The ${item.name} cites a soak and no unsoaked cook time. The cook time of the food with no soak has no source.`
+        : `The catalog cites no cook time for the ${item.name}.`,
     );
-  else if (citedMin === undefined) why.push(`The ${timeName} of the product ${product.id} is in ${time.unit}, which does not convert to min.`);
-  else if (cookMin === undefined) why.push(`The ${timeName} of the product ${product.id} is for a mass of the food that is not a mass above 0 kg.`);
+  else if (citedMin === undefined) why.push(`The ${timeName} of the ${item.name} is in ${time.unit}, which does not convert to min.`);
+  else if (cookMin === undefined) why.push(`The ${timeName} of the ${item.name} is for a mass of the food that is not a mass above 0 kg.`);
   // The cited cook times are for a boil at sea level. From the cited elevation, the time is longer, and no cited rule gives it.
   if (elevationM !== undefined && elevationM >= SEA_LEVEL_TIME_ELEVATION.value)
     why.push(
@@ -389,7 +410,7 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
 
   if (why.length > 0 || !heat.read || cookMin === undefined || fuelPerMin === undefined || !(fuelPerMin > 0)) {
     const text = why.join(" ");
-    return { product: product.id, resource, energy, water, soak, heat, minutes: noRead(text), fuel: noRead(text), ...methodFields };
+    return { product: item.id, resource, energy, water, soak, heat, minutes: noRead(text), fuel: noRead(text), ...methodFields };
   }
   // The boil fuel in kg: from the share, the boil time at the full rate; from the yield, the heat over the heat of 1 kg of fuel.
   const shareFuelsOf = (kJ: number): number[] => (potPerMin !== undefined && potPerMin > 0 ? [(kJ / potPerMin) * fuelPerMin] : []);
@@ -398,7 +419,7 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
   // The checks above give a share above 0 or a yield with a read. The guard keeps a line with no boil fuel from a value of -Infinity.
   if (boilFuels.length === 0) {
     const text = `The fuel of the boil is a no read. ${boilWhy.join(" ")}`;
-    return { product: product.id, resource, energy, water, soak, heat, minutes: noRead(text), fuel: noRead(text), ...methodFields };
+    return { product: item.id, resource, energy, water, soak, heat, minutes: noRead(text), fuel: noRead(text), ...methodFields };
   }
   const boilFuel = Math.max(...boilFuels);
   // The fuel of the quick soak: the boil fuel of the soak heat by the same rule, and the full rate for the boil time of the soak.
@@ -413,16 +434,16 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
       : read(withSoak(boilFuel / fuelPerMin + cookMin, soakBoilFuel / fuelPerMin + soakBoilMin), "min", rateBound === "least" ? "most" : undefined);
   if (rateBound === "least") {
     const text = "The fuel rate of the stove has the bound least. A least rate gives too little fuel for the cook time, so only the stove time has a read.";
-    return { product: product.id, resource, energy, water, soak, heat, minutes, fuel: noRead(text), ...methodFields };
+    return { product: item.id, resource, energy, water, soak, heat, minutes, fuel: noRead(text), ...methodFields };
   }
   const fuel = read(withSoak(boilFuel + cookMin * fuelPerMin, soakBoilFuel + soakBoilMin * fuelPerMin), "kg", rateBound);
   // The fuel at each end of the typical range of the adverse factor. The share fuel stays in the most, as in the value.
   const spread = "spread" in fromYield ? fromYield.spread : undefined;
-  if (spread === undefined) return { product: product.id, resource, energy, water, soak, heat, minutes, fuel, ...methodFields };
+  if (spread === undefined) return { product: item.id, resource, energy, water, soak, heat, minutes, fuel, ...methodFields };
   const potFuel = (perKg: number): number =>
     withSoak(Math.max(...shareFuels, heat.value / perKg) + cookMin * fuelPerMin, Math.max(...soakShareFuels, soakKJ / perKg) + soakBoilMin * fuelPerMin);
   const fuelSpread = { low: potFuel(spread.atLow), high: potFuel(spread.atHigh), unit: "kg" as const };
-  return { product: product.id, resource, energy, water, soak, heat, minutes, fuel, fuelSpread, ...methodFields };
+  return { product: item.id, resource, energy, water, soak, heat, minutes, fuel, fuelSpread, ...methodFields };
 }
 
 /** This function tells if a resource of the catalog is a food. */
@@ -442,6 +463,7 @@ function isDryFood(catalog: SupplyCatalog, code: string): boolean {
 
 /**
  * This function gives the converters that cook the dry food of a buy list, with the water and the fuel of each pot.
+ * Since 0.11.4, it also cooks each food resource of the input `foods` from its own cook facts, for example a harvest.
  *
  * - One run of a converter is one pot of `batch`. It takes the dry food, the cook water from `water.stored` and the fuel of the stove.
  *   It gives the food energy of the pot to the need `food.energy`. Thus a dry food with no fuel or no water gives no meal.
@@ -512,6 +534,7 @@ function isDryFood(catalog: SupplyCatalog, code: string): boolean {
  * @throws RangeError when the stove day is not a time above 0, or when it has no device
  * @throws RangeError when the stove is a product with no stove facts
  * @throws RangeError when the catalog has no product of an `id` of the buy list
+ * @throws RangeError when the catalog has no resource of a code of `foods`, or when that resource is not a food in a unit of mass
  * @throws RangeError when the catalog has no resource of the fuel in a unit of mass
  * @throws RangeError when a converter has a read and the catalog has no resource `water.stored` in a unit of volume
  * @throws RangeError for the errors of `giftsOf`
@@ -559,8 +582,15 @@ export function cookFragment(input: CookFragmentInput): CookFragmentResult {
     for (const gift of gifts) {
       if (!isDryFood(catalog, gift.resource)) continue;
       const perUnitKg = gift.read ? inUnit(gift.amount, gift.unit, "kg") : undefined;
-      lines.push(cookLine(product, gift.resource, perUnitKg, foodGifts, context));
+      lines.push(cookLine({ id: product.id, name: `product ${product.id}`, cook: product.cook }, gift.resource, productEnergy(product, gift.resource, perUnitKg, foodGifts), context));
     }
+  }
+  // A food resource cooks from its own cook facts and food energy, for example the harvest of a garden bed.
+  for (const code of input.foods ?? []) {
+    const food = catalog.resources.find((item) => item.code === code);
+    if (food === undefined) throw new RangeError(`The catalog has no resource "${code}" of the foods to cook.`);
+    if (!isDryFood(catalog, code)) throw new RangeError(`The resource "${code}" of the foods to cook is not a food to cook in a unit of mass.`);
+    lines.push(cookLine({ id: code, name: `resource ${code}`, cook: food.cook }, code, resourceEnergy(food), context));
   }
 
   const prefix = input.prefix ?? "cook";

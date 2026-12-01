@@ -832,3 +832,63 @@ describe("the gate of cooked days on the endurance query", () => {
     expect(needs[FOOD_NEED]?.days).toBeCloseTo(0, 6);
   });
 });
+
+describe("the cook fragment of food resources (since 0.11.4)", () => {
+  /** A made-up tuber resource: 800 kcal and 0.6 L of cook water for each kg, and 15 to 20 min of cook time. */
+  const tuber = {
+    code: "food.test-tuber",
+    unit: "kg",
+    title: "Made-up fresh tuber",
+    kind: "food" as const,
+    foodEnergy: { amount: 800, unit: "kcal", per: { amount: 1, unit: "kg" }, fact },
+    cook: { water: { amount: 0.6, unit: "L", per: { amount: 1, unit: "kg" }, fact }, time: { low: 15, high: 20, unit: "min", fact } },
+  };
+  const bare = { code: "food.test-bare", unit: "kg", title: "Made-up food with no cook facts", kind: "food" as const };
+  const withFoods: SupplyCatalog = { ...catalog, resources: [...catalog.resources, tuber, bare] };
+  const foodInput: CookFragmentInput = { ...input, catalog: withFoods, units: {} };
+
+  it("cooks a food resource from its own cook water, cook time and food energy", () => {
+    const result = cookFragment({ ...foodInput, foods: ["food.test-tuber"] });
+    expect(result.read).toBe(true);
+    const line = lineOf(result.lines, "food.test-tuber");
+    expect(line.resource).toBe("food.test-tuber");
+    expect(line.energy).toEqual({ read: true, value: 800, unit: "kcal/kg" });
+    expect(line.water).toEqual({ read: true, value: 0.6, unit: "L/kg" });
+    // One pot of 0.5 kg takes 0.3 L of water. The heat is (0.3 kg + 0.5 kg) x 4.19002 kJ/(kg.K) x 80 K, at 250 kJ/min.
+    const heat = 0.8 * 4.19002 * 80;
+    expect(line.fuel.read && line.fuel.value).toBeCloseTo((heat / 250 + 20) * 0.01, 9);
+    const converter = result.layer.converters.find((each) => each.id === "cook:food.test-tuber");
+    expect(converter?.takes.find((take) => take.resource === STORED_WATER)?.amount).toBeCloseTo(0.3, 9);
+    expect(converter?.gives).toEqual({ need: FOOD_NEED, amount: 400 });
+  });
+
+  it("gives a no read for a food resource with no cook facts and no food energy, not 0", () => {
+    const result = cookFragment({ ...foodInput, foods: ["food.test-bare"] });
+    expect(result.read).toBe(false);
+    expect(result.layer.converters).toEqual([]);
+    expect(result.noReads.map((each) => each.resource)).toEqual(["food.test-bare"]);
+    expect(result.noReads[0]?.why).toContain("The resource food.test-bare has no food energy in the catalog.");
+    expect(result.noReads[0]?.why).toContain("The catalog cites no cook water for the resource food.test-bare");
+  });
+
+  it("refuses a code that is not a resource of the catalog, or not a food in a unit of mass", () => {
+    expect(() => cookFragment({ ...foodInput, foods: ["food.no-such"] })).toThrow(RangeError);
+    expect(() => cookFragment({ ...foodInput, foods: ["food.no-cook"] })).toThrow(RangeError);
+    expect(() => cookFragment({ ...foodInput, foods: [STORED_WATER] })).toThrow(RangeError);
+  });
+
+  it("cooks the harvest of fresh potatoes and sweet potatoes from the cited facts of the catalog (M2-grow-cook-water)", () => {
+    // TEST DATA: the made-up propane stove and share of the tests above.
+    const propane: StoveFacts = { fuel: "fuel.propane", rate: { amount: 227, unit: "g", per: { amount: 90, unit: "min" }, fact: "test.stove-rate" } };
+    const result = cookFragment({ catalog: SUPPLY_CATALOG, units: {}, foods: ["food.potato", "food.sweet-potato"], stove: propane, batch: { value: 1, unit: "kg" }, share: { value: 0.5, heating: "higher", cite: "test.share" } });
+    expect(result.noReads).toEqual([]);
+    expect(result.read).toBe(true);
+    const potato = lineOf(result.lines, "food.potato");
+    const sweet = lineOf(result.lines, "food.sweet-potato");
+    // 2 cups of water for 4 small potatoes of 170 g, and 1 cup for 4 cups of cubes of sweet potato of 133 g.
+    expect(potato.water.read && potato.water.value).toBeCloseTo((2 * 0.2365882365) / (4 * 0.17), 9);
+    expect(sweet.water.read && sweet.water.value).toBeCloseTo(0.2365882365 / (4 * 0.133), 9);
+    for (const line of [potato, sweet]) expect(line.fuel.read && line.fuel.value).toBeGreaterThan(0);
+    expect(result.layer.converters.map((each) => each.id)).toEqual(["cook:food.potato", "cook:food.sweet-potato"]);
+  });
+});
