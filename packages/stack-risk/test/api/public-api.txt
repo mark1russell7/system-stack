@@ -7,6 +7,7 @@
 ## . (build/index.d.ts): names
 
 Accepted: build/layer.chunk.d.ts#Accepted
+CaseChance: build/index.d.ts#CaseChance
 Chance: build/layer.chunk.d.ts#Chance
 ChanceOptions: build/index.d.ts#ChanceOptions
 DelayPoint: build/layer.chunk.d.ts#DelayPoint
@@ -25,6 +26,7 @@ SAMPLE_RISK: build/index.d.ts#SAMPLE_RISK
 SAMPLE_TODAY: build/index.d.ts#SAMPLE_TODAY
 SharedCauseFit: build/index.d.ts#SharedCauseFit
 WorksChance: build/index.d.ts#WorksChance
+caseChances: build/index.d.ts#caseChances
 chancesByPart: build/layer.chunk.d.ts#chancesByPart
 checkRisk: build/check.chunk.d.ts#checkRisk
 delayFault: build/layer.chunk.d.ts#delayFault
@@ -37,6 +39,7 @@ joinRisk: build/index.d.ts#joinRisk
 partChances: build/layer.chunk.d.ts#partChances
 sharedCauseFit: build/index.d.ts#sharedCauseFit
 worksChance: build/index.d.ts#worksChance
+worstCase: build/index.d.ts#worstCase
 
 ## ./schema (build/schema.d.ts): names
 
@@ -54,7 +57,7 @@ riskAddOn: build/add-on.d.ts#riskAddOn
 export declare function riskAddOn(options: RiskOptions): StackJoiner<RiskLayer>;
 
 ### build/check.chunk.d.ts#RISK_CODES
-declare const RISK_CODES: readonly ["goal-part", "goal-duplicate", "goal-survives", "goal-chance", "goal-within", "chance-part", "chance-duplicate", "chance-range", "chance-delay", "accept-part", "accept-stop", "accept-date", "stopped", "stop-set", "accept-old", "accept-unused", "chance-none", "chance-low", "no-read"];
+declare const RISK_CODES: readonly ["goal-part", "goal-duplicate", "goal-survives", "goal-chance", "goal-within", "chance-part", "chance-duplicate", "chance-range", "chance-delay", "accept-part", "accept-stop", "accept-date", "stopped", "stop-set", "accept-old", "accept-unused", "chance-none", "chance-low", "no-read", "goal-hazard", "case-none", "case-low"];
 
 ### build/check.chunk.d.ts#RiskCode
 type RiskCode = (typeof RISK_CODES)[number];
@@ -70,10 +73,19 @@ interface RiskOptions {
   readonly today: string;
   readonly maxSets?: number | undefined;
   readonly maxSteps?: number | undefined;
+  readonly cases?: readonly CaseCuts[] | undefined;
 }
 
 ### build/check.chunk.d.ts#checkRisk
 declare function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions): RiskFault[];
+
+### build/index.d.ts#CaseChance
+export interface CaseChance {
+  readonly case: string;
+  readonly title: string;
+  readonly cut: readonly string[];
+  readonly chance: WorksChance;
+}
 
 ### build/index.d.ts#ChanceOptions
 export interface ChanceOptions extends PathOptions {
@@ -130,6 +142,9 @@ export type WorksChance = {
   readonly kind: "budget";
 };
 
+### build/index.d.ts#caseChances
+export declare function caseChances(layer: RiskLayer, stack: Stack, part: string, cases: readonly CaseCuts[], options?: ChanceOptions): CaseChance[];
+
 ### build/index.d.ts#goalStates
 export declare function goalStates(layer: RiskLayer, stack: Stack, options?: PathOptions): GoalState[];
 
@@ -141,6 +156,9 @@ export declare function sharedCauseFit(group: GroupChances): SharedCauseFit;
 
 ### build/index.d.ts#worksChance
 export declare function worksChance(layer: RiskLayer, stack: Stack, part: string, options?: ChanceOptions): WorksChance;
+
+### build/index.d.ts#worstCase
+export declare function worstCase(results: readonly CaseChance[]): CaseChance | undefined;
 
 ### build/layer.chunk.d.ts#Accepted
 interface Accepted {
@@ -174,6 +192,7 @@ interface Goal {
   readonly survives: number;
   readonly chance?: number | undefined;
   readonly within?: number | undefined;
+  readonly hazard?: number | undefined;
 }
 
 ### build/layer.chunk.d.ts#KindChance
