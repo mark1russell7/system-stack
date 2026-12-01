@@ -161,6 +161,9 @@ describe("installFormFaults", () => {
       'The locale "en_US" does not have the form "en_US.UTF-8".',
       "The preseed file gives only a static IPv4 address. Use an IPv4 address, or DHCP.",
     ]);
+    expect(installFormFaults({ ...DEBIAN, disk: "/dev/disk/by-path/pci-0000:41:00.0-nvme-1" })).toEqual([]);
+    expect(installFormFaults({ ...DEBIAN, disk: "/dev/../etc/passwd" })).toEqual(['The disk "/dev/../etc/passwd" is not a path in "/dev/".']);
+    expect(installFormFaults({ ...DEBIAN, disk: "/dev/" })).toEqual(['The disk "/dev/" is not a path in "/dev/".']);
     expect(installFormFaults({ ...PROXMOX, disks: { filter: {} } })).toEqual(["The filter of the disks is empty."]);
     expect(installFormFaults({ ...PROXMOX, disks: { names: [] } })).toEqual(["The list of the disks is empty."]);
   });

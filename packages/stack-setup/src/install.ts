@@ -1,4 +1,3 @@
-import { isPath } from "./forms.ts";
 import type { DebianInstall, Install, ProxmoxInstall, SetupLayer } from "./layer.ts";
 
 // The install of the system of a host, before its setup: an answer file of an installer that asks no question.
@@ -74,6 +73,14 @@ const PASSWORD_HASH_FORM: RegExp = /^\$[0-9a-z]+\$[./0-9A-Za-z$=,]+$/;
 
 /** The longest full name of a host (RFC 1035). */
 const FQDN_LENGTH = 253;
+
+/** The form of a device path, for example `/dev/nvme0n1` or `/dev/disk/by-path/pci-0000:41:00.0-nvme-1`. A name in `/dev/disk/by-path/` has colons. */
+const DEVICE_FORM: RegExp = /^\/dev(?:\/[A-Za-z0-9._@+:-]+)+$/;
+
+/** This function tells if a text is a device path with no `.` or `..` segment. */
+function isDevicePath(path: string): boolean {
+  return DEVICE_FORM.test(path) && path.split("/").every((segment) => segment !== "." && segment !== "..");
+}
 
 // The address forms below are a minimal check of the form, not an address library. They move to the planned home of network addresses when it is on npm.
 
@@ -151,7 +158,7 @@ export function installFormFaults(install: Install): string[] {
     }
     if (install.hdsize !== undefined && !(Number.isFinite(install.hdsize) && install.hdsize > 0)) faults.push(`The size ${String(install.hdsize)} GiB is not a number above 0.`);
   } else {
-    if (!isPath(install.disk) || !install.disk.startsWith("/dev/")) faults.push(`The disk "${install.disk}" is not a path in "/dev/".`);
+    if (!isDevicePath(install.disk)) faults.push(`The disk "${install.disk}" is not a path in "/dev/".`);
     if (!LOCALE_FORM.test(install.locale)) faults.push(`The locale "${install.locale}" does not have the form "en_US.UTF-8".`);
     if (network.source === "static" && !network.cidr.includes(".")) faults.push("The preseed file gives only a static IPv4 address. Use an IPv4 address, or DHCP.");
   }
