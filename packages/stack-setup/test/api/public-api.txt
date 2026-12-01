@@ -15,11 +15,11 @@ DownloadStep: build/layer.chunk.d.ts#DownloadStep
 FileStep: build/layer.chunk.d.ts#FileStep
 INSTALL_SYSTEMS: build/layer.chunk.d.ts#INSTALL_SYSTEMS
 Install: build/layer.chunk.d.ts#Install
-InstallAnswer: build/layer.chunk.d.ts#InstallAnswer
+InstallAnswer: build/index.d.ts#InstallAnswer
 InstallDisks: build/layer.chunk.d.ts#InstallDisks
 InstallNetwork: build/layer.chunk.d.ts#InstallNetwork
 InstallSystem: build/layer.chunk.d.ts#InstallSystem
-PROXMOX_KEYBOARDS: build/layer.chunk.d.ts#PROXMOX_KEYBOARDS
+PROXMOX_KEYBOARDS: build/index.d.ts#PROXMOX_KEYBOARDS
 PackageStep: build/layer.chunk.d.ts#PackageStep
 Profile: build/layer.chunk.d.ts#Profile
 ProfileOrder: build/index.d.ts#ProfileOrder
@@ -46,10 +46,10 @@ changesAptSources: build/layer.chunk.d.ts#changesAptSources
 checkSetup: build/index.d.ts#checkSetup
 hasSetupError: build/index.d.ts#hasSetupError
 hostProfiles: build/index.d.ts#hostProfiles
-installAddress: build/layer.chunk.d.ts#installAddress
-installAnswer: build/layer.chunk.d.ts#installAnswer
-installFormFaults: build/layer.chunk.d.ts#installFormFaults
-installFqdn: build/layer.chunk.d.ts#installFqdn
+installAddress: build/index.d.ts#installAddress
+installAnswer: build/index.d.ts#installAnswer
+installFormFaults: build/index.d.ts#installFormFaults
+installFqdn: build/index.d.ts#installFqdn
 isArchiveFolder: build/index.d.ts#isArchiveFolder
 isVariableRead: build/layer.chunk.d.ts#isVariableRead
 joinSetup: build/index.d.ts#joinSetup
@@ -79,6 +79,19 @@ setupAddOn: build/add-on.d.ts#setupAddOn
 
 ### build/add-on.d.ts#setupAddOn
 export declare function setupAddOn(): StackJoiner<SetupLayer>;
+
+### build/index.d.ts#InstallAnswer
+export type InstallAnswer = {
+  readonly ok: true;
+  readonly file: "answer.toml" | "preseed.cfg";
+  readonly text: string;
+} | {
+  readonly ok: false;
+  readonly errors: readonly string[];
+};
+
+### build/index.d.ts#PROXMOX_KEYBOARDS
+export declare const PROXMOX_KEYBOARDS: Readonly<Record<string, string>>;
 
 ### build/index.d.ts#ProfileOrder
 export interface ProfileOrder {
@@ -129,6 +142,18 @@ export declare function hasSetupError(faults: readonly SetupFault[]): boolean;
 
 ### build/index.d.ts#hostProfiles
 export declare function hostProfiles(layer: SetupLayer, host: string): Profile[];
+
+### build/index.d.ts#installAddress
+export declare function installAddress(install: Install): string;
+
+### build/index.d.ts#installAnswer
+export declare function installAnswer(layer: SetupLayer, host: string, values: Readonly<Record<string, string>>): InstallAnswer;
+
+### build/index.d.ts#installFormFaults
+export declare function installFormFaults(install: Install): string[];
+
+### build/index.d.ts#installFqdn
+export declare function installFqdn(install: Install): string;
 
 ### build/index.d.ts#isArchiveFolder
 export declare function isArchiveFolder(path: string): boolean;
@@ -212,16 +237,6 @@ declare const INSTALL_SYSTEMS: readonly ["proxmox-ve", "debian"];
 ### build/layer.chunk.d.ts#Install
 type Install = ProxmoxInstall | DebianInstall;
 
-### build/layer.chunk.d.ts#InstallAnswer
-type InstallAnswer = {
-  readonly ok: true;
-  readonly file: "answer.toml" | "preseed.cfg";
-  readonly text: string;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
-
 ### build/layer.chunk.d.ts#InstallDisks
 type InstallDisks = {
   readonly names: readonly string[];
@@ -243,9 +258,6 @@ type InstallNetwork = {
 
 ### build/layer.chunk.d.ts#InstallSystem
 type InstallSystem = (typeof INSTALL_SYSTEMS)[number];
-
-### build/layer.chunk.d.ts#PROXMOX_KEYBOARDS
-declare const PROXMOX_KEYBOARDS: Readonly<Record<string, string>>;
 
 ### build/layer.chunk.d.ts#PackageStep
 interface PackageStep extends StepBase {
@@ -333,18 +345,6 @@ interface VariableRead {
 
 ### build/layer.chunk.d.ts#changesAptSources
 declare function changesAptSources(step: Step): boolean;
-
-### build/layer.chunk.d.ts#installAddress
-declare function installAddress(install: Install): string;
-
-### build/layer.chunk.d.ts#installAnswer
-declare function installAnswer(layer: SetupLayer, host: string, values: Readonly<Record<string, string>>): InstallAnswer;
-
-### build/layer.chunk.d.ts#installFormFaults
-declare function installFormFaults(install: Install): string[];
-
-### build/layer.chunk.d.ts#installFqdn
-declare function installFqdn(install: Install): string;
 
 ### build/layer.chunk.d.ts#isVariableRead
 declare function isVariableRead(value: unknown): value is VariableRead;
