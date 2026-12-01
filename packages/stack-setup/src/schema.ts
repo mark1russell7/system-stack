@@ -103,6 +103,45 @@ const profile = z.strictObject({
   steps: z.array(step).readonly(),
 });
 
+const udevFilter = z.record(z.string(), z.string());
+
+const network = z.discriminatedUnion("source", [
+  z.strictObject({ source: z.literal("dhcp") }),
+  z.strictObject({ source: z.literal("static"), cidr: id, gateway: id, dns: id, nic: udevFilter.optional() }),
+]);
+
+const installBase = {
+  host: id,
+  hostname: id,
+  domain: id,
+  timezone: id,
+  keyboard: id,
+  country: id,
+  rootPasswordHash: variableRead,
+  keys: z.array(z.string()).readonly().optional(),
+  network,
+};
+
+const proxmoxInstall = z.strictObject({
+  system: z.literal("proxmox-ve"),
+  ...installBase,
+  disks: z.union([z.strictObject({ names: z.array(id).readonly() }), z.strictObject({ filter: udevFilter, match: z.enum(["any", "all"]).optional() })]),
+  filesystem: z.enum(["ext4", "xfs", "zfs", "btrfs"]),
+  raid: z.enum(["raid0", "raid1", "raid10", "raidz-1", "raidz-2", "raidz-3"]).optional(),
+  hdsize: z.number().optional(),
+  mailto: id,
+});
+
+const debianInstall = z.strictObject({
+  system: z.literal("debian"),
+  ...installBase,
+  disk: id,
+  partitioning: z.enum(["regular", "lvm"]),
+  locale: id,
+});
+
+const install = z.discriminatedUnion("system", [proxmoxInstall, debianInstall]);
+
 /**
  * The schema of a setup layer. It examines the form of the record: the fields and their types.
  * It refuses a field that the format does not have. `checkSetup` examines the meaning of a layer with a correct form.
@@ -111,6 +150,7 @@ export const setupSchema: z.ZodType<SetupLayer> = z.strictObject({
   schema: z.literal(SETUP_SCHEMA),
   variables: z.array(variable).readonly().optional(),
   profiles: z.array(profile).readonly(),
+  installs: z.array(install).readonly().optional(),
 });
 
 /** The result of the read of a setup layer: the layer, or the faults of its form. */
