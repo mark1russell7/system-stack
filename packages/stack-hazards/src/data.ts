@@ -417,6 +417,17 @@ export const HAZARD_LIST: HazardList = {
         },
         { part: "cash.retail", title: "No banks and no cash machines", claims: [assessed("dhs.ai-framework", "The framework names an interruption of the financial services of the banks as a risk of AI.")], duration: NO_EVENT_LAW },
         { part: "care.local", title: "No hospitals and no pharmacies", claims: [assessed("dhs.ai-framework", "The framework names an interruption of the medical services of the hospitals as a risk of AI.")], duration: NO_EVENT_LAW },
+        {
+          part: "freight.supply",
+          title: "No freight to fill the shops again",
+          claims: [
+            assessed("dhs.ai-framework", "The framework names disruptions of the logistics supply chains from failures of processes with AI as a systemic risk."),
+            assessed("dhs.ai-guidelines", "The guidelines name attacks with AI that disrupt the logistics supply chains of critical materials."),
+          ],
+          duration: NO_EVENT_LAW,
+        },
+        // Since 0.7.21: the two sources name no stop of the payments, the law and order, the broadcast or the income.
+        // These parts stay no read. They are not a pass.
       ],
     },
     {
