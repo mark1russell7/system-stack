@@ -1,3 +1,5 @@
+import type { Install } from "./install.ts";
+
 // The records of the setup add-on. They are one layer of a stack, with the key `setup/1` in `Stack.layers`.
 // Each record tells a step of the setup inside a host: a package, a user, a file, a download, an archive, a swap file, a service or a command.
 // The add-on knows no provider and no cloud. The host is a part of the stack, and the steps are data.
@@ -195,6 +197,8 @@ export interface SetupLayer {
   readonly schema: typeof SETUP_SCHEMA;
   readonly variables?: readonly Variable[] | undefined;
   readonly profiles: readonly Profile[];
+  /** The install of the system of each host, before its setup. A host has one install record or none. */
+  readonly installs?: readonly Install[] | undefined;
 }
 
 /** This function gives the address of a step: the name of its profile, a point and its `id`. */

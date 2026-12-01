@@ -15,6 +15,7 @@ import {
   SHA256_FORM,
   SWAP_MIB_LIMIT,
 } from "./forms.ts";
+import { installAddress, installFormFaults, type Install } from "./install.ts";
 import { stepAddress, stepPaths, stepTexts, textParts, type Profile, type SetupLayer, type SetupText, type Step, type Variable } from "./layer.ts";
 import { profileOrder, setupHosts } from "./order.ts";
 
@@ -44,6 +45,8 @@ export const SETUP_CODES: readonly [
   "setup-program",
   "setup-empty",
   "setup-cycle",
+  "setup-install",
+  "setup-install-twice",
 ] = [
   "setup-name",
   "setup-variable-twice",
@@ -66,6 +69,8 @@ export const SETUP_CODES: readonly [
   "setup-program",
   "setup-empty",
   "setup-cycle",
+  "setup-install",
+  "setup-install-twice",
 ];
 
 /** A code of a fault of a setup layer. */
@@ -313,6 +318,23 @@ function checkProfile(faults: Faults, profile: Profile, parts: ReadonlyMap<strin
   }
 }
 
+/** This function examines the install records: the host, the form of each field and the variable of the root password. */
+function checkInstalls(faults: Faults, installs: readonly Install[], parts: ReadonlyMap<string, unknown>, variables: ReadonlyMap<string, Variable>, used: Set<string>): void {
+  const hosts = new Set<string>();
+  for (const install of installs) {
+    const at = installAddress(install);
+    if (hosts.has(install.host)) faults.error("setup-install-twice", at, `The layer has two install records for the host "${install.host}".`, { host: install.host });
+    hosts.add(install.host);
+    if (!parts.has(install.host)) faults.error("setup-host", at, `The host "${install.host}" of the install record is not a part of the stack.`, { host: install.host });
+    for (const message of installFormFaults(install)) faults.error("setup-install", at, message, { host: install.host });
+    const name = install.rootPasswordHash.$var;
+    used.add(name);
+    const variable = variables.get(name);
+    if (variable === undefined) faults.error("setup-variable", at, `The install record reads the variable "${name}", and the layer has no variable with that name.`, { host: install.host });
+    else if (variable.sensitive !== true) faults.error("setup-secret-exposed", at, `The variable "${name}" holds the hash of the root password, and it is not sensitive.`, { host: install.host });
+  }
+}
+
 /**
  * This function gives each fault of a setup layer for a stack. A list with no error tells that the gate passes.
  *
@@ -320,9 +342,9 @@ function checkProfile(faults: Faults, profile: Profile, parts: ReadonlyMap<strin
  * - `setup-name`: the name of a profile, a variable, a user, a group, a service or a package does not have its form. Or the `id` of a step does not have its form.
  * - `setup-variable-twice`, `setup-profile-twice`, `setup-step-twice`: two records have one name.
  * - `setup-part`: the part of a profile is not a part of the stack.
- * - `setup-host`: a profile names no host, or a host that is not a part of the stack.
+ * - `setup-host`: a profile names no host, or a profile or an install record names a host that is not a part of the stack.
  * - `setup-variable`: a text reads a variable that the layer does not have.
- * - `setup-secret-exposed`: a sensitive variable is in a unit, in the arguments of a command, or in a file that each user can read.
+ * - `setup-secret-exposed`: a sensitive variable is in a unit, in the arguments of a command, or in a file that each user can read. Or the variable of a root password hash is not sensitive.
  * - `setup-text`: a text has the character NUL, or a key is not one line.
  * - `setup-path`: a path is not an absolute path of the safe characters.
  * - `setup-path-twice`: two steps of one host write one path, or a step writes a path in the folder of an archive step.
@@ -331,6 +353,8 @@ function checkProfile(faults: Faults, profile: Profile, parts: ReadonlyMap<strin
  * - `setup-archive`: the folder of an archive is not the folder of an app, or its mark or its count to strip is not correct.
  * - `setup-program`: a command is empty, or its first argument is not a literal program.
  * - `setup-cycle`: the needs of the parts of the profiles of one host make a cycle.
+ * - `setup-install`: a field of an install record does not have its form.
+ * - `setup-install-twice`: the layer has two install records for one host.
  *
  * The warnings:
  * - `setup-variable-unused`: no step reads a variable.
@@ -357,6 +381,7 @@ export function checkSetup(layer: SetupLayer, stack: Stack): SetupFault[] {
     profiles.add(profile.name);
     checkProfile(faults, profile, parts, variables, used);
   }
+  checkInstalls(faults, layer.installs ?? [], parts, variables, used);
   for (const variable of variables.values()) {
     if (!used.has(variable.name)) faults.add("warning", "setup-variable-unused", `var.${variable.name}`, `No step reads the variable "${variable.name}".`);
   }

@@ -10,11 +10,20 @@ APT_SOURCE_FOLDERS: build/layer.chunk.d.ts#APT_SOURCE_FOLDERS
 ArchiveMark: build/layer.chunk.d.ts#ArchiveMark
 ArchiveStep: build/layer.chunk.d.ts#ArchiveStep
 CommandStep: build/layer.chunk.d.ts#CommandStep
+DebianInstall: build/layer.chunk.d.ts#DebianInstall
 DownloadStep: build/layer.chunk.d.ts#DownloadStep
 FileStep: build/layer.chunk.d.ts#FileStep
+INSTALL_SYSTEMS: build/layer.chunk.d.ts#INSTALL_SYSTEMS
+Install: build/layer.chunk.d.ts#Install
+InstallAnswer: build/layer.chunk.d.ts#InstallAnswer
+InstallDisks: build/layer.chunk.d.ts#InstallDisks
+InstallNetwork: build/layer.chunk.d.ts#InstallNetwork
+InstallSystem: build/layer.chunk.d.ts#InstallSystem
+PROXMOX_KEYBOARDS: build/layer.chunk.d.ts#PROXMOX_KEYBOARDS
 PackageStep: build/layer.chunk.d.ts#PackageStep
 Profile: build/layer.chunk.d.ts#Profile
 ProfileOrder: build/index.d.ts#ProfileOrder
+ProxmoxInstall: build/layer.chunk.d.ts#ProxmoxInstall
 SAMPLE_SETUP: build/index.d.ts#SAMPLE_SETUP
 SETUP_CODES: build/index.d.ts#SETUP_CODES
 SETUP_EXIT: build/index.d.ts#SETUP_EXIT
@@ -37,6 +46,10 @@ changesAptSources: build/layer.chunk.d.ts#changesAptSources
 checkSetup: build/index.d.ts#checkSetup
 hasSetupError: build/index.d.ts#hasSetupError
 hostProfiles: build/index.d.ts#hostProfiles
+installAddress: build/layer.chunk.d.ts#installAddress
+installAnswer: build/layer.chunk.d.ts#installAnswer
+installFormFaults: build/layer.chunk.d.ts#installFormFaults
+installFqdn: build/layer.chunk.d.ts#installFqdn
 isArchiveFolder: build/index.d.ts#isArchiveFolder
 isVariableRead: build/layer.chunk.d.ts#isVariableRead
 joinSetup: build/index.d.ts#joinSetup
@@ -77,7 +90,7 @@ export interface ProfileOrder {
 export declare const SAMPLE_SETUP: SetupLayer;
 
 ### build/index.d.ts#SETUP_CODES
-export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle"];
+export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice"];
 
 ### build/index.d.ts#SETUP_EXIT
 export declare const SETUP_EXIT: {
@@ -166,6 +179,14 @@ interface CommandStep extends StepBase {
   readonly input?: SetupText | undefined;
 }
 
+### build/layer.chunk.d.ts#DebianInstall
+interface DebianInstall extends InstallBase {
+  readonly system: "debian";
+  readonly disk: string;
+  readonly partitioning: "regular" | "lvm";
+  readonly locale: string;
+}
+
 ### build/layer.chunk.d.ts#DownloadStep
 interface DownloadStep extends StepBase {
   readonly kind: "download";
@@ -185,6 +206,47 @@ interface FileStep extends StepBase {
   readonly group?: string | undefined;
 }
 
+### build/layer.chunk.d.ts#INSTALL_SYSTEMS
+declare const INSTALL_SYSTEMS: readonly ["proxmox-ve", "debian"];
+
+### build/layer.chunk.d.ts#Install
+type Install = ProxmoxInstall | DebianInstall;
+
+### build/layer.chunk.d.ts#InstallAnswer
+type InstallAnswer = {
+  readonly ok: true;
+  readonly file: "answer.toml" | "preseed.cfg";
+  readonly text: string;
+} | {
+  readonly ok: false;
+  readonly errors: readonly string[];
+};
+
+### build/layer.chunk.d.ts#InstallDisks
+type InstallDisks = {
+  readonly names: readonly string[];
+} | {
+  readonly filter: Readonly<Record<string, string>>;
+  readonly match?: "any" | "all" | undefined;
+};
+
+### build/layer.chunk.d.ts#InstallNetwork
+type InstallNetwork = {
+  readonly source: "dhcp";
+} | {
+  readonly source: "static";
+  readonly cidr: string;
+  readonly gateway: string;
+  readonly dns: string;
+  readonly nic?: Readonly<Record<string, string>> | undefined;
+};
+
+### build/layer.chunk.d.ts#InstallSystem
+type InstallSystem = (typeof INSTALL_SYSTEMS)[number];
+
+### build/layer.chunk.d.ts#PROXMOX_KEYBOARDS
+declare const PROXMOX_KEYBOARDS: Readonly<Record<string, string>>;
+
 ### build/layer.chunk.d.ts#PackageStep
 interface PackageStep extends StepBase {
   readonly kind: "package";
@@ -198,6 +260,16 @@ interface Profile {
   readonly part: string;
   readonly hosts: readonly string[];
   readonly steps: readonly Step[];
+}
+
+### build/layer.chunk.d.ts#ProxmoxInstall
+interface ProxmoxInstall extends InstallBase {
+  readonly system: "proxmox-ve";
+  readonly disks: InstallDisks;
+  readonly filesystem: "ext4" | "xfs" | "zfs" | "btrfs";
+  readonly raid?: "raid0" | "raid1" | "raid10" | "raidz-1" | "raidz-2" | "raidz-3" | undefined;
+  readonly hdsize?: number | undefined;
+  readonly mailto: string;
 }
 
 ### build/layer.chunk.d.ts#SETUP_SCHEMA
@@ -219,6 +291,7 @@ interface SetupLayer {
   readonly schema: typeof SETUP_SCHEMA;
   readonly variables?: readonly Variable[] | undefined;
   readonly profiles: readonly Profile[];
+  readonly installs?: readonly Install[] | undefined;
 }
 
 ### build/layer.chunk.d.ts#SetupText
@@ -260,6 +333,18 @@ interface VariableRead {
 
 ### build/layer.chunk.d.ts#changesAptSources
 declare function changesAptSources(step: Step): boolean;
+
+### build/layer.chunk.d.ts#installAddress
+declare function installAddress(install: Install): string;
+
+### build/layer.chunk.d.ts#installAnswer
+declare function installAnswer(layer: SetupLayer, host: string, values: Readonly<Record<string, string>>): InstallAnswer;
+
+### build/layer.chunk.d.ts#installFormFaults
+declare function installFormFaults(install: Install): string[];
+
+### build/layer.chunk.d.ts#installFqdn
+declare function installFqdn(install: Install): string;
 
 ### build/layer.chunk.d.ts#isVariableRead
 declare function isVariableRead(value: unknown): value is VariableRead;
