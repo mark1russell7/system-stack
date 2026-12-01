@@ -156,12 +156,13 @@ Two groups of cuts that share no minimal set are independent, so the independent
   - Each run of the bootstrap draws the curve of each cut (`survivalBootstrap` of rigor-statistics). Then it makes the event curve of the stop again (`stopRebuild`) and reads the change.
   - `interval` is for `change.event`. `interval.runs` gives the count of runs. The option `runs` sets it, and the default is `SENSITIVITY_RUNS`, 1000.
   - The seed is the hash of the case, the need and the input. Thus the same query gives the same interval.
-  - At a kink of the event curve, as for two cuts with equal curves, the coverage of the interval is near 89%, not 95%.
+  - Since 0.8.34, the interval is the bias-corrected percentile interval (option `biasCorrected` of rigor-statistics). It moves the two ends by the share of the runs below the change.
+  - At a kink of the event curve, as for two cuts with equal curves, the coverage is still less than 95%. The correction makes the gap smaller: 277 of 300 intervals, not 266, in the tests of rigor-statistics.
 - `chance.intervals` gives the 95% interval of the change of each curve of the stop: `event`, `independent` and `upper` (`CurveIntervals`). Since 0.8.32 (M2-interval-independent-upper).
   - `intervals.event` is equal to `interval`.
   - With one cut, the three changes are equal, so the three intervals are the interval of the delta method.
   - With two or more cuts, one bootstrap gives the three intervals (`survivalBootstrapMany` of rigor-statistics). Each run makes the three curves of the stop again (`StopRebuild.curvesWith`) from the same drawn curves.
-  - The draws are the draws of 0.8.31, so the event interval does not change.
+  - The draws are the draws of 0.8.31. Since 0.8.34, each of the three intervals is bias-corrected.
   - The upper curve has a kink where the sum of the chances of the cuts reaches 1. There, its coverage can be less than 95%.
 
 An example on the sample:

@@ -150,9 +150,8 @@ describe("the interval of the change of the chance for a stop of two cuts", () =
 });
 
 describe("the coverage of the interval of a stop of two cuts", () => {
-  // Each sample: two cuts of 150 subjects, with true exponential durations (rates 0.25 and 0.4 a day, so no kink) and
-  // exponential censoring (rate 0.05 a day). The interval of the change from day 2 to day 4 must hold the true change.
-  const RATES = [0.25, 0.4] as const;
+  // Each sample: two cuts of 150 subjects, with true exponential durations and exponential censoring (rate 0.05 a day).
+  // The interval of the change from day 2 to day 4 must hold the true change.
   const SUBJECTS = 150;
   const SAMPLES = 200;
   const RUNS = 400;
@@ -179,21 +178,22 @@ describe("the coverage of the interval of a stop of two cuts", () => {
     return { part: "main", title: "No supply", duration: points, sums, source: "test" };
   }
 
-  it("holds the true change in about 95% of the samples (Wilson gate)", () => {
+  /** The count of samples whose interval holds the true change, for each curve of the stop. Each cut stops the supply alone. */
+  function coverage(rates: readonly [number, number], prefix: string): Record<"event" | "independent" | "upper", number> {
     // The true event curve from the true curves through the same shortfall function, on a fine grid.
     const trueCurve = (rate: number): Survival => [...Array.from({ length: 401 }, (_, index): [number, number] => [index / 10, Math.exp(-rate * (index / 10))]), [1000, 0]];
-    const curves = RATES.map(trueCurve);
+    const curves = rates.map(trueCurve);
     const truth = eventStop(curves, (cuts) => cuts.length > 0);
     const changeOf = (curve: Survival): number => 1 - curveAt(curve, 4) - (1 - curveAt(curve, 2));
     const trueChange = changeOf(truth);
-    expect(trueChange).toBeCloseTo(Math.exp(-0.5) - Math.exp(-1), 12);
+    const slow = Math.min(...rates);
+    expect(trueChange).toBeCloseTo(Math.exp(-2 * slow) - Math.exp(-4 * slow), 12);
     // Each cut stops the supply alone, so the minimal sets are [0] and [1].
     const sets = [[0], [1]];
     const trueChanges = { event: trueChange, independent: changeOf(independentStop(curves, sets)!), upper: changeOf(upperStop(curves, sets)) };
-    const started = performance.now();
     const held = { event: 0, independent: 0, upper: 0 };
     for (let sample = 0; sample < SAMPLES; sample += 1) {
-      const caseCuts = caseOf(sampleCut(RATES[0], `a${String(sample)}`, sample % 2 === 0), sampleCut(RATES[1], `b${String(sample)}`, sample % 2 === 1), `sample-${String(sample)}`);
+      const caseCuts = caseOf(sampleCut(rates[0], `${prefix}a${String(sample)}`, sample % 2 === 0), sampleCut(rates[1], `${prefix}b${String(sample)}`, sample % 2 === 1), `sample-${String(sample)}`);
       const intervals = tankChance(2, caseCuts, 2, { runs: RUNS })?.intervals;
       expect(intervals?.event.runs).toBe(RUNS);
       for (const curve of ["event", "independent", "upper"] as const) {
@@ -201,18 +201,31 @@ describe("the coverage of the interval of a stop of two cuts", () => {
         if (interval !== undefined && interval.low <= trueChanges[curve] && trueChanges[curve] <= interval.high) held[curve] += 1;
       }
     }
-    const seconds = (performance.now() - started) / 1000;
     for (const curve of ["event", "independent", "upper"] as const) {
       const band = wilson(held[curve], SAMPLES);
-      console.info(`${curve} coverage ${String(held[curve])}/${String(SAMPLES)}, Wilson ${band.low.toFixed(3)} to ${band.high.toFixed(3)}`);
+      console.info(`${prefix || "apart"}: ${curve} coverage ${String(held[curve])}/${String(SAMPLES)}, Wilson ${band.low.toFixed(3)} to ${band.high.toFixed(3)}`);
     }
-    // The gate: the Wilson interval of the coverage meets the band 0.92 to 0.98 around 0.95, for each curve.
-    // On 2026-11-30, the counts were 188, 185 and 188 of 200. The upper curve has no kink in these samples.
-    for (const curve of ["event", "independent", "upper"] as const) {
-      const band = wilson(held[curve], SAMPLES);
-      expect(band.high).toBeGreaterThanOrEqual(0.92);
-      expect(band.low).toBeLessThanOrEqual(0.98);
-    }
-    console.info(`${seconds.toFixed(1)} s`);
+    return held;
+  }
+
+  /** The gate: the Wilson interval of the coverage meets the band 0.92 to 0.98 around 0.95. */
+  const gate = (held: number): void => {
+    const band = wilson(held, SAMPLES);
+    expect(band.high).toBeGreaterThanOrEqual(0.92);
+    expect(band.low).toBeLessThanOrEqual(0.98);
+  };
+
+  it("holds the true change in about 95% of the samples for two different cuts (Wilson gate)", () => {
+    // Rates 0.25 and 0.4 a day, so the event curve has no kink. The upper curve has no kink in these samples.
+    // On 2026-11-30, with percentile intervals (0.8.33), the counts were 188, 185 and 188 of 200.
+    const held = coverage([0.25, 0.4], "");
+    for (const curve of ["event", "independent", "upper"] as const) gate(held[curve]);
+  }, 120_000);
+
+  it("holds the true change of the event curve near 95% at the kink of two equal cuts, with the bias correction (M2-interval-kink)", () => {
+    // Two cuts with the same rate, 0.3 a day: the event curve is the longer of two equal curves, a kink of the maximum.
+    // The seeds differ from the gate above, so the two cuts of a sample differ.
+    const held = coverage([0.3, 0.3], "kink-");
+    gate(held.event);
   }, 120_000);
 });

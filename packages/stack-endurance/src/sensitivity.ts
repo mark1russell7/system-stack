@@ -363,8 +363,8 @@ function clampOf(before: number, after: number, horizon: number): (value: number
  * - Each run draws the curve of each used cut with `survivalDraw` of rigor-statistics, at the points of its curve.
  * - The run makes the three curves of the stop from the drawn curves, with the same minimal sets (`StopRebuild.curvesWith`).
  * - It reads the chance of each curve before and after the step as `caseOutlook` reads `lasts`. The three statistics are the changes.
- * - The intervals are the percentile intervals of `survivalBootstrapMany`, clamped as the interval of one cut.
- *   The draws are those of `survivalBootstrap` with the same seed. Thus the event interval is the event interval of 0.8.31.
+ * - The intervals are the bias-corrected percentile intervals of `survivalBootstrapMany` (option `biasCorrected`, since 0.8.34).
+ *   Each is clamped as the interval of one cut. The draws are those of `survivalBootstrap` with the same seed.
  * - When the days do not change in the horizon, the change is 0 in each run. Then each interval is 0 to 0 with no runs.
  * - The seed is the hash of the case, the need and the input. Thus the same query gives the same intervals.
  */
@@ -380,7 +380,7 @@ function cutsChangeIntervals(cuts: ManyCuts, before: number, after: number, hori
     return [stop.event, stop.independent, stop.upper].map((curve) => lasts(curve, after) - lasts(curve, before));
   };
   const clamp = clampOf(before, after, horizon);
-  const [event, independent, upper] = survivalBootstrapMany(cuts.reads, statistics, { runs, seed }).map(({ low, high }): ChanceInterval => ({ se: (high - low) / (2 * Z95), low: clamp(low), high: clamp(high), runs }));
+  const [event, independent, upper] = survivalBootstrapMany(cuts.reads, statistics, { runs, seed, biasCorrected: true }).map(({ low, high }): ChanceInterval => ({ se: (high - low) / (2 * Z95), low: clamp(low), high: clamp(high), runs }));
   if (event === undefined || independent === undefined || upper === undefined) throw new Error("survivalBootstrapMany gave fewer than 3 intervals.");
   return { event, independent, upper };
 }
@@ -421,8 +421,9 @@ function rankOrder(levels: readonly string[]): (a: SensitivityInput, b: Sensitiv
  * - With two or more cuts, the interval comes from a parametric bootstrap of the curves of the cuts (`survivalBootstrap` of rigor-statistics).
  *   Each run draws each curve, makes the event curve of the stop from the drawn curves, and reads the change. The draws of the cuts are independent.
  * - `intervals` gives the interval of the change of each of the three curves. One bootstrap gives the three, from the same runs (since 0.8.32).
- * - The bootstrap is correct only for large samples. At a kink of a curve, its coverage is less than 95%.
- *   An example is two cuts with equal curves under a maximum: the coverage of a percentile interval is near 0.89 there.
+ * - The bootstrap is correct only for large samples. Its interval is bias-corrected (since 0.8.34, M2-interval-kink).
+ *   At a kink of a curve, for example two cuts with equal curves under a maximum, its coverage is still less than 95%.
+ *   In the tests of rigor-statistics, such a maximum is in 277 of 300 intervals, and in 266 with no correction.
  * - The seed of the bootstrap is the hash of the case, the need and the input. The same query gives the same interval.
  *
  * The cost is one `enduranceOf` and one `caseOutlook` for each input, and one `stopRebuild` for each draw of the base.
