@@ -107,7 +107,8 @@ export function hazardCase(list: HazardList, hazard: Hazard, options: HazardCase
     const band = read?.band === undefined ? {} : { band: read.band };
     const counts = read?.counts === undefined ? {} : { counts: read.counts };
     const sums = read?.sums === undefined ? {} : { sums: read.sums };
-    return ids.map((part) => ({ part, title: item.title, ...(read === undefined ? {} : { duration: read.curve, bound: read.bound }), ...band, ...counts, ...sums, source, ...follows }));
+    const share = item.share === undefined ? {} : { share: { low: item.share.low, high: item.share.high, source: [...new Set(spanSources(list, item.share))].join(" ") } };
+    return ids.map((part) => ({ part, title: item.title, ...(read === undefined ? {} : { duration: read.curve, bound: read.bound }), ...band, ...counts, ...sums, source, ...follows, ...share }));
   });
   return { case: hazard.case, title: hazard.title, cuts };
 }
@@ -206,7 +207,7 @@ function followTerm(name: "onset" | "recovery", span: CitedSpan | undefined): Fo
 }
 
 /** This function gives the URLs of the claims of a span. */
-function spanSources(list: HazardList, span: CitedSpan): string[] {
+function spanSources(list: HazardList, span: Pick<CitedSpan, "claims">): string[] {
   return span.claims.flatMap((claim) => (claim.source === undefined ? [] : [sourceUrl(list, claim.source)]));
 }
 

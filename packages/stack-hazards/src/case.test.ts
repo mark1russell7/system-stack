@@ -31,6 +31,14 @@ describe("a hazard case as the values of CaseCuts", () => {
     expect(mapped.cuts.map((cut) => cut.part)).toEqual(["feed-a", "feed-b", "road.local"]);
   });
 
+  it("gives the share of the cell sites that a hurricane stops to each mapped part, with the URLs of its reports", () => {
+    const hurricane = hazardCase(HAZARD_LIST, hazardOf(HAZARD_LIST, "met.tropical.hurricane")!, { parts: { "phone.network": ["cell-a", "cell-b"] } });
+    const cells = hurricane.cuts.filter((cut) => cut.part.startsWith("cell-"));
+    expect(cells.map((cut) => [cut.share?.low, cut.share?.high])).toEqual([[0.109, 1], [0.109, 1]]);
+    expect(cells[0]?.share?.source.split(" ").every((url) => url.startsWith("https://docs.fcc.gov/public/attachments/"))).toBe(true);
+    expect(hazardCase(HAZARD_LIST, STORM).cuts.every((cut) => cut.share === undefined)).toBe(true);
+  });
+
   it("tells no read for a supply that no source names, never a pass", () => {
     expect(supplyState(STORM, "power.grid").state).toBe("cut");
     expect(supplyState(STORM, "water.main")).toEqual({ state: "no-read" });

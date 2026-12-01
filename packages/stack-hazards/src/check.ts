@@ -1,6 +1,6 @@
 import { checkSources, LICENSES, permits, type FindingCode, type GateOptions, type Use } from "@mark1russell7/guidebook";
 import { bandFault, countsFault, curveFault, dayNumber, sumsFault, type Fault, type Part } from "@mark1russell7/system-stack";
-import { CLAIM_BASES, SPAN_BASES, SPAN_UNITS, SUPPLY_PARTS, type CitedSpan, type Claim, type DurationLaw, type Hazard, type HazardCut, type HazardList, type HazardSource } from "./hazard.ts";
+import { CLAIM_BASES, SPAN_BASES, SPAN_UNITS, SUPPLY_PARTS, type CitedShare, type CitedSpan, type Claim, type DurationLaw, type Hazard, type HazardCut, type HazardList, type HazardSource } from "./hazard.ts";
 import { priorTableFaults, priorTableOverlaps } from "./priors.ts";
 
 // The gate of a list of hazard cases: each cut has a claim, each claim and each law has a source with a license.
@@ -39,6 +39,9 @@ import { priorTableFaults, priorTableOverlaps } from "./priors.ts";
  *   Or the span has no text, no claim, or a claim of the definition.
  *   A claim of a span with no source in the table, or with no basis, is a `hazards-source`.
  * - `hazards-no-law` (warning): a cut has no law of its duration. Its draws are no read in the shortfall.
+ * - `hazards-share`: a cut has a share whose ends are not two numbers with 0 <= low <= high <= 1. Since 0.7.19.
+ *   Or the share has no text, no claim, or a claim of the definition.
+ *   A claim of a share with no source in the table, or with no basis, is a `hazards-source`.
  *   Since 0.7.0, a cut that follows a cause with a law gets no warning, because `hazardCase` gives it a curve.
  */
 export const HAZARD_CODES: readonly [
@@ -53,7 +56,8 @@ export const HAZARD_CODES: readonly [
   "hazards-prior",
   "hazards-follows",
   "hazards-no-law",
-] = ["hazards-twice", "hazards-part-unknown", "hazards-no-claim", "hazards-source", "hazards-license", "hazards-law-region", "hazards-fit", "hazards-curve", "hazards-prior", "hazards-follows", "hazards-no-law"];
+  "hazards-share",
+] = ["hazards-twice", "hazards-part-unknown", "hazards-no-claim", "hazards-source", "hazards-license", "hazards-law-region", "hazards-fit", "hazards-curve", "hazards-prior", "hazards-follows", "hazards-no-law", "hazards-share"];
 
 /** A code of the gate of a list of hazard cases. */
 export type HazardCode = (typeof HAZARD_CODES)[number];
@@ -117,6 +121,14 @@ export function checkHazards(list: HazardList, parts: readonly Part[] = SUPPLY_P
         if (claim.source !== undefined) sourceAt(at, claim.source);
         const fault = basisFault(claim);
         if (fault !== undefined) add("error", "hazards-source", at, `A claim of the cut "${at}" ${fault}.`);
+      }
+      if (item.share !== undefined) {
+        for (const message of shareFaults(item.share)) add("error", "hazards-share", at, `The share of the cut "${at}" ${message}.`);
+        for (const claim of item.share.claims) {
+          if (claim.source !== undefined) sourceAt(at, claim.source);
+          const fault = basisFault(claim);
+          if (fault !== undefined) add("error", "hazards-source", at, `A claim of the share of the cut "${at}" ${fault}.`);
+        }
       }
       if (item.follows !== undefined) {
         for (const message of followFaults(hazard, item)) add("error", "hazards-follows", at, `The cut "${at}" ${message}.`);
@@ -198,6 +210,17 @@ function followsLaw(hazard: Hazard, cut: HazardCut): boolean {
 }
 
 /** This function gives the faults of a cited span, each as the end of a sentence. */
+/** This function gives the faults of a share of a cut. Since 0.7.19. */
+function shareFaults(share: CitedShare): string[] {
+  const faults: string[] = [];
+  const { low, high } = share;
+  if (!(Number.isFinite(low) && Number.isFinite(high) && low >= 0 && low <= high && high <= 1)) faults.push("has ends that are not two numbers with 0 <= low <= high <= 1");
+  if (typeof share.says !== "string" || share.says.trim() === "") faults.push("has no text");
+  if (share.claims.length === 0) faults.push("has no claim");
+  if (share.claims.some((claim) => claim.definition === true)) faults.push("has a claim of the definition. Each claim of a share names a source");
+  return faults;
+}
+
 function spanFaults(span: CitedSpan): string[] {
   const faults: string[] = [];
   const { low, high } = span;

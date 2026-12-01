@@ -146,6 +146,8 @@ An accepted risk that names no stop set is a fault. Thus a record cannot stay af
 
 `caseChances(layer, stack, part, cases)` gives the chance of a part in each case. Each part that the case cuts is down, and each other part keeps its chance. A case is `CaseCuts` of the core, for example from `hazardCase` of `@mark1russell7/stack-hazards`. `worstCase` gives the case with the smallest low end.
 
+Since 0.2.19, a cut with a `share` stops its part only in that share of the case. One common cause gives the shares, so the cuts are comonotone. The chance is the mixture of the chances of the nested sets of down parts. The high ends of the shares give `value` and `low`, and the low ends give `high`. Thus a share with the high end 1 keeps the full cut as the low end.
+
 ```ts
 import { caseChances, SAMPLE_RISK, worstCase } from "@mark1russell7/stack-risk";
 import { SAMPLE_STACK } from "@mark1russell7/system-stack";

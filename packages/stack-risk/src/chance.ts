@@ -1,5 +1,5 @@
 import { NUMBER_RING, pathSetReliability } from "@mark1russell7/collections/graph";
-import { pathSets, type CaseCuts, type PathOptions, type Stack } from "@mark1russell7/system-stack";
+import { pathSets, shareFault, type CaseCuts, type PathOptions, type Stack } from "@mark1russell7/system-stack";
 import { delayFault, inTimeChance, intervalValid, partChances, type Chance, type RiskLayer } from "./layer.ts";
 
 // The chance that a part works, from the chance of each part of its paths. Each part works or fails alone.
@@ -131,19 +131,71 @@ export interface CaseChance {
  * - A case cuts some parts at the same time, so their failures are not independent. `worksChance` takes each failure as
  *   independent, so the chance with no case can hide a common cause.
  * - In each case, each cut part is down, with the parts of the option `down`. Each other part keeps its chance.
- * - The chance is thus the chance when each cut of the case occurs. It does not use the duration of a cut.
+ * - The chance does not use the duration of a cut.
+ * - Since 0.2.19, a cut with a `share` stops its part only in that share of the case. One common cause gives the shares, so
+ *   the cuts are comonotone: a draw `u` in [0, 1) cuts each part whose share is above `u`. The chance is the mixture of the
+ *   chances of these nested sets of down parts. The high ends of the shares give `value` and `low`, and the low ends give `high`.
+ *   Thus a share with the high end 1 keeps the full cut as the low end. `importance` and `assumed` are those of the full cut.
+ * - A part with two cuts in one case takes the cut with the largest share. A cut with no share has the share 1.
  *
  * The function is pure.
  *
- * @throws RangeError as `worksChance`
+ * @throws RangeError as `worksChance`, or when a share has a fault (`shareFault`).
  */
 export function caseChances(layer: RiskLayer, stack: Stack, part: string, cases: readonly CaseCuts[], options: ChanceOptions = {}): CaseChance[] {
   const ids = new Set(stack.parts.map((entry) => entry.id));
   return cases.map((item) => {
     const cut = [...new Set(item.cuts.map((entry) => entry.part).filter((id) => ids.has(id)))];
-    const down = [...(options.down ?? []), ...cut];
-    return { case: item.case, title: item.title, cut, chance: worksChance(layer, stack, part, { ...options, down }) };
+    const shares = new Map<string, { low: number; high: number }>();
+    for (const entry of item.cuts) {
+      if (!ids.has(entry.part)) continue;
+      const fault = entry.share === undefined ? undefined : shareFault(entry.share);
+      if (fault !== undefined) throw new RangeError(`caseChances: in the case "${item.case}", ${fault}`);
+      const share = entry.share ?? { low: 1, high: 1 };
+      const old = shares.get(entry.part);
+      shares.set(entry.part, { low: Math.max(old?.low ?? 0, share.low), high: Math.max(old?.high ?? 0, share.high) });
+    }
+    const chanceWith = (parts: readonly string[]): WorksChance => worksChance(layer, stack, part, { ...options, down: [...(options.down ?? []), ...parts] });
+    const full = chanceWith(cut);
+    if (full.kind === "budget" || cut.every((id) => (shares.get(id)?.low ?? 1) === 1)) return { case: item.case, title: item.title, cut, chance: full };
+    const memo = new Map<string, WorksChance>([[cut.join("\n"), full]]);
+    const chanceOf = (parts: readonly string[]): WorksChance => {
+      const key = parts.join("\n");
+      const known = memo.get(key);
+      if (known !== undefined) return known;
+      const result = chanceWith(parts);
+      memo.set(key, result);
+      return result;
+    };
+    const atHigh = shareMixture(cut, (id) => shares.get(id)?.high ?? 1, chanceOf);
+    const atLow = shareMixture(cut, (id) => shares.get(id)?.low ?? 1, chanceOf);
+    if (atHigh === undefined || atLow === undefined) return { case: item.case, title: item.title, cut, chance: { kind: "budget" } };
+    const chance: WorksChance = { ...full, value: atHigh.value, low: atHigh.low, high: atLow.high };
+    return { case: item.case, title: item.title, cut, chance };
   });
+}
+
+/**
+ * This function gives the mixture of the chances of the nested sets of down parts, for one share of each cut part.
+ * A draw `u` in [0, 1) cuts each part whose share is above `u`. It gives `undefined` when a set passes the limit (`budget`).
+ */
+function shareMixture(cut: readonly string[], share: (id: string) => number, chanceOf: (parts: readonly string[]) => WorksChance): { value: number; low: number; high: number } | undefined {
+  const levels = [...new Set([0, ...cut.map(share)])].sort((a, b) => a - b);
+  let value = 0;
+  let low = 0;
+  let high = 0;
+  for (let at = 0; at < levels.length; at += 1) {
+    const from = levels[at] ?? 0;
+    const to = levels[at + 1] ?? 1;
+    const weight = to - from;
+    if (weight <= 0) continue;
+    const result = chanceOf(cut.filter((id) => share(id) > from));
+    if (result.kind === "budget") return undefined;
+    value += weight * result.value;
+    low += weight * result.low;
+    high += weight * result.high;
+  }
+  return { value, low, high };
 }
 
 /**
