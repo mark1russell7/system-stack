@@ -204,6 +204,7 @@ The model of one pot:
    Its boil fuel is 4 times the calm fuel. The line also gives the fuel of the pot at each end of the range (`fuelSpread`).
    A factor with no bound and no range is the value. The cook part stays the rate times the cook time.
 4. The stove time is the boil time plus the high end of the cook time. The cook time starts when the water boils.
+   Since 0.11.3, a cook time can be for a mass of the food (the field `per` of market). A skillet bread cooks one piece after the other. The cook time of the pot is then that time times the batch, divided by that mass.
 5. The fuel is a safe upper limit: the stove burns at its full rate for all of the stove time. A stove rate with a bound gives a read only on its safe side (since 0.10.8). The read then has the field `bound: "most"`: the true value is at most the read. At a high place the cook time is longer. From 1000 ft, the cook time and the fuel are a no read (see the elevation). A boil fuel from an adverse factor is an estimate (step 3), so that fuel is not a proven upper limit.
 6. A rate in a mass gives the fuel mass directly. A rate in an energy gives a mass only through the cited energy of the fuel (`fuelEnergy`), with the same heating value.
 7. The dry mass of one pot (`batch`) is a plan of the caller. It has no default. Give the smallest pot that the cook makes. Each pot takes its own cook time, so a batch above the real pot gives too little fuel.

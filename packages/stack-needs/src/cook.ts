@@ -1,5 +1,5 @@
 import type { Source } from "@mark1russell7/guidebook";
-import { fuelEnergyPerMass, giftsOf, cookWater, quickSoakWater, soakWater, unsoakedCookWater, type CitedSpan, type HeatingValue, type RateBound, type StoveFacts, type SupplyCatalog, type SupplyProduct } from "@mark1russell7/market/supplies";
+import { cookTimeMass, fuelEnergyPerMass, giftsOf, cookWater, quickSoakWater, soakWater, unsoakedCookWater, type CitedSpan, type HeatingValue, type RateBound, type StoveFacts, type SupplyCatalog, type SupplyProduct } from "@mark1russell7/market/supplies";
 import { valueIn, type Quantity } from "@mark1russell7/quantity";
 import { FOOD_NEED, FORMULA_POWDER, STORED_WATER } from "./uses.ts";
 import { inUnit, stoveOf, stoveRate, yieldHeat } from "./stove.ts";
@@ -166,6 +166,7 @@ export interface CookLine {
    * The time of the stove for one pot: the boil time and the high end of the cook time, in `min`.
    * With the quick soak, it also has the boil time of the soak water and the high end of its boil span. The stand time is off the stove.
    * With no soak, the cook time of a soaked food is `unsoakedTime` of market.
+   * A cook time for a mass of the food (the field `per` of market) is that time times the batch, divided by that mass. Since 0.11.3.
    * A stove rate with the bound `least` gives a most time, with `bound: "most"`. A limit of the runs of the stove in a day can use it.
    */
   readonly minutes: CookRead;
@@ -324,14 +325,24 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
   const unsoaked = method === "none" && soaked;
   const time = unsoaked ? facts?.unsoakedTime : facts?.time;
   const timeName = unsoaked ? "unsoaked cook time" : "cook time";
-  const cookMin = time === undefined ? undefined : inUnit(time.high, time.unit, "min");
+  const citedMin = time === undefined ? undefined : inUnit(time.high, time.unit, "min");
+  // A cook time for a mass of the food grows with the batch: a skillet bread cooks one piece after the other. Since 0.11.3.
+  let timeKg: number | undefined;
+  try {
+    const mass = time === undefined ? undefined : cookTimeMass(time);
+    timeKg = mass === undefined ? undefined : valueIn(mass, "kg");
+  } catch {
+    timeKg = Number.NaN;
+  }
+  const cookMin = citedMin === undefined || timeKg === undefined ? citedMin : timeKg > 0 ? (citedMin * batchKg) / timeKg : undefined;
   if (time === undefined)
     why.push(
       unsoaked
         ? `The product ${product.id} cites a soak and no unsoaked cook time. The cook time of the food with no soak has no source.`
         : `The catalog cites no cook time for the product ${product.id}.`,
     );
-  else if (cookMin === undefined) why.push(`The ${timeName} of the product ${product.id} is in ${time.unit}, which does not convert to min.`);
+  else if (citedMin === undefined) why.push(`The ${timeName} of the product ${product.id} is in ${time.unit}, which does not convert to min.`);
+  else if (cookMin === undefined) why.push(`The ${timeName} of the product ${product.id} is for a mass of the food that is not a mass above 0 kg.`);
   // The cited cook times are for a boil at sea level. From the cited elevation, the time is longer, and no cited rule gives it.
   if (elevationM !== undefined && elevationM >= SEA_LEVEL_TIME_ELEVATION.value)
     why.push(
