@@ -1,5 +1,5 @@
 import { canonicalJson, seedOf } from "@mark1russell7/rigor-generators";
-import { greenwoodRead, kaplanMeier, survivalBootstrapMany, survivalCombination, Z95, type GreenwoodRead, type SurvivalCurve, type SurvivalTerm, type TimeToEvent } from "@mark1russell7/rigor-statistics";
+import { greenwoodRead, kaplanMeier, minimumInterval, survivalBootstrapMany, survivalCombination, Z95, type GreenwoodRead, type MinimumTerm, type SurvivalCurve, type SurvivalTerm, type TimeToEvent } from "@mark1russell7/rigor-statistics";
 import { countsFault, sumsFault, type DurationCounts, type DurationSums } from "@mark1russell7/system-stack";
 import { deviceKey } from "./converter.ts";
 import { enduranceOf, type CaseOptions } from "./endurance.ts";
@@ -416,18 +416,11 @@ function upperTerms(early: number, late: number, lateAtHorizon: boolean): number
 /**
  * This function gives the interval of the change of the upper curve from the intervals of its terms (`upperTerms`).
  * Thus the interval holds also where the cap starts, where a percentile interval of the capped change is too narrow (M2-interval-kink-residual).
- *
- * - The low end is the minimum of the low ends. It is above the minimum only when the low end of the term that is the minimum is above that term.
- * - When the high end of one term is below the low end of each other term, that term is the minimum. Its high end is the high end.
- * - Else the terms can tie, and the high end can miss when one of them misses. Then the high end is the minimum of the high ends
- *   at the quantile 1 - alpha / 4 (`wideHigh`). Thus the two terms together miss at most alpha / 2 (Bonferroni).
- * - At the horizon, the constant 1 is a term with the interval 1 to 1. A change down is the change up with the other sign.
+ * The rule is `minimumInterval` of rigor-statistics (since 0.8.38). At a tie of the terms, it uses the high ends at the quantile 1 - alpha / 4 (`wideHigh`).
+ * At the horizon, the constant 1 is a term with the interval 1 to 1. A change down is the change up with the other sign.
  */
-function upperInterval(terms: readonly { readonly low: number; readonly high: number; readonly wideHigh: number }[], lateAtHorizon: boolean, up: boolean): { low: number; high: number } {
-  const all = lateAtHorizon ? [...terms, { low: 1, high: 1, wideHigh: 1 }] : terms;
-  const low = Math.min(...all.map((term) => term.low));
-  const alone = all.find((term, index) => all.every((other, at) => at === index || term.high < other.low));
-  const high = alone?.high ?? Math.min(...all.map((term) => term.wideHigh));
+function upperInterval(terms: readonly MinimumTerm[], lateAtHorizon: boolean, up: boolean): { low: number; high: number } {
+  const { low, high } = minimumInterval(lateAtHorizon ? [...terms, { low: 1, high: 1, wideHigh: 1 }] : terms);
   return up ? { low, high } : { low: -high, high: -low };
 }
 
