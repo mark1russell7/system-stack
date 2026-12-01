@@ -100,6 +100,10 @@ The source of the cut is the source of the cause curve, and then the sources of 
 
 The gate gives `hazards-follows` for a cause that is not a cut of the case, or a chain that comes back to the cut. It gives the same code for a cut with `follows` and a law of its own. It gives the same code for a span with wrong ends, no text, no claim, or a claim of the definition. It also gives it for a unit that is not in `SPAN_UNITS` or a basis that is not in `SPAN_BASES`.
 
+Since 0.7.19, a cut can have the field `share` (`CitedShare`). It is the share of the part that the cut stops in the case, with the claims of its sources. `hazardCase` gives it to each mapped part as the `share` of the core. The gate gives `hazards-share` for a share with wrong ends, no text, no claim, or a claim of the definition.
+
+The phone cut of a hurricane has `HURRICANE_CELL_SHARE`, from the communications status reports of the FCC. Its low end is 10.9%, the least share of the most hit state in the reports read. No report read excludes a full cut, so its high end is 1.
+
 Three cases have a stop of the grid: a power outage, a physical attack and a long collapse of the grid. In each case, the other cuts of the stop follow the grid cut. No public source gives the time of the storage of water or of the backup fuel, so no cut has an onset.
 
 | Cut | Onset | Recovery | Bound |

@@ -58,6 +58,7 @@ const cut = z.strictObject({
   sums: z.array(z.number()).readonly().optional(),
   source: id,
   follows: follows.optional(),
+  share: z.strictObject({ low: amount, high: amount, source: id }).optional(),
 });
 
 const caseCuts = z.strictObject({

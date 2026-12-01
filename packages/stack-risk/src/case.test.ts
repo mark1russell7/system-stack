@@ -40,6 +40,30 @@ describe("caseChances", () => {
     expect(value(result?.chance ?? { kind: "budget" })).toBe(0);
   });
 
+  const shared = (name: string, ...cuts: [string, number, number][]): CaseCuts => ({
+    case: name,
+    title: name,
+    cuts: cuts.map(([part, low, high]) => ({ part, title: `No ${part}`, source: "definition", share: { low, high, source: "definition" } })),
+  });
+
+  it("keeps the full cut as the low end, and mixes the low end of a share into the high end", () => {
+    const [result] = caseChances(layer, small, "a", [shared("half", ["d", 0.2, 1])]);
+    if (result?.chance.kind !== "exact") throw new Error("no exact chance");
+    expect(result.chance.low).toBe(0);
+    expect(result.chance.value).toBe(0);
+    expect(result.chance.high).toBeCloseTo(0.8 * 0.891, 12);
+  });
+
+  it("mixes the nested sets of comonotone shares", () => {
+    const [result] = caseChances(layer, small, "a", [shared("two", ["b", 0.3, 0.3], ["c", 0.6, 0.6])]);
+    // u < 0.3 cuts b and c (0), u < 0.6 cuts c (0.9 * 0.9), and each other u cuts nothing (0.99 * 0.9).
+    expect(value(result?.chance ?? { kind: "budget" })).toBeCloseTo(0.3 * 0.81 + 0.4 * 0.891, 12);
+  });
+
+  it("refuses a share with a fault", () => {
+    expect(() => caseChances(layer, small, "a", [shared("bad", ["d", 0.5, 1.5])])).toThrow(RangeError);
+  });
+
   it("never gives a larger chance when a case cuts one more part", () => {
     const ids = ["b", "c", "d"];
     fc.assert(

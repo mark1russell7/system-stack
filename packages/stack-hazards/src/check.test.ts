@@ -107,7 +107,7 @@ describe("the gate of the reference data", () => {
       HAZARD_LIST.hazards.flatMap((hazard) => [
         ...hazard.examined,
         ...hazard.cuts.flatMap((cut) => [
-          ...[...cut.claims, ...(cut.follows?.onset?.claims ?? []), ...(cut.follows?.recovery?.claims ?? [])].flatMap((claim) => (claim.source === undefined ? [] : [claim.source])),
+          ...[...cut.claims, ...(cut.follows?.onset?.claims ?? []), ...(cut.follows?.recovery?.claims ?? []), ...(cut.share?.claims ?? [])].flatMap((claim) => (claim.source === undefined ? [] : [claim.source])),
           ...(cut.duration.read ? [cut.duration.source] : []),
         ]),
       ]),
@@ -263,6 +263,11 @@ describe("the gate of a cut that follows another cut", () => {
     expect(checkHazards(list(water({ part: "power.grid" }), road))).toEqual([]);
   });
 
+  it("refuses a share with ends out of order, no text or no claim", () => {
+    const bad = { ...water({ part: "power.grid" }), share: { low: 0.5, high: 1.5, says: "", claims: [] } };
+    expect(checkHazards(list(bad)).map((fault) => fault.code)).toEqual(["hazards-share", "hazards-share", "hazards-share"]);
+  });
+
   it("gives the warning of no law when the cause has no law", () => {
     const base = list(water({ part: "power.grid" }));
     const hazard = base.hazards[0]!;
@@ -400,7 +405,7 @@ describe("the gate of the cuts and the sources", () => {
   });
 
   it("passes the list of the package at a date after each of its checks", () => {
-    const faults = checkHazards(HAZARD_LIST, undefined, { at: "2026-11-26" });
+    const faults = checkHazards(HAZARD_LIST, undefined, { at: "2026-12-01" });
     expect(faults.filter((fault) => fault.level === "error")).toEqual([]);
     expect(faults.filter((fault) => fault.code === "hazards-source")).toEqual([]);
   });

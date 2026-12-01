@@ -1,7 +1,7 @@
 import { EAGLEI_CAUSE_LAWS, EAGLEI_CAUSE_SOURCES, EAGLEI_GRID_LAW, EAGLEI_SOURCE, STORM_EVENTS_SOURCE, ZONE_COUNTY_SOURCE } from "./eaglei-law.ts";
 import { EAGLEI_STATE_PRIORS } from "./eaglei-state-priors.ts";
 import { OE417_ATTACK_LAW, OE417_NATION_PRIORS, OE417_SOURCE } from "./oe417.ts";
-import { HAZARDS_SCHEMA, type CitedSpan, type Claim, type IsoDate, type DurationLaw, type HazardCut, type HazardList, type HazardSource, type NoLaw } from "./hazard.ts";
+import { HAZARDS_SCHEMA, type CitedShare, type CitedSpan, type Claim, type IsoDate, type DurationLaw, type HazardCut, type HazardList, type HazardSource, type NoLaw } from "./hazard.ts";
 
 // The reference data: the hazard cases, the cuts that public pages name, and the table of the sources.
 // Each claim is in own words. The dataset holds no quote. A cut that no source names is not in the list: it is no read.
@@ -14,6 +14,7 @@ const FEMA_TERMS = "https://www.fema.gov/about/website-information#copyright";
 const NWS_TERMS = "https://www.weather.gov/disclaimer";
 const READ = "2026-11-21";
 const READ_CASES = "2026-11-22";
+const READ_SHARES = "2026-12-01";
 
 /** The fields of a federal source that the table of the sources does not give: its id, its license and the page of its terms. */
 type Federal = Omit<HazardSource, "id" | "license" | "terms">;
@@ -28,6 +29,9 @@ const dhs = (id: string, title: string, path: string, updated?: string): HazardS
 const doe = (id: string, title: string, path: string, updated: IsoDate): HazardSource =>
   federal(id, { title, url: `https://www.energy.gov/sites/${path}`, by: "U.S. Department of Energy", updated, checked: READ_CASES });
 const cisa = (id: string, title: string, path: string): HazardSource => federal(id, { title, url: `https://www.cisa.gov/${path}`, by: "CISA", checked: READ_CASES });
+/** This function gives the record of a communications status report of the FCC, from the reports of the operators to DIRS. */
+const dirs = (id: string, title: string, doc: string, updated: IsoDate): HazardSource =>
+  federal(id, { title, url: `https://docs.fcc.gov/public/attachments/${doc}.txt`, by: "Federal Communications Commission (DIRS)", updated, checked: READ_SHARES });
 const nws = (id: string, title: string, path: string): HazardSource =>
   federal(id, { title, url: `https://www.weather.gov/safety/${path}`, by: "National Weather Service", checked: READ }, NWS_TERMS);
 
@@ -63,6 +67,10 @@ export const HAZARD_SOURCES: Readonly<Record<string, HazardSource>> = byId([
   ready("ready.cybersecurity", "Cybersecurity", "cybersecurity", "2026-02-20", READ_CASES),
   ready("ready.financial-preparedness", "Financial preparedness", "financial-preparedness", "2026-03-13", READ_CASES),
   ready("ready.food", "Food", "food", "2026-03-12", READ_CASES),
+  dirs("fcc.dirs-helene-2024-10-01", "Communications status report for areas impacted by Hurricane Helene, October 1, 2024", "DOC-406055A1", "2024-10-01"),
+  dirs("fcc.dirs-ian-2022-09-29", "Communications status report for areas impacted by Hurricane Ian, September 29, 2022", "DOC-387727A1", "2022-09-29"),
+  dirs("fcc.dirs-fiona-2022-09-21", "Communications status report for areas impacted by Hurricane Fiona, September 21, 2022", "DOC-387449A1", "2022-09-21"),
+  dirs("fcc.dirs-irma-2017-09-16", "Communications status report for areas impacted by Hurricane Irma, September 16, 2017", "DOC-346759A1", "2017-09-16"),
   federal("cdc.community-mitigation", {
     title: "Community mitigation guidelines to prevent pandemic influenza, United States, 2017",
     url: "https://www.cdc.gov/mmwr/volumes/66/rr/rr6601a1.htm",
@@ -183,6 +191,23 @@ const told = (source: string, says: string): Claim => ({ source, basis: "told", 
 /** This function gives a claim of a risk or a threat that a source assesses. */
 const assessed = (source: string, says: string): Claim => ({ source, basis: "assessed", says });
 const defined = (says: string): Claim => ({ definition: true, says });
+
+/**
+ * The share of the cell sites that a hurricane stops, from the communications status reports of the FCC. Since 0.7.19.
+ * Each report gives the cell sites out of service on one day, by state. The share of the most hit state is a low bound of the peak of its event.
+ */
+export const HURRICANE_CELL_SHARE: CitedShare = {
+  low: 0.109,
+  high: 1,
+  says:
+    "The low end is the least share of the most hit state in the reports read: 10.9% in Florida after Hurricane Ian. Each report gives one day, so each share is a low bound of the peak of its event. No report read excludes a full cut, so the high end is 1.",
+  claims: [
+    told("fcc.dirs-ian-2022-09-29", "The report tells that 1,552 of 14,188 cell sites in Florida are out of service, 795 of them for a loss of power."),
+    told("fcc.dirs-fiona-2022-09-21", "The report tells that 748 of 2,498 cell sites in Puerto Rico are out of service, 676 of them for a loss of power."),
+    told("fcc.dirs-helene-2024-10-01", "The report tells that 707 of 1,452 cell sites in North Carolina are out of service, and 54.0% on the day before."),
+    told("fcc.dirs-irma-2017-09-16", "The report tells that 52 of 106 cell sites in the U.S. Virgin Islands are out of service."),
+  ],
+};
 
 /**
  * The time from the end of a stop of the grid to the end of the boil order of the water main. Since 0.7.0.
@@ -313,7 +338,7 @@ export const HAZARD_LIST: HazardList = {
           ],
           duration: stormLaw("met.tropical.hurricane"),
         },
-        { part: "phone.network", title: "No telephone service", claims: [told("ready.hurricanes", "The page tells that the phone systems are often down after a disaster.")], duration: NO_LAW },
+        { part: "phone.network", title: "No telephone service", claims: [told("ready.hurricanes", "The page tells that the phone systems are often down after a disaster.")], duration: NO_LAW, share: HURRICANE_CELL_SHARE },
         { part: "home.dwelling", title: "The home is damaged", claims: [told("nws.hurricane", "The page tells that a hurricane can destroy buildings and manufactured homes.")], duration: NO_LAW },
       ],
     },

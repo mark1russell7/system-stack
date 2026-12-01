@@ -158,6 +158,32 @@ export interface Cut {
   readonly source: string;
   /** The terms of a dependent cut, when its curve comes from the curve of a cause cut (`CutFollows`). The shortfall does not read them. Since 0.1.13. */
   readonly follows?: CutFollows | undefined;
+  /**
+   * The share of the part that the cut stops (`CutShare`), when a source gives it. Since 0.1.21.
+   * A cut with no share stops the part at each end, a full cut.
+   */
+  readonly share?: CutShare | undefined;
+}
+
+/**
+ * The share of a part that a cut stops: the chance that the cut stops the part, given the case. Since 0.1.21.
+ * Example: the share of the cell sites out of service in the area of a storm.
+ * The high end gives the low end of the chance that a goal works. A source that cannot exclude a full cut gives a high end of 1.
+ */
+export interface CutShare {
+  /** The low end, in [0, 1]. */
+  readonly low: number;
+  /** The high end, in [`low`, 1]. */
+  readonly high: number;
+  /** The source of the ends. */
+  readonly source: string;
+}
+
+/** This function gives the fault of a share (`CutShare`), or `undefined`. The ends are numbers with 0 <= `low` <= `high` <= 1. Since 0.1.21. */
+export function shareFault(share: CutShare): string | undefined {
+  const { low, high } = share;
+  if (!(Number.isFinite(low) && Number.isFinite(high) && low >= 0 && low <= high && high <= 1)) return "the ends of the share are not two numbers with 0 <= low <= high <= 1.";
+  return undefined;
 }
 
 /** A case: an event that cuts some parts at the same time, and the change that it makes to the draws. */

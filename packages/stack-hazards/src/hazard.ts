@@ -186,6 +186,26 @@ export interface HazardCut {
    * A cut with `follows` has no law of its own. `hazardCase` gives it the curve of the cause with the shift of the terms.
    */
   readonly follows?: Follows | undefined;
+  /**
+   * The share of the part that the cut stops in the case, when a source gives it. Since 0.7.19.
+   * A cut with no share stops the part at each end, a full cut.
+   */
+  readonly share?: CitedShare | undefined;
+}
+
+/**
+ * The share of a part that a cut stops: the chance that the cut stops the part, given the case. Since 0.7.19.
+ * Example: the share of the cell sites out of service in the area of a storm, from the reports of the operators.
+ * The text `says` tells how the ends come from the claims, in own words. Each claim names a source.
+ */
+export interface CitedShare {
+  /** The low end, in [0, 1]. */
+  readonly low: number;
+  /** The high end, in [`low`, 1]. A source that cannot exclude a full cut gives 1. */
+  readonly high: number;
+  readonly says: string;
+  /** The claims of the sources of the share. A share has one claim or more. */
+  readonly claims: readonly Claim[];
 }
 
 /**
