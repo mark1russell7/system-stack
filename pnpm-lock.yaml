@@ -492,8 +492,8 @@ importers:
   packages/stack-risk:
     dependencies:
       '@mark1russell7/collections':
-        specifier: ^0.12.2
-        version: 0.12.2(zod@4.6.7)
+        specifier: ^0.12.3
+        version: 0.12.3(zod@4.6.7)
       '@mark1russell7/system-stack':
         specifier: workspace:*
         version: link:../system-stack
@@ -996,6 +996,10 @@ packages:
 
   '@mark1russell7/collections@0.12.2':
     resolution: {integrity: sha512-aCDQ8mtRds+Y4+YllPyuAbzBvlxV98m+AV2ThroVScLizfDRrf+nJn7sf/T9c3/naSZXV4g32P7ZYuOtgG8GKg==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/collections@0.12.3':
+    resolution: {integrity: sha512-Av5cb5vPngHjBgO8/myG3unveKlYLv8OacsUBV9pP+8U5wBNxQDfJdfdAUTvFVzZkhqQYlrx3fGXnuSGUpU9JA==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/conventions@0.59.2':
@@ -2660,6 +2664,14 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
+  '@mark1russell7/collections@0.12.3(zod@4.6.7)':
+    dependencies:
+      '@mark1russell7/algebra': 0.9.12(zod@4.6.7)
+      '@mark1russell7/optional': 1.5.1
+      '@mark1russell7/rigor-statistics': 0.2.38
+    transitivePeerDependencies:
+      - zod
+
   '@mark1russell7/conventions@0.59.2':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
@@ -2672,7 +2684,7 @@ snapshots:
 
   '@mark1russell7/geo@0.5.27(zod@4.6.7)':
     dependencies:
-      '@mark1russell7/collections': 0.12.2(zod@4.6.7)
+      '@mark1russell7/collections': 0.12.3(zod@4.6.7)
       '@mark1russell7/optional': 1.5.1
       '@mark1russell7/predicates': 0.1.5
     transitivePeerDependencies:

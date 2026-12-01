@@ -1,5 +1,5 @@
 import { dayNumber, partsById, stopSets, works, type CaseCuts, type Fault, type Stack } from "@mark1russell7/system-stack";
-import { caseChances, worksChance } from "./chance.ts";
+import { caseChances, hasBounds, worksChance, type WorksChance } from "./chance.ts";
 import { delayFault, firstGoals, intervalValid, isChance, type Accepted, type RiskLayer } from "./layer.ts";
 
 // The gate of the risk layer. A gate that passes tells that each goal holds: no set of parts stops a part with fewer
@@ -73,6 +73,11 @@ export interface RiskOptions {
   /** The largest count of steps of the calculation of a chance. The default is 1000000. */
   readonly maxSteps?: number | undefined;
   /**
+   * When true, a calculation of a chance that passes `maxSteps` gives an interval (the option `interval` of `worksChance`).
+   * The default is false. The gate then decides when the full interval is on one side of the goal, and else gives `no-read`.
+   */
+  readonly interval?: boolean | undefined;
+  /**
    * The hazard cases of the region of the stack, for the goals with a field `hazard`. Each case cuts some parts at the same time.
    * A cut of a part that is not in the stack has no effect.
    */
@@ -126,7 +131,9 @@ function setKey(parts: readonly string[]): string {
  * - `chance-none`: a goal has a chance, and a part of its paths has no chance record of the part or of its kind.
  * - `chance-low`: the low end of the chance that a part works is less than the chance of its goal. With a limit of time, the part
  *   must also end its work in time.
- * - `no-read`: a search passed its limit. The gate has no result for the goal, so it does not pass.
+ * - `no-read`: a search passed its limit. The gate has no result for the goal, so it does not pass. With the option `interval`,
+ *   an interval of a chance on one side of the goal gives a result. A low bound at the goal or more passes. A high bound
+ *   under the goal gives `chance-low` or `case-low`. An interval that holds the goal gives `no-read`.
  * - `goal-hazard`: the chance of a goal in each hazard case is not from 0 to 1.
  * - `case-none`: a goal has a chance in each hazard case, and the gate got no case. Then the gate has no result for the goal.
  * - `case-low`: in a hazard case, the low end of the chance that a part works is less than the field `hazard` of its goal.
@@ -139,7 +146,11 @@ function setKey(parts: readonly string[]): string {
 export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions): RiskFault[] {
   const today = dayNumber(options.today);
   if (today === undefined) throw new RangeError(`The date "${options.today}" is not a date of the form YYYY-MM-DD.`);
-  const limits = { ...(options.maxSets === undefined ? {} : { maxSets: options.maxSets }), ...(options.maxSteps === undefined ? {} : { maxSteps: options.maxSteps }) };
+  const limits = {
+    ...(options.maxSets === undefined ? {} : { maxSets: options.maxSets }),
+    ...(options.maxSteps === undefined ? {} : { maxSteps: options.maxSteps }),
+    ...(options.interval === true ? { interval: true } : {}),
+  };
   const faults: RiskFault[] = [];
   const add = (code: RiskCode, at: string, message: string, more: { readonly other?: string; readonly parts?: readonly string[] } = {}): void => {
     faults.push({ level: "error", code, at, message, ...more });
@@ -264,8 +275,19 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     if (!chancesValid || !timed) continue;
     const chanceLimits = within === undefined ? limits : { ...limits, within };
     const what = within === undefined ? "works" : `works and ends within ${String(within)} seconds`;
-    const valueText = (chance: { readonly value: number; readonly low: number }): string =>
-      chance.low === chance.value ? String(chance.value) : `${String(chance.value)}, with the low end ${String(chance.low)}`;
+    const valueText = (chance: WorksChance): string => {
+      if (chance.kind === "budget") return `from ${String(chance.low)} to ${String(chance.high)} (the calculation passed its limit)`;
+      return chance.low === chance.value ? String(chance.value) : `${String(chance.value)}, with the low end ${String(chance.low)}`;
+    };
+    // The result of one chance against its goal: "pass", "low" or "none" (no result). A result with bounds decides only when the
+    // full interval is on one side of the goal. The true low end is from the low bound to the high bound.
+    const verdict = (chance: WorksChance, target: number): "pass" | "low" | "none" => {
+      if (chance.kind === "exact") return chance.low < target ? "low" : "pass";
+      if (!hasBounds(chance)) return "none";
+      if (chance.low >= target) return "pass";
+      return chance.high < target ? "low" : "none";
+    };
+    const openText = (chance: WorksChance): string => (hasBounds(chance) ? ` The chance is ${valueText(chance)}, and the interval holds the goal.` : "");
     let named = false;
     const none = (assumed: readonly string[], when: string): void => {
       if (named) return;
@@ -274,9 +296,11 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     };
     if (goal.chance !== undefined && isChance(goal.chance)) {
       const chance = worksChance(layer, stack, at, chanceLimits);
-      if (chance.kind === "budget") add("no-read", at, `The calculation of the chance of "${at}" passed its limit. The gate has no result for this goal.`);
-      else if (chance.assumed.length > 0) none(chance.assumed, "");
-      else if (chance.low < goal.chance) add("chance-low", at, `The chance that "${at}" ${what} is ${valueText(chance)}. The goal is ${String(goal.chance)}.`);
+      const result = verdict(chance, goal.chance);
+      if (chance.kind === "budget" && !hasBounds(chance)) add("no-read", at, `The calculation of the chance of "${at}" passed its limit. The gate has no result for this goal.`);
+      else if ((chance.assumed ?? []).length > 0) none(chance.assumed ?? [], "");
+      else if (result === "none") add("no-read", at, `The calculation of the chance of "${at}" passed its limit.${openText(chance)} The gate has no result for this goal.`);
+      else if (result === "low") add("chance-low", at, `The chance that "${at}" ${what} is ${valueText(chance)}. The goal is ${String(goal.chance)}.`);
     }
     if (hazard === undefined || !isChance(hazard)) continue;
     const cases = options.cases ?? [];
@@ -286,9 +310,11 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     }
     for (const result of caseChances(layer, stack, at, cases, chanceLimits)) {
       const { chance } = result;
-      if (chance.kind === "budget") add("no-read", at, `The calculation of the chance of "${at}" in the case "${result.case}" passed its limit. The gate has no result for this goal.`);
-      else if (chance.assumed.length > 0) none(chance.assumed, " in each hazard case");
-      else if (chance.low < hazard) {
+      const decided = verdict(chance, hazard);
+      if (chance.kind === "budget" && !hasBounds(chance)) add("no-read", at, `The calculation of the chance of "${at}" in the case "${result.case}" passed its limit. The gate has no result for this goal.`);
+      else if ((chance.assumed ?? []).length > 0) none(chance.assumed ?? [], " in each hazard case");
+      else if (decided === "none") add("no-read", at, `The calculation of the chance of "${at}" in the case "${result.case}" passed its limit.${openText(chance)} The gate has no result for this goal.`);
+      else if (decided === "low") {
         add("case-low", at, `In the case "${result.case}", the chance that "${at}" ${what} is ${valueText(chance)}. The goal in each hazard case is ${String(hazard)}.`, { parts: result.cut });
       }
     }
