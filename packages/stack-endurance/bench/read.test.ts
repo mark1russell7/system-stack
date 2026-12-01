@@ -9,6 +9,9 @@ import {
   FREEZE_WINDOW,
   freezeLimits,
   groupCases,
+  groupBacktest,
+  groupEntry,
+  GROUP_ENTRY_MARGIN,
   groupTables,
   JOB_GATE,
   jobGate,
@@ -519,6 +522,50 @@ describe("the group limits", () => {
       expect(Object.keys(limits.groups[id] ?? {}).sort()).toEqual(models.sort());
       for (const model of models) expect(limits.groups[id]?.[model]?.limit ?? Infinity).toBeLessThanOrEqual(tables[id]?.[model]?.limit ?? 0);
     }
+  });
+});
+
+describe("the entry rule of a group limit from the runs of 2 jobs or more (M1-group-limit-b2)", () => {
+  // 6 runs of cpu-a with 2 jobs each: the lowest values 0.98, 1, 1.02, 0.98, 1 and 1.02. Each second job is a slow machine.
+  const lows = [0.98, 1, 1.02, 0.98, 1, 1.02];
+  const pairs = lows.map((low, index) => [`p-${String(index + 1)}`, [low, low * 1.3]] as const);
+  const records = (sets: readonly (readonly [string, readonly number[]])[]): JobRecord[] =>
+    sets.flatMap(([run, scales]) => scales.map((scale, index) => ({ ...jobRecord(`${run}-${String(index + 1)}`, scale), run })));
+
+  it("reads each group of 2 jobs or more of each run against the limit of the other runs", () => {
+    const limits = freezeLimits(records(pairs).map(jobRead), STAMP);
+    const multi = groupBacktest(limits, 2);
+    // 6 runs out, 5 cases. Out of a run at 1.02, the other runs give 0.98 to 1.02, so the limit is 1.06 and the margin is 1.06 / 1.02 - 1.
+    expect(multi.reads).toBe(30);
+    expect(multi.least).toBeCloseTo(1.06 / 1.02 - 1, 3);
+    expect(Object.keys(multi.models)).toEqual(["cpu-a"]);
+    expect(groupEntry(limits).entry).toBe(true);
+  });
+
+  it("gives no read with fewer than MIN_RUNS other runs of 2 jobs or more, and then the rule is not met", () => {
+    const limits = freezeLimits(records(pairs.slice(0, 5)).map(jobRead), STAMP);
+    expect(groupBacktest(limits, 2)).toEqual({ minJobs: 2, reads: 0, least: undefined, models: {} });
+    expect(groupEntry(limits).entry).toBe(false);
+  });
+
+  it("does not take a lone slow job into the limit of the runs of 2 jobs or more, but the rule of the gate takes it", () => {
+    const limits = freezeLimits(records([...pairs, ["lone", [1.3]]]).map(jobRead), STAMP);
+    const { today, multi } = groupEntry(limits);
+    expect(multi.least).toBeCloseTo(1.06 / 1.02 - 1, 3);
+    // With the lone job at 1.3, the rule of the gate has the limit 1.3 + 0.32 = 1.62 for a group at 1.02.
+    expect(today.least).toBeCloseTo(1.62 / 1.02 - 1, 3);
+  });
+
+  it("is not met by bench/limits.json: with one run out, the least margin of the runs of 2 jobs or more is under 1.0%", () => {
+    const limits = JSON.parse(readFileSync(new URL("./limits.json", import.meta.url), "utf8")) as FrozenLimits;
+    const { entry, today, multi } = groupEntry(limits);
+    expect(GROUP_ENTRY_MARGIN).toBe(0.01);
+    expect(entry).toBe(false);
+    // Only the EPYC 7763 has 6 runs of 2 jobs or more. The least margin is 0.28%, at m14 with run 46471564861 out.
+    expect(Object.keys(multi.models)).toEqual(["AMD EPYC 7763 64-Core Processor"]);
+    expect(multi.least).toBeGreaterThan(0);
+    expect(multi.least).toBeLessThan(0.004);
+    expect(today.least).toBeGreaterThan(0);
   });
 });
 
