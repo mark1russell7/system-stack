@@ -112,6 +112,7 @@ survivalAt: @mark1russell7/system-stack#survivalAt (external)
 survivalQuantile: build/index.d.ts#survivalQuantile
 tailDays: build/index.d.ts#tailDays
 upperStop: build/index.d.ts#upperStop
+upperSum: build/index.d.ts#upperSum
 yearChance: build/index.d.ts#yearChance
 yearRate: build/index.d.ts#yearRate
 yearShortfall: build/index.d.ts#yearShortfall
@@ -414,6 +415,7 @@ export interface StopRebuild {
   readonly curves: StopCurves;
   readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
   readonly eventWith: (curves: readonly Survival[]) => Survival;
+  readonly upperSumWith: (curves: readonly Survival[]) => (days: number) => number;
 }
 
 ### build/index.d.ts#UnpricedInput
@@ -565,6 +567,9 @@ export declare function tailDays(curve: Survival, from: number, to?: number): nu
 
 ### build/index.d.ts#upperStop
 export declare function upperStop(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined): Survival;
+
+### build/index.d.ts#upperSum
+export declare function upperSum(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined): (days: number) => number;
 
 ### build/index.d.ts#yearChance
 export declare function yearChance(prior: Prior): number;

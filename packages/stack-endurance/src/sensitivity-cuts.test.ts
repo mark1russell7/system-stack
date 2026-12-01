@@ -216,18 +216,28 @@ describe("the coverage of the interval of a stop of two cuts", () => {
   };
 
   it("holds the true change in about 95% of the samples for two different cuts (Wilson gate)", () => {
-    // Rates 0.25 and 0.4 a day, so the event curve has no kink. The upper curve has no kink in these samples.
+    // Rates 0.25 and 0.4 a day, so the event curve has no kink. The true upper sum at day 2 is 1.056, near the cap of 1.
     // On 2026-11-30, with percentile intervals (0.8.33), the counts were 188, 185 and 188 of 200.
-    // With the bias correction (0.8.34), they were 186, 188 and 183. The fall of the upper count can be noise (M2-interval-kink-residual).
+    // With the bias correction (0.8.34), they were 186, 188 and 183. On 400 samples the upper count was 368 (Wilson 0.889 to 0.943).
+    // With the interval of the upper curve from its terms before the cap (0.8.36), they are 186, 188 and 193 (387 of 400).
     const held = coverage([0.25, 0.4], "");
     for (const curve of ["event", "independent", "upper"] as const) gate(held[curve]);
   }, 120_000);
 
-  it("holds the true change of the event curve near 95% at the kink of two equal cuts, with the bias correction (M2-interval-kink)", () => {
+  it("holds the true change near 95% at the kink of two equal cuts, with the bias correction (M2-interval-kink)", () => {
     // Two cuts with the same rate, 0.3 a day: the event curve is the longer of two equal curves, a kink of the maximum.
     // The seeds differ from the gate above, so the two cuts of a sample differ.
     // On 2026-11-30, with the bias correction, the counts were 193, 192 and 188 of 200 (event, independent, upper).
+    // With 0.8.36, they are 193, 192 and 192.
     const held = coverage([0.3, 0.3], "kink-");
-    gate(held.event);
+    for (const curve of ["event", "independent", "upper"] as const) gate(held[curve]);
+  }, 120_000);
+
+  it("holds the true change of the upper curve near 95% where its cap starts (M2-interval-kink-residual)", () => {
+    // Rates 0.25 and 0.4664 a day: the true upper sum at day 2 is exp(-0.5) + exp(-0.9328) = 1.0000, so the cap of 1 starts there.
+    // A percentile interval of the capped change held the truth in 356 of 400 samples, with 37 misses low.
+    // From the intervals of the terms before the cap (0.8.36), the counts are 192, 187 and 190 of 200 (387 of 400 for the upper curve).
+    const held = coverage([0.25, 0.4664], "edge-");
+    for (const curve of ["event", "independent", "upper"] as const) gate(held[curve]);
   }, 120_000);
 });

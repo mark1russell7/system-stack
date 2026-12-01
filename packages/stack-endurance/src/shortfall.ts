@@ -201,6 +201,20 @@ function popCount(mask: number): number {
 }
 
 /**
+ * This function gives the sum of `upperStop` before its cap of 1, at each time. Since 0.8.36.
+ * It is the sum over the minimal sets of the smallest chance of the set. With no minimal sets, it is the sum of the chances.
+ * The curve of `upperStop` is `min(1, sum)`. The sum does not increase with the time.
+ *
+ * @param curves - The curves of the cuts
+ * @param sets - The minimal sets of `minimalStops`, or `undefined`
+ * @returns The sum at a time in days
+ */
+export function upperSum(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined): (days: number) => number {
+  const groups = sets ?? curves.map((_, index) => [index]);
+  return (days) => groups.reduce((total, set) => total + Math.min(...set.map((index) => survivalAt(curves[index] ?? [], days))), 0);
+}
+
+/**
  * This function gives an upper limit of the curve of a stop for each dependence of the cuts.
  * At each time it is `min(1, sum over the minimal sets of the smallest chance of the set)`.
  * With no minimal sets, as for too many cuts, it is `min(1, sum of the chances)`.
@@ -210,8 +224,7 @@ function popCount(mask: number): number {
  * @throws RangeError when a curve does not end at a chance of 0
  */
 export function upperStop(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined): Survival {
-  const groups = sets ?? curves.map((_, index) => [index]);
-  const sum = (days: number): number => groups.reduce((total, set) => total + Math.min(...set.map((index) => survivalAt(curves[index] ?? [], days))), 0);
+  const sum = upperSum(curves, sets);
   // The sum is linear between two times of bendTimes. A point where it falls through 1 is a bend of min(1, sum).
   const times = bendTimes(curves);
   const bends = new Set(times);
@@ -475,6 +488,7 @@ interface StopRead {
   readonly used: readonly number[];
   readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
   readonly eventWith: (curves: readonly Survival[]) => Survival;
+  readonly upperSumWith: (curves: readonly Survival[]) => (days: number) => number;
 }
 
 function stopReadWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions, stoppedOf: StoppedOf): StopRead | undefined {
@@ -517,6 +531,7 @@ function stopReadWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions,
     used: used.map((index) => relevant[index] ?? -1),
     curvesWith: (curves) => curvesOf(changed(curves)),
     eventWith: (curves) => eventStop(changed(curves), keptStops),
+    upperSumWith: (curves) => upperSum(changed(curves), keptSets),
   };
 }
 
@@ -575,6 +590,11 @@ export interface StopRebuild {
   readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
   /** This function gives only the `event` curve of `curvesWith`. It does not calculate the other two curves, so it costs less. */
   readonly eventWith: (curves: readonly Survival[]) => Survival;
+  /**
+   * This function gives the sum of the `upper` curve of `curvesWith` before its cap of 1 (`upperSum`), with the same minimal sets. Since 0.8.36.
+   * The `upper` curve is `min(1, sum)`. A statistic of the sum is smooth also where the cap starts.
+   */
+  readonly upperSumWith: (curves: readonly Survival[]) => (days: number) => number;
 }
 
 /**
