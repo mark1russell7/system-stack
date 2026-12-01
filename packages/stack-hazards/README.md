@@ -177,7 +177,7 @@ if (war !== undefined) {
 
 With no option, or with `assessed: "keep"`, the output is the same as before the option.
 
-Only three sources have assessed claims: the DHS framework for AI, the CISA page on the electromagnetic pulse and the advisory AA24-038A. The CISA page tells only a potential of damage from an attack. Each other claim of a source is told.
+Only four sources have assessed claims. They are the two DHS documents for AI, the CISA page on the electromagnetic pulse and the advisory AA24-038A. The CISA page tells only a potential of damage from an attack. Each other claim of a source is told.
 
 ## The sources
 
@@ -213,7 +213,7 @@ Since 0.1.1, the list also has 12 catastrophic cases. The claims of these cases 
 
 | Code | Case | The sources of its cuts |
 | --- | --- | --- |
-| `civic.ai-collapse` | Collapse driven by AI | The DHS framework for AI in critical infrastructure (2024) |
+| `civic.ai-collapse` | Collapse driven by AI | The DHS framework for AI in critical infrastructure (2024), and the DHS guidelines for AI (2024) for the freight. Since 0.7.21, the freight is a cut. The payments, the law and order, the broadcast and the income are no read. |
 | `security.nuclear-war` | Nuclear war | The CISA page on the electromagnetic pulse, the Ready.gov page on radiation emergencies |
 | `cbrne.nuclear-detonation` | Nuclear detonation | The Ready.gov page on radiation emergencies |
 | `health.outbreak.pandemic` | Severe pandemic | No cut: 3 sources read, none names a cut |
