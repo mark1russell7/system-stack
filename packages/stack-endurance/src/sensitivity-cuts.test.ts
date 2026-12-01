@@ -218,6 +218,7 @@ describe("the coverage of the interval of a stop of two cuts", () => {
   it("holds the true change in about 95% of the samples for two different cuts (Wilson gate)", () => {
     // Rates 0.25 and 0.4 a day, so the event curve has no kink. The upper curve has no kink in these samples.
     // On 2026-11-30, with percentile intervals (0.8.33), the counts were 188, 185 and 188 of 200.
+    // With the bias correction (0.8.34), they were 186, 188 and 183. The fall of the upper count can be noise (M2-interval-kink-residual).
     const held = coverage([0.25, 0.4], "");
     for (const curve of ["event", "independent", "upper"] as const) gate(held[curve]);
   }, 120_000);
@@ -225,6 +226,7 @@ describe("the coverage of the interval of a stop of two cuts", () => {
   it("holds the true change of the event curve near 95% at the kink of two equal cuts, with the bias correction (M2-interval-kink)", () => {
     // Two cuts with the same rate, 0.3 a day: the event curve is the longer of two equal curves, a kink of the maximum.
     // The seeds differ from the gate above, so the two cuts of a sample differ.
+    // On 2026-11-30, with the bias correction, the counts were 193, 192 and 188 of 200 (event, independent, upper).
     const held = coverage([0.3, 0.3], "kink-");
     gate(held.event);
   }, 120_000);
