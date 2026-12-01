@@ -14,6 +14,7 @@ CaseCuts: build/index.d.ts#CaseCuts
 Cut: build/index.d.ts#Cut
 CutBound: build/index.d.ts#CutBound
 CutFollows: build/index.d.ts#CutFollows
+CutShare: build/index.d.ts#CutShare
 DEFAULT_MAX_SETS: build/index.d.ts#DEFAULT_MAX_SETS
 DurationBand: build/index.d.ts#DurationBand
 DurationCounts: build/index.d.ts#DurationCounts
@@ -92,6 +93,7 @@ partNeeds: build/reach.chunk.d.ts#partNeeds
 partsById: build/reach.chunk.d.ts#partsById
 pathSets: build/index.d.ts#pathSets
 readLayer: @mark1russell7/coeval/layers#readLayer (external)
+shareFault: build/index.d.ts#shareFault
 smallestStop: build/index.d.ts#smallestStop
 stopSets: build/index.d.ts#stopSets
 stopped: build/index.d.ts#stopped
@@ -162,6 +164,7 @@ export interface Cut {
   readonly sums?: DurationSums | undefined;
   readonly source: string;
   readonly follows?: CutFollows | undefined;
+  readonly share?: CutShare | undefined;
 }
 
 ### build/index.d.ts#CutBound
@@ -173,6 +176,13 @@ export interface CutFollows {
   readonly onset: FollowTerm;
   readonly recovery: FollowTerm;
   readonly bound: "upper" | "none";
+}
+
+### build/index.d.ts#CutShare
+export interface CutShare {
+  readonly low: number;
+  readonly high: number;
+  readonly source: string;
 }
 
 ### build/index.d.ts#DEFAULT_MAX_SETS
@@ -325,6 +335,9 @@ export declare function needHolds(need: Need, up: ReadonlySet<string>): boolean;
 
 ### build/index.d.ts#pathSets
 export declare function pathSets(stack: Stack, part: string, options?: PathOptions): PartSets;
+
+### build/index.d.ts#shareFault
+export declare function shareFault(share: CutShare): string | undefined;
 
 ### build/index.d.ts#smallestStop
 export declare function smallestStop(stack: Stack, part: string, options?: PathOptions): SmallestStop;

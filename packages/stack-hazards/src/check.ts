@@ -38,10 +38,10 @@ import { priorTableFaults, priorTableOverlaps } from "./priors.ts";
  *   Or the span has a unit that is not in `SPAN_UNITS`, or a basis that is not in `SPAN_BASES`.
  *   Or the span has no text, no claim, or a claim of the definition.
  *   A claim of a span with no source in the table, or with no basis, is a `hazards-source`.
+ * - `hazards-no-law` (warning): a cut has no law of its duration. Its draws are no read in the shortfall.
  * - `hazards-share`: a cut has a share whose ends are not two numbers with 0 <= low <= high <= 1. Since 0.7.19.
  *   Or the share has no text, no claim, or a claim of the definition.
  *   A claim of a share with no source in the table, or with no basis, is a `hazards-source`.
- * - `hazards-no-law` (warning): a cut has no law of its duration. Its draws are no read in the shortfall.
  *   Since 0.7.0, a cut that follows a cause with a law gets no warning, because `hazardCase` gives it a curve.
  */
 export const HAZARD_CODES: readonly [
@@ -55,9 +55,9 @@ export const HAZARD_CODES: readonly [
   "hazards-curve",
   "hazards-prior",
   "hazards-follows",
-  "hazards-share",
   "hazards-no-law",
-] = ["hazards-twice", "hazards-part-unknown", "hazards-no-claim", "hazards-source", "hazards-license", "hazards-law-region", "hazards-fit", "hazards-curve", "hazards-prior", "hazards-follows", "hazards-share", "hazards-no-law"];
+  "hazards-share",
+] = ["hazards-twice", "hazards-part-unknown", "hazards-no-claim", "hazards-source", "hazards-license", "hazards-law-region", "hazards-fit", "hazards-curve", "hazards-prior", "hazards-follows", "hazards-no-law", "hazards-share"];
 
 /** A code of the gate of a list of hazard cases. */
 export type HazardCode = (typeof HAZARD_CODES)[number];
