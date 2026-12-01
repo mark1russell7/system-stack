@@ -32,6 +32,7 @@ checkRisk: build/check.chunk.d.ts#checkRisk
 delayFault: build/layer.chunk.d.ts#delayFault
 firstGoals: build/layer.chunk.d.ts#firstGoals
 goalStates: build/index.d.ts#goalStates
+hasBounds: build/index.d.ts#hasBounds
 inTimeChance: build/layer.chunk.d.ts#inTimeChance
 intervalValid: build/layer.chunk.d.ts#intervalValid
 isChance: build/layer.chunk.d.ts#isChance
@@ -73,6 +74,7 @@ interface RiskOptions {
   readonly today: string;
   readonly maxSets?: number | undefined;
   readonly maxSteps?: number | undefined;
+  readonly interval?: boolean | undefined;
   readonly cases?: readonly CaseCuts[] | undefined;
 }
 
@@ -91,6 +93,7 @@ export interface CaseChance {
 export interface ChanceOptions extends PathOptions {
   readonly maxSteps?: number | undefined;
   readonly within?: number | undefined;
+  readonly interval?: boolean | undefined;
 }
 
 ### build/index.d.ts#GoalState
@@ -140,6 +143,9 @@ export type WorksChance = {
   readonly assumed: readonly string[];
 } | {
   readonly kind: "budget";
+  readonly low?: number | undefined;
+  readonly high?: number | undefined;
+  readonly assumed?: readonly string[] | undefined;
 };
 
 ### build/index.d.ts#caseChances
@@ -147,6 +153,14 @@ export declare function caseChances(layer: RiskLayer, stack: Stack, part: string
 
 ### build/index.d.ts#goalStates
 export declare function goalStates(layer: RiskLayer, stack: Stack, options?: PathOptions): GoalState[];
+
+### build/index.d.ts#hasBounds
+export declare function hasBounds(result: WorksChance): result is {
+  readonly kind: "budget";
+  readonly low: number;
+  readonly high: number;
+  readonly assumed: readonly string[];
+};
 
 ### build/index.d.ts#joinRisk
 export declare function joinRisk(pieces: readonly LayerPiece<RiskLayer>[]): LayerParse<RiskLayer>;

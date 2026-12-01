@@ -131,7 +131,7 @@ The gate examines the design: each part of the stack is in operation. A fault of
 | `accept-unused` | An accepted risk names a set that is no stop set of its goal. |
 | `chance-none` | A goal has a chance, and a part of its paths has no chance record of the part or of its kind. |
 | `chance-low` | The low end of the chance that a part works is less than the chance of its goal. With a limit of time, the part must also end in time. |
-| `no-read` | A search passed its limit, so the gate has no result for the goal. |
+| `no-read` | A search passed its limit, so the gate has no result for the goal. With the option `interval`, an interval that holds the goal gives it. |
 | `goal-hazard` | The chance of a goal in each hazard case is not from 0 to 1. |
 | `case-none` | A goal has a chance in each hazard case, and the gate got no case. |
 | `case-low` | In a hazard case, the low end of the chance that a part works is less than the field `hazard` of its goal. |
@@ -220,6 +220,26 @@ const chance = worksChance(SAMPLE_RISK, SAMPLE_STACK, "alert");
 - `low` and `high` are the ends of the interval of the value, from the ends of each record. A part in `assumed` has the chance 0 in `low`, because its chance is not known.
 
 The sample shows where work helps most. The two copies of the program and the two message services have a small importance. The reader and the phone have a large one.
+
+### An interval when the calculation passes its limit
+
+A large stack can pass the limit `maxSteps` of the calculation. The result is then `budget`, with no value. Since 0.2.20, the option `interval` gives bounds of the chance.
+
+```ts
+import { SAMPLE_RISK, worksChance } from "@mark1russell7/stack-risk";
+import { SAMPLE_STACK } from "@mark1russell7/system-stack";
+
+worksChance(SAMPLE_RISK, SAMPLE_STACK, "alert", { maxSteps: 2, interval: true });
+// => { kind: "budget", low: 0.9555322223940581, high: 0.9999934992244415, assumed: [] }
+// The exact value is 0.964983592052809. With maxSteps 200, the result is exact.
+```
+
+- The chance is from `low` to `high`. The interval holds the interval of the result `exact`.
+- Each state that the calculation did not expand counts its best path for `low` and the noisy-or of its paths for `high`.
+- More steps give an interval that is not wider. `hasBounds(result)` tells if a result `budget` has the bounds.
+- A search of the paths that passes `maxSets` gives no bounds.
+- `caseChances` mixes the bounds of each set of down parts. `worstCase` counts the low bound.
+- The gate takes the option `interval` too. A low bound at the goal or more passes. A high bound under the goal gives `chance-low` or `case-low`. An interval that holds the goal gives `no-read`.
 
 ### A shared part from measured chances
 

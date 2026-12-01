@@ -14,6 +14,11 @@ export interface ChanceOptions extends PathOptions {
    * point of each delay. Without it, the time has no effect.
    */
   readonly within?: number | undefined;
+  /**
+   * When true, a calculation that passes `maxSteps` gives the result `budget` with the bounds `low` and `high` and the list
+   * `assumed`. The default is false: the result `budget` has no bounds. A search of the paths that passes `maxSets` has no bounds.
+   */
+  readonly interval?: boolean | undefined;
 }
 
 /** The importance of one part for the chance that a different part works. */
@@ -39,8 +44,20 @@ export interface PartImportance {
  *
  *   A part that cannot work has the value 0, the interval from 0 to 0 and two empty lists.
  * - `budget`: the search of the paths or the calculation passed its limit, so the result has no value.
+ *
+ *   Since 0.2.20, with the option `interval`, a calculation that passed its limit also gives `low`, `high` and `assumed`.
+ *   The chance is from `low` to `high`, both included, as in the result `exact`. The interval also holds the error of the
+ *   stop. Each open state of the expansion counts its best path for `low`, and the noisy-or of its paths for `high`.
+ *   More steps give an interval that is not wider. A search of the paths that passed its limit gives no bounds.
  */
-export type WorksChance = { readonly kind: "exact"; readonly value: number; readonly low: number; readonly high: number; readonly importance: readonly PartImportance[]; readonly assumed: readonly string[] } | { readonly kind: "budget" };
+export type WorksChance =
+  | { readonly kind: "exact"; readonly value: number; readonly low: number; readonly high: number; readonly importance: readonly PartImportance[]; readonly assumed: readonly string[] }
+  | { readonly kind: "budget"; readonly low?: number | undefined; readonly high?: number | undefined; readonly assumed?: readonly string[] | undefined };
+
+/** This function tells if a result `budget` has the bounds of the option `interval`. */
+export function hasBounds(result: WorksChance): result is { readonly kind: "budget"; readonly low: number; readonly high: number; readonly assumed: readonly string[] } {
+  return result.kind === "budget" && result.low !== undefined && result.high !== undefined && result.assumed !== undefined;
+}
 
 /** This function compares two texts by their code units. The language of the computer does not change the result. */
 function compareTexts(a: string, b: string): number {
@@ -95,7 +112,7 @@ export function worksChance(layer: RiskLayer, stack: Stack, part: string, option
     return inTimeChance(record, within);
   });
   const sets = paths.sets.map((set) => [part, ...set].map((id) => index.get(id) ?? 0));
-  const limits = options.maxSteps === undefined ? {} : { maxSteps: options.maxSteps };
+  const limits = { ...(options.maxSteps === undefined ? {} : { maxSteps: options.maxSteps }), interval: options.interval === true };
   // `end` gives the chance of a record, and `unknown` the chance of a part of the paths with no record.
   // The part itself with no record has the chance 1 at each end, as in `value`.
   const reliability = (end: (record: Chance) => number, unknown: number) =>
@@ -109,8 +126,13 @@ export function worksChance(layer: RiskLayer, stack: Stack, part: string, option
   const low = reliability((record) => record.low ?? record.works, 0);
   const high = reliability((record) => record.high ?? record.works, 1);
   if (low.kind === "budget" || high.kind === "budget") return { kind: "budget" };
+  const assumed = ids.filter((id) => id !== part && !records.has(id));
+  // The three calculations have the same paths, so one of them is an interval when each is: the expansion does not use the chances.
+  if (result.kind === "interval" || low.kind === "interval" || high.kind === "interval") {
+    return { kind: "budget", low: low.kind === "interval" ? low.low : low.value, high: high.kind === "interval" ? high.high : high.value, assumed };
+  }
   const importance = ids.map((id) => ({ part: id, importance: result.importance[index.get(id) ?? 0] ?? 0 })).sort((a, b) => b.importance - a.importance);
-  return { kind: "exact", value: result.value, low: low.value, high: high.value, importance, assumed: ids.filter((id) => id !== part && !records.has(id)) };
+  return { kind: "exact", value: result.value, low: low.value, high: high.value, importance, assumed };
 }
 
 /** The chance that a part works in one hazard case, from `caseChances`. */
@@ -137,6 +159,8 @@ export interface CaseChance {
  *   chances of these nested sets of down parts. The high ends of the shares give `value` and `low`, and the low ends give `high`.
  *   Thus a share with the high end 1 keeps the full cut as the low end. `importance` and `assumed` are those of the full cut.
  * - A part with two cuts in one case takes the cut with the largest share. A cut with no share has the share 1.
+ * - Since 0.2.20, with the option `interval`, a set of down parts with the bounds of `budget` adds its bounds to the mixture.
+ *   The result is then `budget` with the mixed bounds. A set with no bounds gives `budget` with no bounds.
  *
  * The function is pure.
  *
@@ -157,7 +181,7 @@ export function caseChances(layer: RiskLayer, stack: Stack, part: string, cases:
     }
     const chanceWith = (parts: readonly string[]): WorksChance => worksChance(layer, stack, part, { ...options, down: [...(options.down ?? []), ...parts] });
     const full = chanceWith(cut);
-    if (full.kind === "budget" || cut.every((id) => (shares.get(id)?.low ?? 1) === 1)) return { case: item.case, title: item.title, cut, chance: full };
+    if ((full.kind === "budget" && !hasBounds(full)) || cut.every((id) => (shares.get(id)?.low ?? 1) === 1)) return { case: item.case, title: item.title, cut, chance: full };
     const memo = new Map<string, WorksChance>([[cut.join("\n"), full]]);
     const chanceOf = (parts: readonly string[]): WorksChance => {
       const key = parts.join("\n");
@@ -170,41 +194,52 @@ export function caseChances(layer: RiskLayer, stack: Stack, part: string, cases:
     const atHigh = shareMixture(cut, (id) => shares.get(id)?.high ?? 1, chanceOf);
     const atLow = shareMixture(cut, (id) => shares.get(id)?.low ?? 1, chanceOf);
     if (atHigh === undefined || atLow === undefined) return { case: item.case, title: item.title, cut, chance: { kind: "budget" } };
-    const chance: WorksChance = { ...full, value: atHigh.value, low: atHigh.low, high: atLow.high };
+    const chance: WorksChance =
+      full.kind === "exact" && atHigh.exact && atLow.exact
+        ? { ...full, value: atHigh.value, low: atHigh.low, high: atLow.high }
+        : { kind: "budget", low: atHigh.low, high: atLow.high, assumed: full.assumed ?? [] };
     return { case: item.case, title: item.title, cut, chance };
   });
 }
 
 /**
  * This function gives the mixture of the chances of the nested sets of down parts, for one share of each cut part.
- * A draw `u` in [0, 1) cuts each part whose share is above `u`. It gives `undefined` when a set passes the limit (`budget`).
+ * A draw `u` in [0, 1) cuts each part whose share is above `u`. It gives `undefined` when a set passes the limit with no bounds.
+ * A set with the bounds of `budget` adds its bounds, and `exact` is then false: `value` has no meaning.
  */
-function shareMixture(cut: readonly string[], share: (id: string) => number, chanceOf: (parts: readonly string[]) => WorksChance): { value: number; low: number; high: number } | undefined {
+function shareMixture(cut: readonly string[], share: (id: string) => number, chanceOf: (parts: readonly string[]) => WorksChance): { value: number; low: number; high: number; exact: boolean } | undefined {
   const levels = [...new Set([0, ...cut.map(share)])].sort((a, b) => a - b);
   let value = 0;
   let low = 0;
   let high = 0;
+  let exact = true;
   for (let at = 0; at < levels.length; at += 1) {
     const from = levels[at] ?? 0;
     const to = levels[at + 1] ?? 1;
     const weight = to - from;
     if (weight <= 0) continue;
     const result = chanceOf(cut.filter((id) => share(id) > from));
-    if (result.kind === "budget") return undefined;
+    if (result.kind === "budget") {
+      if (!hasBounds(result)) return undefined;
+      exact = false;
+      low += weight * result.low;
+      high += weight * result.high;
+      continue;
+    }
     value += weight * result.value;
     low += weight * result.low;
     high += weight * result.high;
   }
-  return { value, low, high };
+  return { value, low, high, exact };
 }
 
 /**
  * This function gives the worst case of the results of `caseChances`: the case with the smallest low end of its chance.
- * A result with no value (`budget`) comes first, because its chance is not known. Of two cases with one low end, the first stays.
+ * A result with no value (`budget`) comes first, because its chance is not known. Since 0.2.20, a result `budget` with bounds counts its low end. Of two cases with one low end, the first stays.
  * An empty list gives `undefined`. The function is pure.
  */
 export function worstCase(results: readonly CaseChance[]): CaseChance | undefined {
-  const low = (result: CaseChance): number => (result.chance.kind === "budget" ? -1 : result.chance.low);
+  const low = (result: CaseChance): number => (result.chance.kind === "exact" ? result.chance.low : hasBounds(result.chance) ? result.chance.low : -1);
   let worst: CaseChance | undefined;
   for (const result of results) if (worst === undefined || low(result) < low(worst)) worst = result;
   return worst;
