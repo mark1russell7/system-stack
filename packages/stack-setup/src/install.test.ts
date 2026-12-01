@@ -1,9 +1,9 @@
 import { STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
 import { describe, expect, it } from "vitest";
 import { checkSetup } from "./check.ts";
-import { installAnswer, installFormFaults, type DebianInstall, type Install, type ProxmoxInstall } from "./install.ts";
+import { installAnswer, installFormFaults } from "./install.ts";
 import { joinSetup } from "./join.ts";
-import { SETUP_SCHEMA, type SetupLayer } from "./layer.ts";
+import { SETUP_SCHEMA, type DebianInstall, type Install, type ProxmoxInstall, type SetupLayer } from "./layer.ts";
 import { parseSetup } from "./schema.ts";
 
 // Each name, address, key and hash of these tests is an example.

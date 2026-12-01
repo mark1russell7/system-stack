@@ -15,8 +15,8 @@ import {
   SHA256_FORM,
   SWAP_MIB_LIMIT,
 } from "./forms.ts";
-import { installAddress, installFormFaults, type Install } from "./install.ts";
-import { stepAddress, stepPaths, stepTexts, textParts, type Profile, type SetupLayer, type SetupText, type Step, type Variable } from "./layer.ts";
+import { installAddress, installFormFaults } from "./install.ts";
+import { stepAddress, stepPaths, stepTexts, textParts, type Install, type Profile, type SetupLayer, type SetupText, type Step, type Variable } from "./layer.ts";
 import { profileOrder, setupHosts } from "./order.ts";
 
 // The gate of the setup layer. A gate with no error tells that the script of each host is safe to write:
