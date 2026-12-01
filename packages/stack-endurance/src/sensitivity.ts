@@ -356,6 +356,9 @@ function clampOf(before: number, after: number, horizon: number): (value: number
   return (value) => Math.min(ceiling, Math.max(floor, value));
 }
 
+/** One minus the level of the intervals of the change: 0.05 for 95%. */
+const ALPHA = 0.05;
+
 /**
  * This function gives the intervals of the change of the chance of the three curves of the stop.
  * The intervals come from one parametric bootstrap of the curves of two or more cuts.
@@ -374,15 +377,58 @@ function cutsChangeIntervals(cuts: ManyCuts, before: number, after: number, hori
     return { event: none, independent: none, upper: none };
   }
   const lasts = (curve: Survival, days: number): number => (days >= horizon ? 1 : 1 - survivalAt(curve, days));
+  // The upper curve is min(1, sum). Its change is a minimum of smooth statistics of the sum (upperTerms), so its interval comes from theirs.
+  const up = (after >= horizon ? Infinity : after) >= (before >= horizon ? Infinity : before);
+  const [early, late] = up ? [before, after] : [after, before];
   const statistics = (chances: readonly (readonly number[])[]): number[] => {
     const curves = cuts.reads.map((reads, k): Survival => reads.map((read, at): [number, number] => [read.time, chances[k]?.[at] ?? 0]));
     const stop = cuts.stop.curvesWith(curves);
-    return [stop.event, stop.independent, stop.upper].map((curve) => lasts(curve, after) - lasts(curve, before));
+    const sum = cuts.stop.upperSumWith(curves);
+    return [...[stop.event, stop.independent].map((curve) => lasts(curve, after) - lasts(curve, before)), ...upperTerms(sum(early), sum(late), late >= horizon)];
   };
   const clamp = clampOf(before, after, horizon);
-  const [event, independent, upper] = survivalBootstrapMany(cuts.reads, statistics, { runs, seed, biasCorrected: true }).map(({ low, high }): ChanceInterval => ({ se: (high - low) / (2 * Z95), low: clamp(low), high: clamp(high), runs }));
-  if (event === undefined || independent === undefined || upper === undefined) throw new Error("survivalBootstrapMany gave fewer than 3 intervals.");
+  const intervals = survivalBootstrapMany(cuts.reads, statistics, { runs, seed, biasCorrected: true });
+  const [eventEnds, independentEnds, ...termEnds] = intervals;
+  if (eventEnds === undefined || independentEnds === undefined || termEnds.length === 0) throw new Error("survivalBootstrapMany gave fewer than 3 intervals.");
+  // The same seed gives the same draws. The second call gives the high end of each term at the quantile 1 - alpha / 4, for a tie of the terms.
+  const termStatistics = (chances: readonly (readonly number[])[]): number[] => {
+    const curves = cuts.reads.map((reads, k): Survival => reads.map((read, at): [number, number] => [read.time, chances[k]?.[at] ?? 0]));
+    const sum = cuts.stop.upperSumWith(curves);
+    return upperTerms(sum(early), sum(late), late >= horizon);
+  };
+  const wideHighs = termEnds.length === 1 ? termEnds.map((term) => term.high) : survivalBootstrapMany(cuts.reads, termStatistics, { runs, seed, biasCorrected: true, ends: [ALPHA / 2, 1 - ALPHA / 4] }).map((term) => term.high);
+  const upperEnds = upperInterval(termEnds.map((term, index) => ({ low: term.low, high: term.high, wideHigh: wideHighs[index] ?? term.high })), late >= horizon, up);
+  const [event, independent, upper] = [eventEnds, independentEnds, upperEnds].map(({ low, high }): ChanceInterval => ({ se: (high - low) / (2 * Z95), low: clamp(low), high: clamp(high), runs }));
+  if (event === undefined || independent === undefined || upper === undefined) throw new Error("The intervals are fewer than 3.");
   return { event, independent, upper };
+}
+
+/**
+ * This function gives the smooth statistics of the change of the chance of the upper curve, from the sum before its cap.
+ * The upper curve is `min(1, sum)`, and the chance that the stop ends by a day is `max(0, 1 - sum)`. Thus the change from the early day to the late day is
+ * `max(0, min(sum(early) - sum(late), 1 - sum(late)))`. At or after the horizon, the late chance is 1 and the change is `min(1, sum(early))`.
+ * The terms are those of the minimum, with no constant. The clamp of the interval gives the maximum with 0.
+ */
+function upperTerms(early: number, late: number, lateAtHorizon: boolean): number[] {
+  return lateAtHorizon ? [early] : [early - late, 1 - late];
+}
+
+/**
+ * This function gives the interval of the change of the upper curve from the intervals of its terms (`upperTerms`).
+ * Thus the interval holds also where the cap starts, where a percentile interval of the capped change is too narrow (M2-interval-kink-residual).
+ *
+ * - The low end is the minimum of the low ends. It is above the minimum only when the low end of the term that is the minimum is above that term.
+ * - When the high end of one term is below the low end of each other term, that term is the minimum. Its high end is the high end.
+ * - Else the terms can tie, and the high end can miss when one of them misses. Then the high end is the minimum of the high ends
+ *   at the quantile 1 - alpha / 4 (`wideHigh`). Thus the two terms together miss at most alpha / 2 (Bonferroni).
+ * - At the horizon, the constant 1 is a term with the interval 1 to 1. A change down is the change up with the other sign.
+ */
+function upperInterval(terms: readonly { readonly low: number; readonly high: number; readonly wideHigh: number }[], lateAtHorizon: boolean, up: boolean): { low: number; high: number } {
+  const all = lateAtHorizon ? [...terms, { low: 1, high: 1, wideHigh: 1 }] : terms;
+  const low = Math.min(...all.map((term) => term.low));
+  const alone = all.find((term, index) => all.every((other, at) => at === index || term.high < other.low));
+  const high = alone?.high ?? Math.min(...all.map((term) => term.wideHigh));
+  return up ? { low, high } : { low: -high, high: -low };
 }
 
 /** This function compares two inputs for the rank: the sums of the levels in the order of the levels, the largest first, then the key. */
@@ -422,8 +468,9 @@ function rankOrder(levels: readonly string[]): (a: SensitivityInput, b: Sensitiv
  *   Each run draws each curve, makes the event curve of the stop from the drawn curves, and reads the change. The draws of the cuts are independent.
  * - `intervals` gives the interval of the change of each of the three curves. One bootstrap gives the three, from the same runs (since 0.8.32).
  * - The bootstrap is correct only for large samples. Its interval is bias-corrected (since 0.8.34, M2-interval-kink).
- *   At a kink of a curve, for example two cuts with equal curves under a maximum, its coverage is still less than 95%.
- *   In the tests of rigor-statistics, such a maximum is in 277 of 300 intervals, and in 266 with no correction.
+ *   In the tests of rigor-statistics, a maximum of two equal curves is in 277 of 300 intervals, and in 266 with no correction.
+ * - The upper curve is `min(1, sum)`. Its interval comes from the intervals of the terms of its change before the cap (since 0.8.36).
+ *   At the start of the cap, the percentile interval of the capped change held the truth in 356 of 400 samples. This interval holds it in 387.
  * - The seed of the bootstrap is the hash of the case, the need and the input. The same query gives the same interval.
  *
  * The cost is one `enduranceOf` and one `caseOutlook` for each input, and one `stopRebuild` for each draw of the base.
