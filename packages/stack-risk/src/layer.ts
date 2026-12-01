@@ -22,6 +22,12 @@ export interface Goal {
    * within the limit. A goal with a limit of time needs a chance.
    */
   readonly within?: number | undefined;
+  /**
+   * The smallest chance that the part works in each hazard case of the gate, from 0 to 1. A case cuts some parts at
+   * the same time, so their failures are not independent. The gate sets each cut part down. It examines the low end of
+   * the chance in each case: thus it holds the worst case, not only the mean. The gate then needs the cases.
+   */
+  readonly hazard?: number | undefined;
 }
 
 /** A point of the distribution of a time: the chance that the time is `within` seconds or less. */
