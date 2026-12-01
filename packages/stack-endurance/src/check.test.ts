@@ -192,8 +192,19 @@ describe("checkEndurance", () => {
     expect(codes(alone)).toEqual([]);
   });
 
+  it("warns of a store that no direct use and no converter takes, one time for each resource", () => {
+    const resources = [...SAMPLE_ENDURANCE.resources, { code: "probe.unused", unit: "L" }];
+    const stores = [...SAMPLE_ENDURANCE.stores, { id: "probe-a", resource: "probe.unused", amount: 5 }, { id: "probe-b", resource: "probe.unused", amount: 2 }];
+    const faults = checkEndurance({ ...SAMPLE_ENDURANCE, resources, stores }, SAMPLE_ENDURANCE_STACK);
+    expect(faults).toEqual([expect.objectContaining({ level: "warning", code: "endurance-store-unused", at: "probe.unused" })]);
+    expect(hasEnduranceError(faults)).toBe(false);
+    // A direct use of the resource takes it, and the warning goes.
+    const direct = [...(SAMPLE_ENDURANCE.direct ?? []), { resource: "probe.unused", need: SAMPLE_ENDURANCE.draws[0]?.need ?? "", amount: 1 }];
+    expect(checkEndurance({ ...SAMPLE_ENDURANCE, resources, stores, direct }, SAMPLE_ENDURANCE_STACK)).toEqual([]);
+  });
+
   it("has a code for each fault", () => {
-    expect(ENDURANCE_CODES).toHaveLength(18);
+    expect(ENDURANCE_CODES).toHaveLength(19);
   });
 });
 

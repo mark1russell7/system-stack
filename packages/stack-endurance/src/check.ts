@@ -6,7 +6,7 @@ import type { Converter, EnduranceLayer } from "./layer.ts";
 // The gate of an endurance layer: the meaning of a layer with a correct form, for its base stack.
 
 /**
- * These are the codes of the gate. Each code is an error, except `endurance-device-mix`, `endurance-no-way` and `endurance-cut-no-curve`, which are warnings.
+ * These are the codes of the gate. Each code is an error, except `endurance-device-mix`, `endurance-no-way`, `endurance-cut-no-curve` and `endurance-store-unused`, which are warnings.
  *
  * - `endurance-twice`: two or more records of one list have one key. A key is a level, a resource, a store, a need, a converter or a case.
  *   The key of a prior is its case and its place. A converter takes each resource on one line, and a case cuts each part one time.
@@ -37,6 +37,8 @@ import type { Converter, EnduranceLayer } from "./layer.ts";
  * - `endurance-capacity`: the capacity of a store is not a finite number more than 0, or it is less than the amount.
  *   Or a store with a capacity has a due date. Or a resource has a store with a capacity and a store with no capacity.
  *   Since 0.8.21 (M2-solar-charge).
+ * - `endurance-store-unused` (warning): no direct use and no converter takes the resource of a store, so its amount adds no day.
+ *   One fault names each such resource, at the resource. Since 0.8.37.
  */
 export const ENDURANCE_CODES: readonly [
   "endurance-twice",
@@ -57,6 +59,7 @@ export const ENDURANCE_CODES: readonly [
   "endurance-season",
   "endurance-monthly",
   "endurance-capacity",
+  "endurance-store-unused",
 ] = [
   "endurance-twice",
   "endurance-level-unknown",
@@ -76,6 +79,7 @@ export const ENDURANCE_CODES: readonly [
   "endurance-season",
   "endurance-monthly",
   "endurance-capacity",
+  "endurance-store-unused",
 ];
 
 /** A code of `ENDURANCE_CODES`. */
@@ -163,6 +167,11 @@ export function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceF
     part(draw.need, "supply", draw.supply);
     const ways = direct.some((use) => use.need === draw.need) || converters.some((converter) => giftNeed(converter) === draw.need);
     if (!ways) add("warning", "endurance-no-way", draw.need, `The draw "${draw.need}" has no direct use and no converter. It holds 0 days when its supply stops.`);
+  }
+  // One fault names each resource with a store that no direct use and no converter takes.
+  const taken = new Set([...direct.map((use) => use.resource), ...converters.flatMap((converter) => converter.takes.map((input) => input.resource))]);
+  for (const code of new Set(layer.stores.map((store) => store.resource))) {
+    if (!taken.has(code)) add("warning", "endurance-store-unused", code, `No direct use and no converter takes the resource "${code}" of a store. Its amount adds no day.`);
   }
   for (const use of direct) {
     const at = `${use.resource}>${use.need}`;

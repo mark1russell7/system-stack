@@ -103,7 +103,8 @@ describe("the household fragment", () => {
     ]);
     expect(result.layer.direct).toEqual([{ resource: NO_COOK, need: FOOD_NEED, amount: 1 }]);
     expect(result.energy.energy.value).toBeCloseTo(4 * 3650 + PEANUT_KCAL, 6);
-    expect(checkEndurance(result.layer)).toEqual([]);
+    // The dry rice needs the cook converter of `cookFragment`, which this fragment does not have. So the gate warns of its store.
+    expect(checkEndurance(result.layer).map((fault) => [fault.level, fault.code, fault.at])).toEqual([["warning", "endurance-store-unused", "food.rice-white-dry"]]);
   });
 
   it("gives stores of water in L and of each dry food in kg", () => {
