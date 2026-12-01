@@ -277,8 +277,8 @@ importers:
         specifier: ^0.2.4
         version: 0.2.9
       '@mark1russell7/rigor-statistics':
-        specifier: ^0.2.40
-        version: 0.2.40
+        specifier: ^0.2.41
+        version: 0.2.41
       '@mark1russell7/system-stack':
         specifier: workspace:*
         version: link:../system-stack
@@ -1106,6 +1106,10 @@ packages:
 
   '@mark1russell7/rigor-statistics@0.2.40':
     resolution: {integrity: sha512-YmDvpJlveJiyZl55VWlZIqchAX/NcH38jB2tSNk/YVxvQXG6dJtC0bGyuqh4oJ33ZCnPV7wUHpr8UF59K2FG8w==}
+    engines: {node: '>=22'}
+
+  '@mark1russell7/rigor-statistics@0.2.41':
+    resolution: {integrity: sha512-H2Jh9g/IK+ZaHUrwg/byTfeyYiOeC1U/OdeoQjooMywqjg/XVlg28SDrQO3DZNQ1OhoGoCg+vcbBeQe/LRdlfg==}
     engines: {node: '>=22'}
 
   '@mark1russell7/service@0.8.20':
@@ -2603,7 +2607,7 @@ snapshots:
   '@mark1russell7/algebra@0.9.12(zod@4.6.7)':
     dependencies:
       '@mark1russell7/quantity': 0.5.2(zod@4.6.7)
-      '@mark1russell7/rigor-statistics': 0.2.40
+      '@mark1russell7/rigor-statistics': 0.2.41
     optionalDependencies:
       zod: 4.6.7
 
@@ -2652,7 +2656,7 @@ snapshots:
     dependencies:
       '@mark1russell7/algebra': 0.9.12(zod@4.6.7)
       '@mark1russell7/optional': 1.5.1
-      '@mark1russell7/rigor-statistics': 0.2.40
+      '@mark1russell7/rigor-statistics': 0.2.41
     transitivePeerDependencies:
       - zod
 
@@ -2729,7 +2733,7 @@ snapshots:
   '@mark1russell7/rigor-bench@0.3.10(esbuild@0.28.2)':
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.9
-      '@mark1russell7/rigor-statistics': 0.2.40
+      '@mark1russell7/rigor-statistics': 0.2.41
       '@mark1russell7/text': 0.0.19
     optionalDependencies:
       esbuild: 0.28.2
@@ -2754,6 +2758,10 @@ snapshots:
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.9
 
+  '@mark1russell7/rigor-statistics@0.2.41':
+    dependencies:
+      '@mark1russell7/rigor-generators': 0.2.9
+
   '@mark1russell7/service@0.8.20(zod@4.6.7)':
     dependencies:
       '@mark1russell7/algebra': 0.8.10(zod@4.6.7)
@@ -2767,7 +2775,7 @@ snapshots:
 
   '@mark1russell7/site-pages@0.8.10':
     dependencies:
-      '@mark1russell7/rigor-statistics': 0.2.40
+      '@mark1russell7/rigor-statistics': 0.2.41
 
   '@mark1russell7/sqlite@0.3.12': {}
 
@@ -2784,7 +2792,7 @@ snapshots:
   '@mark1russell7/strategy-space@0.1.2':
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.7
-      '@mark1russell7/rigor-statistics': 0.2.40
+      '@mark1russell7/rigor-statistics': 0.2.41
 
   '@mark1russell7/template-cli@0.1.14':
     dependencies:
