@@ -96,7 +96,7 @@ The season comes from a row of the usual dates:
 - The sow window is the most active span of the planting, when the row gives it. Else it is the span from the begin to the end.
 - The delay is the days from the middle of the sow window to the middle of the harvest window, with the same rule.
 
-`bed.energy` is a direct use of the harvest. Use it only when `bed.raw` is true. Since 0.0.4, `bed.raw` comes from `eatenRaw` of the supply catalog of market 0.12.2: true for carrots and cabbage, false for potatoes. It is undefined for sweet potatoes, a no read. Cook a food with a cook converter of [`@mark1russell7/stack-needs`](../stack-needs/README.md). The dry pinto beans already have a cook profile in the supply catalog.
+`bed.energy` is a direct use of the harvest. Use it only when `bed.raw` is true. Since 0.0.4, `bed.raw` comes from `eatenRaw` of the supply catalog of market 0.12.2: true for carrots and cabbage, false for potatoes. It is undefined for sweet potatoes, a no read. Cook a food with a cook converter of [`@mark1russell7/stack-needs`](../stack-needs/README.md): give its resource in the input `foods` of `cookFragment`. The dry pinto beans already have a cook profile in the supply catalog.
 
 ## The parsers
 
@@ -114,7 +114,7 @@ These values are no read. Each one has an item on the roadmap.
 - **The seed of a field.** No source of the catalog gives it. The home rows give the seed of a home garden.
 - **The home rows of dry beans.** The guide for home gardens gives no dry beans.
 - **The home rows of one place.** The guide is for Virginia. A guide for another place can give its own rows, with the same rules.
-- **The cooking of fresh crops.** Market 0.12.2 gives the boil time of fresh potatoes and sweet potatoes. The water and the fuel to cook them are no read (M2-grow-cook-water). The raw use of sweet potatoes is a no read.
+- **The raw use of sweet potatoes.** It is a no read. Since market 0.12.5, the catalog cites the cook water of fresh potatoes and sweet potatoes. The input `foods` of `cookFragment` of stack-needs 0.11.4 then gives the water and the fuel to cook a harvest.
 - **The local dates.** The rows of the catalog are the usual dates of a state. The dates of one place come from the land data of a user (LD19-season of prep-land).
 - **Seed from a harvest, and a harvest that spoils.** The season of stack-endurance does not read them yet (M2-grow-seed).
 

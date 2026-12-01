@@ -530,6 +530,7 @@ export interface CookFragment {
 export interface CookFragmentInput {
   readonly catalog: SupplyCatalog;
   readonly units: Readonly<Record<string, number>>;
+  readonly foods?: readonly string[] | undefined;
   readonly stove: string | StoveFacts;
   readonly batch: Quantity;
   readonly share?: StoveShare | undefined;

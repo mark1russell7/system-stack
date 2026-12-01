@@ -187,6 +187,8 @@ const cook = cookFragment({
 // cook.layer has the converter cook:food.rice-white-dry. Join it with the layer of householdFragment and a store of fuel.
 ```
 
+Since 0.11.4, the input `foods` also cooks food resources of the catalog from their own cook facts and food energy. An example is the harvest of a garden bed of [`@mark1russell7/stack-yields`](../stack-yields/README.md). With market 0.12.5, `foods: ["food.potato", "food.sweet-potato"]` gives a converter of each, from the cited cook water of two MyPlate Kitchen recipes. The line of a food resource has the code of the resource in `product`. A resource with no cook water, no cook time or no food energy gives a no read, not 0.
+
 The model of one pot:
 
 1. The cook water is `cookWater` of `@mark1russell7/market` times the dry mass. It takes `water.stored`, the resource of the drinking water.

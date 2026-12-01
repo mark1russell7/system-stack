@@ -409,8 +409,8 @@ importers:
         specifier: ^0.11.2
         version: 0.11.2
       '@mark1russell7/market':
-        specifier: ^0.12.4
-        version: 0.12.4
+        specifier: ^0.12.5
+        version: 0.12.5
       '@mark1russell7/quantity':
         specifier: ^0.4.4
         version: 0.4.8(zod@4.6.7)
@@ -655,8 +655,8 @@ importers:
         specifier: ^0.11.2
         version: 0.11.2
       '@mark1russell7/market':
-        specifier: ^0.12.2
-        version: 0.12.2
+        specifier: ^0.12.5
+        version: 0.12.5
       '@mark1russell7/quantity':
         specifier: ^0.5.2
         version: 0.5.2(zod@4.6.7)
@@ -1036,12 +1036,8 @@ packages:
     resolution: {integrity: sha512-pRFPKgrX9fBnghh3GEiudrQhJC2IBkk9vyJLfJnYKjJqEDUXfuOGe+suSApbT9zDE6CtYXdWaKgpjg9gldV5lQ==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/market@0.12.2':
-    resolution: {integrity: sha512-ruY98zjDHNX6as9XdlLkN+9I4GVkSYm69iFYd/VBkYcylIld5pEQtG7vO6gqdM2RAkcrbPtc+M4v/lF0iO9IBQ==}
-    engines: {node: '>=22'}
-
-  '@mark1russell7/market@0.12.4':
-    resolution: {integrity: sha512-5fGOiM99XQdqXQdctPiL2GRBPIc9ihuock0dfimJ9meCoLpnQGTOuOcZDATStBvM1EjuKYP9C1VutoSLNmL+CA==}
+  '@mark1russell7/market@0.12.5':
+    resolution: {integrity: sha512-Je/WOoD5Z6GVMkAuiOkK1o2FkbO25+4CcUUgAJP2FSvKyPzv/uZP7TnP5eHyap+acSSU2ZBqvhiI13u/ITtehw==}
     engines: {node: '>=22'}
 
   '@mark1russell7/optional@1.5.1':
@@ -2702,18 +2698,7 @@ snapshots:
     dependencies:
       '@mark1russell7/rational': 0.1.3
 
-  '@mark1russell7/market@0.12.2':
-    dependencies:
-      '@mark1russell7/guidebook': 0.5.1
-      '@mark1russell7/optional': 1.5.1
-      '@mark1russell7/quantity': 0.5.2(zod@4.6.7)
-      '@mark1russell7/strategy-search': 0.1.4
-      '@mark1russell7/strategy-space': 0.1.2
-      '@mark1russell7/vex': 0.19.1(zod@4.6.7)
-      '@mark1russell7/vex-domains': 0.19.1(zod@4.6.7)
-      zod: 4.6.7
-
-  '@mark1russell7/market@0.12.4':
+  '@mark1russell7/market@0.12.5':
     dependencies:
       '@mark1russell7/guidebook': 0.5.1
       '@mark1russell7/optional': 1.5.1
