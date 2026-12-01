@@ -10,7 +10,7 @@ Each function is a plain function with no clock, no network and no file.
 
 | Record | What it tells |
 | --- | --- |
-| `SUPPLY_PARTS` | The reference parts: the public supplies that a case can stop, for example `power.grid` and `water.main`. Each one is a failure domain of many stacks. |
+| `SUPPLY_PARTS` | The reference parts: the public supplies that a case can stop, for example `power.grid` and `water.main`. Each one is a failure domain of many stacks. Since 0.7.20, the list also has the payments, the freight, the law and order, the broadcast and the income. |
 | `HazardSource` | A public page or dataset. It is the `Source` record of [`@mark1russell7/guidebook`](https://github.com/mark1russell7/guidebook), with the regions of the source. |
 | `Claim` | The reason for a cut: a source that tells that the case can stop the part, or the definition of the case. The text is in own words, not a quote. A claim of a source has a basis. |
 | `ClaimBasis` | The basis of a claim of a source. `told`: what the event does when it happens. `assessed`: a judgment about the threat itself. |
@@ -129,6 +129,27 @@ if (outage !== undefined) {
   const water = cuts.find((cut) => cut.part === "water.main");
   console.log(water?.follows?.recovery.says); // "recovery cited as a rule minimum: the low end, 24 hours, a lower bound"
   console.log(water?.follows?.bound); // "none"
+}
+```
+
+## The profile of a case
+
+Since 0.7.20, `caseProfile(list, hazard, starts, options)` gives the state of each reference part at the start of each horizon. A case is then a point in the space of the parts: one vector over the parts at each start. The starts are days after the start of the case, for example 0, 5 minutes, 5 hours and 5 days.
+
+| State | Meaning |
+| --- | --- |
+| `no-cut` | No source that the dataset read tells that the case can stop the part. It is no read, not a pass. |
+| `no-law` | The case can stop the part, but no curve gives the duration. The field `reason` tells why. |
+| `cut` | The chance that the case stops the part at each start, as an interval (`StopChance`). |
+
+The chance is the share of the cut times the chance that the cut still holds (`survivalAt` of the core). A cut with no share has the share 1. The band of the law gives the two ends. A dependent cut with an upper curve has the low end 0. A dependent cut whose curve is no bound is `no-law`.
+
+```ts
+const outage = hazardOf(HAZARD_LIST, "infra.power.outage");
+if (outage !== undefined) {
+  const day = 1;
+  const profile = caseProfile(HAZARD_LIST, outage, [0, day], { region: { scheme: "us-state-fips", code: "48" } });
+  console.log(profile.parts[0]?.state); // "cut"
 }
 ```
 

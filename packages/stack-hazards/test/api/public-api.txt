@@ -12,6 +12,7 @@ BasisOptions: build/index.d.ts#BasisOptions
 CAUSE_AFTER: build/index.d.ts#CAUSE_AFTER
 CAUSE_BEFORE: build/index.d.ts#CAUSE_BEFORE
 CLAIM_BASES: build/hazard.chunk.d.ts#CLAIM_BASES
+CaseProfile: build/index.d.ts#CaseProfile
 CauseOptions: build/index.d.ts#CauseOptions
 CauseTally: build/index.d.ts#CauseTally
 CitedShare: build/hazard.chunk.d.ts#CitedShare
@@ -62,12 +63,15 @@ IsoDate: build/hazard.chunk.d.ts#IsoDate
 LAW_DAYS: build/index.d.ts#LAW_DAYS
 LawOf: build/index.d.ts#LawOf
 METERS_PER_MILE: build/index.d.ts#METERS_PER_MILE
+NO_BOUND_CURVE: build/index.d.ts#NO_BOUND_CURVE
+NO_CAUSE_CURVE: build/index.d.ts#NO_CAUSE_CURVE
 NO_COLLAPSE_LAW: build/index.d.ts#NO_COLLAPSE_LAW
 NO_CYBER_LAW: build/index.d.ts#NO_CYBER_LAW
 NO_EVENT_LAW: build/index.d.ts#NO_EVENT_LAW
 NO_FOLLOW_LAW: build/index.d.ts#NO_FOLLOW_LAW
 NO_GEOMAGNETIC_LAW: build/index.d.ts#NO_GEOMAGNETIC_LAW
 NO_LAW: build/index.d.ts#NO_LAW
+NO_REGION_CURVE: build/index.d.ts#NO_REGION_CURVE
 NO_STORM_LAW: build/index.d.ts#NO_STORM_LAW
 NO_TOLD_LAW: build/index.d.ts#NO_TOLD_LAW
 NoExposure: build/index.d.ts#NoExposure
@@ -111,6 +115,7 @@ OutageTally: build/index.d.ts#OutageTally
 PLUME_ZONE_MILES: build/index.d.ts#PLUME_ZONE_MILES
 PRIOR_LEVEL: build/index.d.ts#PRIOR_LEVEL
 PRIOR_LIMIT: build/index.d.ts#PRIOR_LIMIT
+PartProfile: build/index.d.ts#PartProfile
 PlantDistance: build/index.d.ts#PlantDistance
 PoolHoldout: build/hazard.chunk.d.ts#PoolHoldout
 PoolLaw: build/hazard.chunk.d.ts#PoolLaw
@@ -121,6 +126,7 @@ PooledRates: build/index.d.ts#PooledRates
 PooledTableInput: build/index.d.ts#PooledTableInput
 PriorIntervals: build/hazard.chunk.d.ts#PriorIntervals
 PriorTable: build/hazard.chunk.d.ts#PriorTable
+ProfileOptions: build/index.d.ts#ProfileOptions
 REACTOR_LAYER: build/index.d.ts#REACTOR_LAYER
 ReachScore: build/hazard.chunk.d.ts#ReachScore
 Reactor: build/index.d.ts#Reactor
@@ -136,6 +142,7 @@ SitePoint: build/index.d.ts#SitePoint
 SpanBasis: build/hazard.chunk.d.ts#SpanBasis
 SpanUnit: build/hazard.chunk.d.ts#SpanUnit
 StatePooling: build/hazard.chunk.d.ts#StatePooling
+StopChance: build/index.d.ts#StopChance
 StormArea: build/index.d.ts#StormArea
 StormCauses: build/index.d.ts#StormCauses
 StormRow: build/index.d.ts#StormRow
@@ -151,6 +158,7 @@ areaCounts: build/index.d.ts#areaCounts
 areaUnits: build/index.d.ts#areaUnits
 bandOf: build/index.d.ts#bandOf
 boxAround: build/index.d.ts#boxAround
+caseProfile: build/index.d.ts#caseProfile
 checkHazards: build/index.d.ts#checkHazards
 countsOf: build/index.d.ts#countsOf
 coverageTally: build/index.d.ts#coverageTally
@@ -468,6 +476,14 @@ export declare const CAUSE_AFTER = 10800;
 ### build/index.d.ts#CAUSE_BEFORE
 export declare const CAUSE_BEFORE = 3600;
 
+### build/index.d.ts#CaseProfile
+export interface CaseProfile {
+  readonly case: string;
+  readonly title: string;
+  readonly starts: readonly number[];
+  readonly parts: readonly PartProfile[];
+}
+
 ### build/index.d.ts#CauseOptions
 export interface CauseOptions {
   readonly before?: number | undefined;
@@ -631,6 +647,12 @@ export type LawOf = (name: string, area: string) => GammaRates | undefined;
 ### build/index.d.ts#METERS_PER_MILE
 export declare const METERS_PER_MILE = 1609.344;
 
+### build/index.d.ts#NO_BOUND_CURVE
+export declare const NO_BOUND_CURVE = "The curve of this dependent cut is no bound of its true days.";
+
+### build/index.d.ts#NO_CAUSE_CURVE
+export declare const NO_CAUSE_CURVE = "The cut follows the stop of another part, and that cause has no curve.";
+
 ### build/index.d.ts#NO_COLLAPSE_LAW
 export declare const NO_COLLAPSE_LAW: NoLaw;
 
@@ -648,6 +670,9 @@ export declare const NO_GEOMAGNETIC_LAW: NoLaw;
 
 ### build/index.d.ts#NO_LAW
 export declare const NO_LAW: NoLaw;
+
+### build/index.d.ts#NO_REGION_CURVE
+export declare const NO_REGION_CURVE = "The law of the cut has no curve for the region of the user.";
 
 ### build/index.d.ts#NO_STORM_LAW
 export declare const NO_STORM_LAW: NoLaw;
@@ -872,6 +897,23 @@ export declare const PRIOR_LEVEL = .95;
 ### build/index.d.ts#PRIOR_LIMIT
 export declare const PRIOR_LIMIT = 12;
 
+### build/index.d.ts#PartProfile
+export type PartProfile = {
+  readonly part: string;
+  readonly state: "no-cut";
+} | {
+  readonly part: string;
+  readonly state: "no-law";
+  readonly title: string;
+  readonly reason: string;
+} | {
+  readonly part: string;
+  readonly state: "cut";
+  readonly title: string;
+  readonly bound: "law" | "upper";
+  readonly chances: readonly StopChance[];
+};
+
 ### build/index.d.ts#PlantDistance
 export interface PlantDistance {
   readonly plant: string;
@@ -894,6 +936,12 @@ export interface PooledTableInput {
   readonly group: (area: string) => string;
   readonly limit: number;
   readonly level?: number | undefined;
+}
+
+### build/index.d.ts#ProfileOptions
+export interface ProfileOptions extends BasisOptions {
+  readonly region?: HazardCaseOptions["region"];
+  readonly parts?: readonly Part[] | undefined;
 }
 
 ### build/index.d.ts#REACTOR_LAYER
@@ -937,6 +985,13 @@ export interface SilentAreas {
 export interface SitePoint {
   readonly lat: number;
   readonly lon: number;
+}
+
+### build/index.d.ts#StopChance
+export interface StopChance {
+  readonly days: number;
+  readonly low: number;
+  readonly high: number;
 }
 
 ### build/index.d.ts#StormArea
@@ -1007,6 +1062,9 @@ export declare function bandOf(curve: SurvivalCurve, options?: SurvivalOptions, 
 
 ### build/index.d.ts#boxAround
 export declare function boxAround(point: SitePoint, radiusMeters: number): BBox;
+
+### build/index.d.ts#caseProfile
+export declare function caseProfile(list: HazardList, hazard: Hazard, starts: readonly number[], options?: ProfileOptions): CaseProfile;
 
 ### build/index.d.ts#checkHazards
 export declare function checkHazards(list: HazardList, parts?: readonly Part[], options?: HazardGateOptions): HazardFault[];

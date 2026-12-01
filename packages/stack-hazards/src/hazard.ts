@@ -11,6 +11,7 @@ export type IsoDate = string;
  * The reference parts: the public supplies that a hazard case can stop. Each part is one failure domain of many stacks.
  * A part of a stack that needs a public supply names one of these ids in its needs. Or the option `parts` of `hazardCase` maps the id.
  * The `kind` of each part is the kind of a part of system-stack.
+ * Since 0.7.20, the list has the payments, the freight, the law and order, the broadcast and the income: the variables of society beside the utilities.
  */
 export const SUPPLY_PARTS: readonly Part[] = [
   { id: "power.grid", kind: "power", name: "The power grid" },
@@ -25,6 +26,11 @@ export const SUPPLY_PARTS: readonly Part[] = [
   { id: "cash.retail", kind: "cash", name: "The banks and the cash machines" },
   { id: "care.local", kind: "care", name: "The hospitals and the pharmacies" },
   { id: "home.dwelling", kind: "dwelling", name: "The home and the things in it" },
+  { id: "pay.network", kind: "pay", name: "The card and electronic payments" },
+  { id: "freight.supply", kind: "freight", name: "The freight that fills the shops again" },
+  { id: "law.order", kind: "law", name: "The police, the courts and the emergency services" },
+  { id: "broadcast.public", kind: "broadcast", name: "The radio and TV broadcast, and the public alert path" },
+  { id: "work.income", kind: "work", name: "The jobs and the income of a household" },
 ];
 
 /** The regions of a source: the scheme of the codes and each code that the source covers. */
