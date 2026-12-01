@@ -12,6 +12,7 @@ const goal = z.strictObject({
   survives: z.number(),
   chance: z.number().optional(),
   within: z.number().optional(),
+  hazard: z.number().optional(),
 });
 
 const point = z.strictObject({

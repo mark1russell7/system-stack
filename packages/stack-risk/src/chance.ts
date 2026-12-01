@@ -1,5 +1,5 @@
 import { NUMBER_RING, pathSetReliability } from "@mark1russell7/collections/graph";
-import { pathSets, type PathOptions, type Stack } from "@mark1russell7/system-stack";
+import { pathSets, type CaseCuts, type PathOptions, type Stack } from "@mark1russell7/system-stack";
 import { delayFault, inTimeChance, intervalValid, partChances, type Chance, type RiskLayer } from "./layer.ts";
 
 // The chance that a part works, from the chance of each part of its paths. Each part works or fails alone.
@@ -111,4 +111,49 @@ export function worksChance(layer: RiskLayer, stack: Stack, part: string, option
   if (low.kind === "budget" || high.kind === "budget") return { kind: "budget" };
   const importance = ids.map((id) => ({ part: id, importance: result.importance[index.get(id) ?? 0] ?? 0 })).sort((a, b) => b.importance - a.importance);
   return { kind: "exact", value: result.value, low: low.value, high: high.value, importance, assumed: ids.filter((id) => id !== part && !records.has(id)) };
+}
+
+/** The chance that a part works in one hazard case, from `caseChances`. */
+export interface CaseChance {
+  /** The code of the case. */
+  readonly case: string;
+  /** The printed name of the case. */
+  readonly title: string;
+  /** The parts of the stack that the case cuts, in the sequence of the cuts, each one time. A cut of a part that is not in the stack has no effect. */
+  readonly cut: readonly string[];
+  /** The chance that the part works when each part of `cut` is down. */
+  readonly chance: WorksChance;
+}
+
+/**
+ * This function gives the chance that a part works in each hazard case, in the sequence of the cases.
+ *
+ * - A case cuts some parts at the same time, so their failures are not independent. `worksChance` takes each failure as
+ *   independent, so the chance with no case can hide a common cause.
+ * - In each case, each cut part is down, with the parts of the option `down`. Each other part keeps its chance.
+ * - The chance is thus the chance when each cut of the case occurs. It does not use the duration of a cut.
+ *
+ * The function is pure.
+ *
+ * @throws RangeError as `worksChance`
+ */
+export function caseChances(layer: RiskLayer, stack: Stack, part: string, cases: readonly CaseCuts[], options: ChanceOptions = {}): CaseChance[] {
+  const ids = new Set(stack.parts.map((entry) => entry.id));
+  return cases.map((item) => {
+    const cut = [...new Set(item.cuts.map((entry) => entry.part).filter((id) => ids.has(id)))];
+    const down = [...(options.down ?? []), ...cut];
+    return { case: item.case, title: item.title, cut, chance: worksChance(layer, stack, part, { ...options, down }) };
+  });
+}
+
+/**
+ * This function gives the worst case of the results of `caseChances`: the case with the smallest low end of its chance.
+ * A result with no value (`budget`) comes first, because its chance is not known. Of two cases with one low end, the first stays.
+ * An empty list gives `undefined`. The function is pure.
+ */
+export function worstCase(results: readonly CaseChance[]): CaseChance | undefined {
+  const low = (result: CaseChance): number => (result.chance.kind === "budget" ? -1 : result.chance.low);
+  let worst: CaseChance | undefined;
+  for (const result of results) if (worst === undefined || low(result) < low(worst)) worst = result;
+  return worst;
 }

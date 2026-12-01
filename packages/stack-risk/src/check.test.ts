@@ -40,7 +40,7 @@ describe("checkRisk", () => {
 
   it("has a code for each fault", () => {
     expect(new Set(RISK_CODES).size).toBe(RISK_CODES.length);
-    expect(RISK_CODES).toHaveLength(19);
+    expect(RISK_CODES).toHaveLength(22);
   });
 
   describe("the limit of time", () => {

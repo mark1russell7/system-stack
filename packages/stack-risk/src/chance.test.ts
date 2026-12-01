@@ -299,14 +299,20 @@ describe("the chance of generated stacks", () => {
   it("gives the same chance of the sample alert for each start of the sequence of its parts", () => {
     const result = exact(worksChance(SAMPLE_RISK, SAMPLE_STACK, "alert"));
     const value = result.value;
-    // The README of the package shows these values, to the last digit.
-    expect(value).toBe(0.964983592052809);
-    expect(result.importance.slice(0, 4)).toEqual([
+    // The README of the package shows these values. The order of the sums of collections is not part of the API, so the
+    // last digits can change with a release of collections. The test thus holds each value within a relative tolerance.
+    const near = (actual: number | undefined, expected: number): void => {
+      expect(Math.abs((actual ?? Number.NaN) - expected)).toBeLessThanOrEqual(1e-12 * Math.abs(expected));
+    };
+    near(value, 0.964983592052809);
+    const top = [
       { part: "reader", importance: 0.9948284454152672 },
       { part: "phone", importance: 0.9698327558319689 },
       { part: "alert", importance: 0.964983592052809 },
       { part: "card", importance: 0.0218731279694261 },
-    ]);
+    ];
+    expect(result.importance.slice(0, 4).map((entry) => entry.part)).toEqual(top.map((entry) => entry.part));
+    top.forEach((entry, at) => near(result.importance[at]?.importance, entry.importance));
     for (let start = 1; start < SAMPLE_STACK.parts.length; start += 1) {
       const moved: Stack = { ...SAMPLE_STACK, parts: [...SAMPLE_STACK.parts.slice(start), ...SAMPLE_STACK.parts.slice(0, start)] };
       expect(exact(worksChance(SAMPLE_RISK, moved, "alert")).value).toBe(value);
