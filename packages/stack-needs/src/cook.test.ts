@@ -664,6 +664,30 @@ describe("the cited constants", () => {
   });
 });
 
+describe("a cook time for a mass of the food", () => {
+  /** A made-up skillet bread: the time is 8 min for each 0.25 kg of the dry food, not for one pot. */
+  const bread: SupplyProduct = { ...grain, id: "test.bread-1kg", cook: { water: grain.cook!.water, time: { low: 8, high: 8, unit: "min", per: { amount: 250, unit: "g" }, fact } } };
+  const withBread: SupplyCatalog = { ...catalog, products: [bread, noWater, stoveProduct] };
+
+  it("multiplies the time by the batch of the pot over the mass of the time", () => {
+    for (const batch of [0.5, 1]) {
+      const line = lineOf(cookFragment({ ...input, catalog: withBread, units: { "test.bread-1kg": 10 }, batch: { value: batch, unit: "kg" } }).lines, "test.bread-1kg");
+      const heat = (2 * batch + batch) * 4.19002 * 80;
+      expect(line.minutes.read && line.minutes.value).toBeCloseTo(heat / 250 + (8 * batch) / 0.25, 9);
+      expect(line.fuel.read && line.fuel.value).toBeCloseTo((heat / 250 + (8 * batch) / 0.25) * 0.01, 9);
+    }
+  });
+
+  it("gives a no read for a mass that is not above 0 or that does not convert to kg", () => {
+    for (const per of [{ amount: 0, unit: "g" }, { amount: 1, unit: "min" }]) {
+      const bad: SupplyProduct = { ...bread, cook: { ...bread.cook, time: { ...bread.cook!.time!, per } } };
+      const line = lineOf(cookFragment({ ...input, catalog: { ...withBread, products: [bad, noWater, stoveProduct] }, units: { "test.bread-1kg": 1 } }).lines, "test.bread-1kg");
+      expect(line.minutes.read).toBe(false);
+      expect(!line.minutes.read && line.minutes.why).toContain("is for a mass of the food that is not a mass above 0 kg");
+    }
+  });
+});
+
 describe("the cook fragment with the catalog of market", () => {
   // TEST DATA: a made-up stove that burns 227 g of propane in 90 min, and a made-up share of 0.5 at the higher heating value.
   const propane: StoveFacts = { fuel: "fuel.propane", rate: { amount: 227, unit: "g", per: { amount: 90, unit: "min" }, fact: "test.stove-rate" } };
