@@ -1,0 +1,342 @@
+# The install image of Debian that reads its preseed file from a second USB stick. A person starts it:
+#   gh workflow run debian-image.yml
+# Each pull request starts it. The job changes runs the gate only when the pull request changes the workflow or the writer of the preseed files (CI.md, "A gate with paths").
+# The image holds no preseed answer and no secret. A loader in the initrd reads preseed.cfg from the root folder of a FAT32 USB stick.
+# The job "prepare" downloads the newest netinst ISO, checks its signed SHA-512 sum and adds the loader.
+# The job "boot" installs the image in a virtual machine with a test preseed file, with BIOS and with UEFI. It fails if the disk has no system with the test host name.
+# The artifact debian-image holds the prepared ISO and its SHA-256 sum.
+name: debian-image
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso:
+        description: The ISO file name, for example debian-13.2.0-amd64-netinst.iso (empty for the newest netinst ISO)
+        type: string
+        default: ""
+      boot:
+        description: Install the image in a virtual machine with a test preseed file
+        type: boolean
+        default: true
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: debian-image-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  ISO_BASE: https://cdimage.debian.org/debian-cd/current/amd64/iso-cd
+  # The fingerprint of the Debian CD signing key, from https://www.debian.org/CD/verify
+  CD_KEY: DF9B9C49EAA9298432589D76DA87E80D6294BE9B
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          paths: |
+            .github/workflows/debian-image.yml
+            packages/stack-setup/e2e/vm-preseed.ts
+            packages/stack-setup/src/install.ts
+
+  prepare:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.match == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: debian:trixie
+    outputs:
+      iso: ${{ steps.pick.outputs.iso }}
+    steps:
+      - name: Install the tools
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends --yes ca-certificates curl gnupg dirmngr xorriso cpio gzip
+      - name: Pick the ISO and check the signature of its sums
+        id: pick
+        env:
+          ISO: ${{ inputs.iso }}
+        run: |
+          mkdir -p out
+          curl -fsSL -o out/SHA512SUMS "$ISO_BASE/SHA512SUMS"
+          curl -fsSL -o out/SHA512SUMS.sign "$ISO_BASE/SHA512SUMS.sign"
+          gpg --batch --keyserver hkps://keyring.debian.org --recv-keys "$CD_KEY"
+          gpg --batch --status-fd 1 --verify out/SHA512SUMS.sign out/SHA512SUMS > out/verify.txt
+          if ! grep -q "^\[GNUPG:\] VALIDSIG $CD_KEY " out/verify.txt; then
+            cat out/verify.txt
+            echo "::error::SHA512SUMS has no valid signature of the key $CD_KEY"
+            exit 1
+          fi
+          if [ -z "$ISO" ]; then
+            ISO=$(awk '{print $2}' out/SHA512SUMS | grep -E '^debian-[0-9]+\.[0-9]+\.[0-9]+-amd64-netinst\.iso$' | sort -V | tail -n 1)
+          fi
+          if ! printf '%s' "$ISO" | grep -Eq '^debian-[0-9]+\.[0-9]+\.[0-9]+-amd64-netinst\.iso$'; then
+            echo "::error::The ISO name \"$ISO\" does not have the form debian-<version>-amd64-netinst.iso"
+            exit 1
+          fi
+          grep -q "  $ISO\$" out/SHA512SUMS || { echo "::error::SHA512SUMS has no line for $ISO"; exit 1; }
+          echo "iso=$ISO" >> "$GITHUB_OUTPUT"
+          echo "The ISO: $ISO"
+      - name: Download and check the ISO
+        env:
+          ISO: ${{ steps.pick.outputs.iso }}
+        run: |
+          cd out
+          curl -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
+          grep "  $ISO\$" SHA512SUMS | sha512sum --check
+      - name: Add the loader of the preseed stick
+        env:
+          ISO: ${{ steps.pick.outputs.iso }}
+        run: |
+          mkdir -p work/initrd
+          xorriso -osirrox on -indev "out/$ISO" -extract /install.amd/initrd.gz work/initrd.gz -extract /md5sum.txt work/md5sum.txt
+          chmod u+w work/initrd.gz work/md5sum.txt
+
+          # The installer reads /preseed.cfg of the initrd first. Its early command runs before the first question.
+          cat > work/initrd/preseed.cfg <<'EOF'
+          d-i preseed/early_command string sh /preseed-stick.sh
+          EOF
+
+          # The loader finds preseed.cfg in the root folder of a FAT volume on a USB or SATA disk, and loads its answers.
+          # It removes the carriage returns of a file from Windows. With no stick in 60 seconds, it fails and the installer asks each question.
+          cat > work/initrd/preseed-stick.sh <<'EOF'
+          #!/bin/sh
+          for module in usb-storage uas sd_mod vfat nls_cp437 nls_ascii nls_utf8; do
+            modprobe "$module" 2>/dev/null || true
+          done
+          mkdir -p /stick
+          tries=0
+          while [ "$tries" -lt 60 ]; do
+            for dev in /dev/sd[a-z] /dev/sd[a-z][0-9]; do
+              [ -b "$dev" ] || continue
+              if mount -t vfat -o ro "$dev" /stick 2>/dev/null; then
+                if [ -f /stick/preseed.cfg ]; then
+                  tr -d '\r' < /stick/preseed.cfg > /tmp/stick-preseed.cfg
+                  umount /stick
+                  logger -t preseed-stick "The preseed file is on $dev."
+                  debconf-set-selections /tmp/stick-preseed.cfg
+                  exit $?
+                fi
+                umount /stick
+              fi
+            done
+            tries=$((tries + 1))
+            sleep 1
+          done
+          logger -t preseed-stick "No FAT volume has preseed.cfg in its root folder."
+          exit 1
+          EOF
+
+          # The kernel reads each compressed cpio archive of an initrd in turn.
+          (cd work/initrd && printf 'preseed.cfg\npreseed-stick.sh\n' | cpio --quiet -o -H newc -R 0:0 | gzip -9) >> work/initrd.gz
+
+          # The boot menus of UEFI (GRUB) and BIOS (ISOLINUX) start the text installer after 5 seconds.
+          cat > work/grub.cfg <<'EOF'
+          set default=0
+          set timeout=5
+          menuentry "Install with the preseed stick" {
+            linux /install.amd/vmlinuz priority=critical --- quiet
+            initrd /install.amd/initrd.gz
+          }
+          EOF
+          cat > work/isolinux.cfg <<'EOF'
+          default auto
+          prompt 0
+          timeout 50
+          label auto
+            kernel /install.amd/vmlinuz
+            append initrd=/install.amd/initrd.gz priority=critical --- quiet
+          EOF
+
+          # md5sum.txt lists each file of the image. The check of the image in the installer reads it.
+          for file in install.amd/initrd.gz boot/grub/grub.cfg isolinux/isolinux.cfg; do
+            case "$file" in
+              install.amd/initrd.gz) src=work/initrd.gz ;;
+              boot/grub/grub.cfg) src=work/grub.cfg ;;
+              isolinux/isolinux.cfg) src=work/isolinux.cfg ;;
+            esac
+            sum=$(md5sum "$src" | awk '{print $1}')
+            sed -i "s|^[0-9a-f]\{32\}  \./$file\$|$sum  ./$file|" work/md5sum.txt
+          done
+
+          xorriso -indev "out/$ISO" -outdev "out/auto-$ISO" \
+            -map work/initrd.gz /install.amd/initrd.gz \
+            -map work/grub.cfg /boot/grub/grub.cfg \
+            -map work/isolinux.cfg /isolinux/isolinux.cfg \
+            -map work/md5sum.txt /md5sum.txt \
+            -boot_image any replay
+          rm "out/$ISO"
+          cd out
+          sha256sum "auto-$ISO" > "auto-$ISO.sha256"
+          cat "auto-$ISO.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debian-image
+          path: |
+            out/auto-*.iso
+            out/auto-*.iso.sha256
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  answer:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.match == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The pnpm version comes from "packageManager" in package.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Write the test preseed file
+        run: |
+          # A new password for each run: the virtual machine is discarded at the end of the job.
+          ROOT_HASH=$(openssl rand -hex 16 | openssl passwd -6 -stdin)
+          export ROOT_HASH
+          node packages/stack-setup/e2e/vm-preseed.ts out/preseed.cfg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-preseed
+          path: out/preseed.cfg
+          retention-days: 1
+          if-no-files-found: error
+
+  validate:
+    needs: answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: debian:trixie
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-preseed
+          path: out
+      - name: Check the form of the preseed file with debconf
+        run: debconf-set-selections --checkonly out/preseed.cfg
+
+  boot:
+    # A pull request has no inputs: it always boots.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.boot }}
+    needs: [prepare, validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: debian-image
+          path: image
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-preseed
+          path: answer
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes qemu-system-x86 qemu-utils ovmf dosfstools mtools socat imagemagick
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Make the disks
+        run: |
+          truncate -s 16G target.raw
+          truncate -s 64M stick.raw
+          mkfs.vfat -n PRESEED stick.raw
+          mcopy -i stick.raw answer/preseed.cfg ::preseed.cfg
+      - name: Install in a virtual machine
+        env:
+          ISO: image/auto-${{ needs.prepare.outputs.iso }}
+          FIRMWARE: ${{ matrix.firmware }}
+        run: |
+          firmware=()
+          if [ "$FIRMWARE" = uefi ]; then
+            cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+            firmware=(-machine q35 -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd)
+          fi
+          # The installer restarts the machine at the end. With -no-reboot, QEMU stops then.
+          qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2048 -no-reboot -display none "${firmware[@]}" \
+            -monitor unix:monitor.sock,server,nowait -pidfile qemu.pid -daemonize \
+            -drive file="$ISO",media=cdrom,readonly=on -boot d \
+            -drive file=target.raw,format=raw,if=virtio \
+            -nic user,model=virtio-net-pci \
+            -device qemu-xhci -drive if=none,id=stick,file=stick.raw,format=raw -device usb-storage,drive=stick,removable=on
+          pid=$(cat qemu.pid)
+          deadline=$((SECONDS + 2400))
+          while kill -0 "$pid" 2>/dev/null; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "screendump screen.ppm" | socat - unix-connect:monitor.sock || true
+              sleep 2
+              convert screen.ppm screen.png || true
+              kill "$pid"
+              echo "::error::The install did not end in 40 minutes. The artifact boot-screen-$FIRMWARE has the last screen."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "The machine stopped after $SECONDS seconds."
+      - name: Check the system on the disk
+        run: |
+          sfdisk --list target.raw
+          loop=$(sudo losetup --find --show --partscan --read-only target.raw)
+          sudo mkdir -p /mnt/target
+          found=""
+          for part in "$loop"p*; do
+            if [ "$(sudo blkid -o value -s TYPE "$part")" = ext4 ]; then
+              sudo mount -o ro "$part" /mnt/target
+              if [ -f /mnt/target/etc/debian_version ]; then
+                found=$(cat /mnt/target/etc/hostname)
+                echo "Debian $(cat /mnt/target/etc/debian_version) is on $part, with the host name $found."
+              fi
+              sudo umount /mnt/target
+            fi
+          done
+          sudo losetup --detach "$loop"
+          # The host name comes from the preseed file on the stick. The installer gives "debian" when it does not read the stick.
+          if [ "$found" != deb-vm ]; then
+            echo "::error::The disk has no Debian system with the host name deb-vm of the test preseed file (found: \"$found\")."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: boot-screen-${{ matrix.firmware }}
+          path: screen.png
+          retention-days: 14
+          if-no-files-found: ignore
+
+  summary:
+    name: Debian image OK
+    if: ${{ !cancelled() }}
+    needs: [changes, prepare, answer, validate, boot]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          needs: ${{ toJSON(needs) }}

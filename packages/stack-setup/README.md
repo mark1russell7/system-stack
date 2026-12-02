@@ -211,6 +211,20 @@ The workflow `install-image` prepares the ISO of Proxmox VE for an install with 
 5. Format a second USB stick as FAT32 with the label `PROXMOX-AIS`. Copy `answer.toml` to its root folder.
 6. Put the two sticks in the host, and start the host from the first stick. The installer erases the disks that the answer file names.
 
+### The install image of Debian
+
+The workflow `debian-image` prepares the netinst ISO of Debian for an install with no question. The image holds no preseed answer and no secret, so one image serves each host. A loader in the image reads `preseed.cfg` from the root folder of a FAT32 USB stick.
+
+1. Start the workflow with `gh workflow run debian-image.yml`.
+2. Wait for the jobs `boot`. They install the image in a virtual machine with a test preseed file, with BIOS and with UEFI. A job fails if the disk has no system with the host name of the test file.
+3. Download the artifact `debian-image`. Compare the SHA-256 sum of the ISO with its file `.sha256`.
+4. Write the ISO to a USB stick in DD mode, for example with Rufus.
+5. Format a second USB stick as FAT32, for example with the label `PRESEED`. Copy `preseed.cfg` to its root folder.
+6. Put the two sticks in the host, and start the host from the first stick. The installer erases the disk that the preseed file names.
+
+- The loader waits 60 seconds for the stick. With no stick, the installer asks each question, and it erases no disk without a question.
+- The loader removes the carriage returns of a file that Windows wrote.
+
 ## The test on a host
 
 A unit test cannot tell if a shell operates the script correctly. The test `e2e/setup.e2e.ts` starts a script on a CI runner, which is a new machine for each job.
