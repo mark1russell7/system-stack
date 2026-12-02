@@ -9,6 +9,7 @@
 Accepted: build/layer.chunk.d.ts#Accepted
 CaseChance: build/index.d.ts#CaseChance
 Chance: build/layer.chunk.d.ts#Chance
+ChanceMemo: build/index.d.ts#ChanceMemo
 ChanceOptions: build/index.d.ts#ChanceOptions
 DelayPoint: build/layer.chunk.d.ts#DelayPoint
 Goal: build/layer.chunk.d.ts#Goal
@@ -27,6 +28,7 @@ SAMPLE_TODAY: build/index.d.ts#SAMPLE_TODAY
 SharedCauseFit: build/index.d.ts#SharedCauseFit
 WorksChance: build/index.d.ts#WorksChance
 caseChances: build/index.d.ts#caseChances
+chanceMemo: build/index.d.ts#chanceMemo
 chancesByPart: build/layer.chunk.d.ts#chancesByPart
 checkRisk: build/check.chunk.d.ts#checkRisk
 delayFault: build/layer.chunk.d.ts#delayFault
@@ -89,11 +91,19 @@ export interface CaseChance {
   readonly chance: WorksChance;
 }
 
+### build/index.d.ts#ChanceMemo
+export interface ChanceMemo {
+  readonly layer: RiskLayer;
+  readonly stack: Stack;
+  readonly results: Map<string, WorksChance>;
+}
+
 ### build/index.d.ts#ChanceOptions
 export interface ChanceOptions extends PathOptions {
   readonly maxSteps?: number | undefined;
   readonly within?: number | undefined;
   readonly interval?: boolean | undefined;
+  readonly memo?: ChanceMemo | undefined;
 }
 
 ### build/index.d.ts#GoalState
@@ -150,6 +160,9 @@ export type WorksChance = {
 
 ### build/index.d.ts#caseChances
 export declare function caseChances(layer: RiskLayer, stack: Stack, part: string, cases: readonly CaseCuts[], options?: ChanceOptions): CaseChance[];
+
+### build/index.d.ts#chanceMemo
+export declare function chanceMemo(layer: RiskLayer, stack: Stack): ChanceMemo;
 
 ### build/index.d.ts#goalStates
 export declare function goalStates(layer: RiskLayer, stack: Stack, options?: PathOptions): GoalState[];

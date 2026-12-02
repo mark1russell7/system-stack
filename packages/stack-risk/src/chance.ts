@@ -19,6 +19,33 @@ export interface ChanceOptions extends PathOptions {
    * `assumed`. The default is false: the result `budget` has no bounds. A search of the paths that passes `maxSets` has no bounds.
    */
   readonly interval?: boolean | undefined;
+  /**
+   * The store of the results of the calls with one layer and one stack, from `chanceMemo`. Since 0.2.22. Two calls with the
+   * same path sets and the same limits then calculate one time. Without it, each call calculates.
+   */
+  readonly memo?: ChanceMemo | undefined;
+}
+
+/**
+ * The store of the results of `worksChance` for one layer and one stack. Make it with `chanceMemo`, and give it in the
+ * option `memo`. Since 0.2.22.
+ *
+ * The key of a result is the part, its path sets after the parts of `down`, `within`, `maxSteps` and `interval`. Many
+ * hazard cases cut parts that are not in the paths of a goal, so their path sets are the same. Each result is the
+ * result of the call with no memo, to the last digit.
+ */
+export interface ChanceMemo {
+  /** The layer of the results. A call with a different layer throws a `RangeError`. */
+  readonly layer: RiskLayer;
+  /** The stack of the results. A call with a different stack throws a `RangeError`. */
+  readonly stack: Stack;
+  /** The results by their keys. */
+  readonly results: Map<string, WorksChance>;
+}
+
+/** This function makes an empty store of the results of `worksChance` for the layer and the stack. */
+export function chanceMemo(layer: RiskLayer, stack: Stack): ChanceMemo {
+  return { layer, stack, results: new Map() };
 }
 
 /** The importance of one part for the chance that a different part works. */
@@ -77,20 +104,36 @@ function compareTexts(a: string, b: string): number {
  *   independent of the others when its needs work. A path ends when its last part ends: the delays do not add. Thus
  *   give the wait and the delay of each part as its time from the event, for example the time of a copy to send.
  * - The sequence of the parts of the stack does not change the value or an importance, to the last digit.
+ * - With the option `memo`, a call with the path sets and the limits of an earlier call gives the earlier result.
  *
- * The function is pure.
+ * The function is pure. A memo keeps only results, so the result does not change with it.
  *
  * @throws RangeError when a chance of a part of the paths is not from 0 to 1, or an option is not valid. With
- * `within`, also when the wait or the delay of a part of the paths is not valid.
+ * `within`, also when the wait or the delay of a part of the paths is not valid. Also when `memo` is for a different
+ * layer or stack.
  */
 export function worksChance(layer: RiskLayer, stack: Stack, part: string, options: ChanceOptions = {}): WorksChance {
-  const { within } = options;
+  const { within, memo } = options;
   if (within !== undefined && !(within >= 0)) throw new RangeError(`The limit of time ${String(within)} is not a time of 0 or more.`);
+  if (memo !== undefined && (memo.layer !== layer || memo.stack !== stack)) throw new RangeError("The memo of worksChance is for a different layer or stack.");
   const paths = pathSets(stack, part, options);
   if (paths.kind === "budget") return paths;
   if (paths.sets.length === 0) return { kind: "exact", value: 0, low: 0, high: 0, importance: [], assumed: [] };
+  if (memo === undefined) return setsChance(layer, stack, part, paths.sets, options);
+  // String(within) keeps Infinity apart from no limit.
+  const key = JSON.stringify([part, String(within), options.maxSteps ?? null, options.interval === true, paths.sets]);
+  const known = memo.results.get(key);
+  if (known !== undefined) return known;
+  const result = setsChance(layer, stack, part, paths.sets, options);
+  memo.results.set(key, result);
+  return result;
+}
+
+/** This function gives the result of `worksChance` from the path sets of the part. The list of the sets is not empty. */
+function setsChance(layer: RiskLayer, stack: Stack, part: string, pathList: readonly (readonly string[])[], options: ChanceOptions): WorksChance {
+  const { within } = options;
   // The part itself is first: it is a part of each path. Then each part of the paths, in the sequence of the stack.
-  const used = new Set(paths.sets.flat());
+  const used = new Set(pathList.flat());
   const ids = [part, ...stack.parts.map((entry) => entry.id).filter((id, at, all) => id !== part && used.has(id) && all.indexOf(id) === at)];
   // The calculation gets the parts in one fixed order, the order of the texts of the ids.
   // Thus the sequence of the records of the stack does not change the last digits of the value.
@@ -111,7 +154,7 @@ export function worksChance(layer: RiskLayer, stack: Stack, part: string, option
     if (fault !== undefined) throw new RangeError(fault);
     return inTimeChance(record, within);
   });
-  const sets = paths.sets.map((set) => [part, ...set].map((id) => index.get(id) ?? 0));
+  const sets = pathList.map((set) => [part, ...set].map((id) => index.get(id) ?? 0));
   const limits = { ...(options.maxSteps === undefined ? {} : { maxSteps: options.maxSteps }), interval: options.interval === true };
   // `end` gives the chance of a record, and `unknown` the chance of a part of the paths with no record.
   // The part itself with no record has the chance 1 at each end, as in `value`.
@@ -168,6 +211,8 @@ export interface CaseChance {
  */
 export function caseChances(layer: RiskLayer, stack: Stack, part: string, cases: readonly CaseCuts[], options: ChanceOptions = {}): CaseChance[] {
   const ids = new Set(stack.parts.map((entry) => entry.id));
+  // The cases share one memo: a case that cuts no part of the paths has the path sets of the other cases.
+  const shared = { ...options, memo: options.memo ?? chanceMemo(layer, stack) };
   return cases.map((item) => {
     const cut = [...new Set(item.cuts.map((entry) => entry.part).filter((id) => ids.has(id)))];
     const shares = new Map<string, { low: number; high: number }>();
@@ -179,7 +224,7 @@ export function caseChances(layer: RiskLayer, stack: Stack, part: string, cases:
       const old = shares.get(entry.part);
       shares.set(entry.part, { low: Math.max(old?.low ?? 0, share.low), high: Math.max(old?.high ?? 0, share.high) });
     }
-    const chanceWith = (parts: readonly string[]): WorksChance => worksChance(layer, stack, part, { ...options, down: [...(options.down ?? []), ...parts] });
+    const chanceWith = (parts: readonly string[]): WorksChance => worksChance(layer, stack, part, { ...shared, down: [...(options.down ?? []), ...parts] });
     const full = chanceWith(cut);
     if ((full.kind === "budget" && !hasBounds(full)) || cut.every((id) => (shares.get(id)?.low ?? 1) === 1)) return { case: item.case, title: item.title, cut, chance: full };
     const memo = new Map<string, WorksChance>([[cut.join("\n"), full]]);
