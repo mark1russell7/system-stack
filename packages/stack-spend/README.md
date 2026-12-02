@@ -85,6 +85,7 @@ This layer is `SAMPLE_SPEND` of the package. It is for `SAMPLE_STACK` of the cor
 | --- | --- |
 | `currency` | The currency of each amount, as a code of ISO 4217. |
 | `kinds` | The kinds of the parts that can have a cost. Each part of one of these kinds must have a record. |
+| `keys` | Optional. The kinds of the key parts (`kinds`) and of the provider parts (`providers`). With it, the gate examines the provider of each key. |
 | `proofDays` | The largest age of a proof, in days. |
 | `endDays` | The count of days before the end of a plan from which the gate gives a warning. The default is 30. |
 | `services` | The cost records, one for each part. |
@@ -144,6 +145,9 @@ checkSpend(SAMPLE_SPEND, SAMPLE_STACK, { today: SAMPLE_TODAY }).map((fault) => `
 | `proof-none` | error | A record has no proof. |
 | `proof-date` | error | The date of a proof is not a date, or it is after the date of the check. |
 | `proof-old` | error | A proof is older than `proofDays`. |
+| `key-provider` | error | A key part needs a provider part, and no part with a cost record needs that provider. |
+
+A key or a secret can start a cost at its provider. With `keys`, a new key of a new provider fails the gate until the account of the provider has its record. The walk from a key follows the needs, and it stops at a part of a kind of `kinds`.
 
 A record with no cost needs a proof too. Thus "this service is free" is a statement with a reader and a date, and it becomes old.
 

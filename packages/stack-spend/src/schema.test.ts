@@ -23,6 +23,13 @@ describe("parseSpend", () => {
     expect(parseSpend(JSON.parse(JSON.stringify(SAMPLE_ENDS)))).toEqual({ ok: true, layer: SAMPLE_ENDS });
   });
 
+  it("reads the kinds of the keys and of the providers, and refuses a keys record of another form", () => {
+    expect(parseSpend({ ...sample(), keys: { kinds: ["key", "secret"], providers: ["provider"] } })).toMatchObject({ ok: true, layer: { keys: { kinds: ["key", "secret"], providers: ["provider"] } } });
+    expect(parseSpend({ ...sample(), keys: { kinds: ["key"] } }).ok).toBe(false);
+    expect(parseSpend({ ...sample(), keys: { kinds: ["key"], providers: [""] } }).ok).toBe(false);
+    expect(parseSpend({ ...sample(), keys: { kinds: [], providers: [], more: 1 } }).ok).toBe(false);
+  });
+
   it("reads the end of a plan, with a plan after the end or with none, and the days of warning", () => {
     expect(parseSpend(service({ ends: { date: "2026-12-01" } })).ok).toBe(true);
     expect(parseSpend(service({ ends: { date: "2026-12-01", next: { plan: "Paid", billing: "metered", price: 1, limits: [{ kind: "provider", amount: 5 }] } } })).ok).toBe(true);

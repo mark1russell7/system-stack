@@ -26,6 +26,17 @@ describe("joinSpend", () => {
     expect(join).toEqual({ ok: true, layer: layer([], { kinds: ["account", "host", "license"] }) });
   });
 
+  it("joins the kinds of the keys and of the providers, and gives no keys when no fragment has them", () => {
+    const join = joinSpend([
+      piece("a", layer([], { keys: { kinds: ["key"], providers: ["provider"] } })),
+      piece("b", layer([])),
+      piece("c", layer([], { keys: { kinds: ["secret", "key"], providers: ["provider", "registry"] } })),
+    ]);
+    expect(join).toEqual({ ok: true, layer: layer([], { keys: { kinds: ["key", "secret"], providers: ["provider", "registry"] } }) });
+    const plain = joinSpend([piece("a", layer([])), piece("b", layer([]))]);
+    expect(plain.ok && "keys" in plain.layer).toBe(false);
+  });
+
   it("gives a fault for a part with a record in two or more fragments, also when the records are equal", () => {
     const join = joinSpend([piece("a", layer([free("one"), free("two")])), piece("b", layer([free("two")])), piece("c", layer([{ ...free("one"), plan: "A plan" }, free("two")]))]);
     expect(join).toEqual({
