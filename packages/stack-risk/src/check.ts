@@ -1,5 +1,5 @@
 import { dayNumber, partsById, stopSets, works, type CaseCuts, type Fault, type Stack } from "@mark1russell7/system-stack";
-import { caseChances, hasBounds, worksChance, type WorksChance } from "./chance.ts";
+import { caseChances, chanceMemo, hasBounds, worksChance, type WorksChance } from "./chance.ts";
 import { delayFault, firstGoals, intervalValid, isChance, type Accepted, type RiskLayer } from "./layer.ts";
 
 // The gate of the risk layer. A gate that passes tells that each goal holds: no set of parts stops a part with fewer
@@ -151,6 +151,8 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     ...(options.maxSteps === undefined ? {} : { maxSteps: options.maxSteps }),
     ...(options.interval === true ? { interval: true } : {}),
   };
+  // The goals and the hazard cases share one memo: many of them have the same path sets.
+  const memo = chanceMemo(layer, stack);
   const faults: RiskFault[] = [];
   const add = (code: RiskCode, at: string, message: string, more: { readonly other?: string; readonly parts?: readonly string[] } = {}): void => {
     faults.push({ level: "error", code, at, message, ...more });
@@ -273,7 +275,7 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     const { hazard } = goal;
     if (hazard !== undefined && !isChance(hazard)) add("goal-hazard", at, `The chance ${String(hazard)} of the goal of "${at}" in each hazard case is not from 0 to 1.`);
     if (!chancesValid || !timed) continue;
-    const chanceLimits = within === undefined ? limits : { ...limits, within };
+    const chanceLimits = within === undefined ? { ...limits, memo } : { ...limits, memo, within };
     const what = within === undefined ? "works" : `works and ends within ${String(within)} seconds`;
     const valueText = (chance: WorksChance): string => {
       if (chance.kind === "budget") return `from ${String(chance.low)} to ${String(chance.high)} (the calculation passed its limit)`;

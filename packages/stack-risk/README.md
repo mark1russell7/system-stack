@@ -159,6 +159,8 @@ worstCase(caseChances(SAMPLE_RISK, SAMPLE_STACK, "alert", [storm]))?.cut;
 
 A goal with the field `hazard` holds the worst case: `checkRisk(layer, stack, { today, cases })` examines the low end of the chance in each case. Give the cases of the region of the stack.
 
+Many cases cut parts that are not in the paths of a goal, so their path sets are the same. Since 0.2.22, `chanceMemo(layer, stack)` makes a store of the results, and the option `memo` of `worksChance` gives it. A call with the path sets and the limits of an earlier call then gives the earlier result, to the last digit. `caseChances` makes one memo for its cases, and `checkRisk` makes one for each check. A memo of a different layer or stack throws a `RangeError`.
+
 ## The state at this time
 
 The gate examines the design. `goalStates(layer, stack, { down })` gives the state of each goal when the parts of `down` do not work. The parts of `down` come from the monitors of the system.
