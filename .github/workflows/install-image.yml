@@ -1,6 +1,6 @@
 # The install image of Proxmox VE that reads its answer file from a second USB stick. A person starts it:
 #   gh workflow run install-image.yml
-# A pull request that changes the workflow or the writer of the answer files starts it too.
+# Each pull request starts it. The job changes runs the gate only when the pull request changes the workflow or the writer of the answer files (CI.md, "A gate with paths").
 # The image holds no answer and no secret. The installer reads answer.toml from a FAT32 partition labeled PROXMOX-AIS.
 # The job "prepare" downloads the newest ISO of the major version, checks its SHA-256 sum and prepares it.
 # The job "boot" installs the image in a virtual machine with a test answer, and fails if the disk has no system.
@@ -19,10 +19,6 @@ on:
         type: boolean
         default: true
   pull_request:
-    paths:
-      - .github/workflows/install-image.yml
-      - packages/stack-setup/e2e/vm-answer.ts
-      - packages/stack-setup/src/install.ts
 
 permissions:
   contents: read
@@ -44,7 +40,26 @@ env:
   KEYRING_SHA256: 136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          paths: |
+            .github/workflows/install-image.yml
+            packages/stack-setup/e2e/vm-answer.ts
+            packages/stack-setup/src/install.ts
+
   prepare:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.match == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container: debian:trixie
@@ -106,6 +121,8 @@ jobs:
           if-no-files-found: error
 
   answer:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.match == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -219,3 +236,15 @@ jobs:
           path: screen.png
           retention-days: 14
           if-no-files-found: ignore
+
+  summary:
+    name: Install image OK
+    if: ${{ !cancelled() }}
+    needs: [changes, prepare, answer, validate, boot]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          needs: ${{ toJSON(needs) }}
