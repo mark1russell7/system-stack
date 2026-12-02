@@ -39,6 +39,14 @@ describe("a hazard case as the values of CaseCuts", () => {
     expect(hazardCase(HAZARD_LIST, STORM).cuts.every((cut) => cut.share === undefined)).toBe(true);
   });
 
+  it("gives the share of the cell sites that a stop of the grid stops to the phone cut of each grid case, and to no other cut", () => {
+    for (const code of ["infra.power.outage", "infra.power.physical-attack"]) {
+      const cuts = hazardCase(HAZARD_LIST, hazardOf(HAZARD_LIST, code)!, { parts: { "phone.network": ["cell-a"] } }).cuts;
+      expect(cuts.filter((cut) => cut.share !== undefined).map((cut) => [cut.part, cut.share?.low, cut.share?.high])).toEqual([["cell-a", 0.388, 1]]);
+      expect(cuts.find((cut) => cut.part === "cell-a")?.share?.source).toBe("https://docs.fcc.gov/public/attachments/DOC-360454A1.pdf");
+    }
+  });
+
   it("tells no read for a supply that no source names, never a pass", () => {
     expect(supplyState(STORM, "power.grid").state).toBe("cut");
     expect(supplyState(STORM, "water.main")).toEqual({ state: "no-read" });
