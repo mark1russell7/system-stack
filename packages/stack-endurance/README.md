@@ -92,6 +92,18 @@ The option `share` of `yearShortfall` sets the share of the stores in each case.
 
 Since 0.8.15, a prior can have an `interval` of its `perYear` at a level (`RateInterval` of the core). Then `yearShortfall` gives a `range`. It is the same sum with the rate of each case at the low end of its interval, and at the high end. Each end holds only for each case alone, so the range shows the sampling error of the rates. It is not a joint interval. A case with no interval is in `range.without`, and its rate is at the two ends.
 
+### The risk in a window
+
+Since 0.8.40, `riskNow(layer, place, { at, days, live })` gives the risk at one place in a window of `days` from `at`. For each case, it gives the chance of an event in the window and the parts that the case cuts. It also gives the endurance and the shortfall of one event, and the expected user-days.
+
+- The expected count of the events of a case in the window is `perYear * reach * days / 365`, from the prior of the case at the place. The chance of one or more events is `1 - exp(-count)`. The interval of the prior gives the range.
+- A live chance (`LiveChance`) is the chance that an event reaches the place in the window, as a band from `low` to `high`. An open alert that covers the place can give it. It raises the chance and the count of the case to the band at each end. The point value of a band is its middle.
+- The reports of one event are not independent. Thus two live chances of one case do not add: the query takes the largest.
+- The endurance and the shortfall are those of one event that starts at `at` (`yearShortfall` with one start date).
+- The cases come in the order of their upper user-days at the first level, then at the next level.
+- A case with no prior and no live chance is in `unread`. A live chance of a case that is not in the layer is in `unknown`. They are no read, not a risk of 0.
+- `expected.low` and `expected.high` put each case at each end of its range. Each end holds only for each case alone, so the two values are a range, not a joint interval.
+
 A draw that only the parts of `down` stop has no curve of its duration. The query puts it in `unread`, and its shortfall is not in the sum. A gate shows it as no read, not as a pass.
 
 A cut can have no `duration`, as before a source gives its curve. Then each draw whose stop the cut can be part of goes in `unread`. A draw whose minimal stop sets do not have the cut keeps its curves. When the query has no minimal sets, it cannot tell, so the draw goes in `unread`. The gate gives the warning `endurance-cut-no-curve` for each such cut.
