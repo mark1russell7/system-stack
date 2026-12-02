@@ -39,6 +39,12 @@ const ends = z.strictObject({
   decided: decided.optional(),
 });
 
+const purchase = z.strictObject({
+  amount: z.number(),
+  date: z.string(),
+  what: z.string().optional(),
+});
+
 const service = z.strictObject({
   part: id,
   plan: z.string().optional(),
@@ -48,6 +54,7 @@ const service = z.strictObject({
   allowance: z.number().optional(),
   wanted: limit.optional(),
   ends: ends.optional(),
+  purchases: z.array(purchase).readonly().optional(),
   proof: proof.optional(),
   steps: z.array(z.string()).readonly().optional(),
 });

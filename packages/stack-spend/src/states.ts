@@ -1,7 +1,7 @@
 import { evaluate, space, type Expr, type Result, type Space } from "@mark1russell7/vex";
 import { BoolDomain, NumDomain, TextDomain } from "@mark1russell7/vex-domains";
-import { working, type Stack } from "@mark1russell7/system-stack";
-import { BOUNDED_TOTAL, HARD_LIMIT, MONTH_MAX, OPEN_SERVICES } from "./formulas.ts";
+import { dayNumber, working, type Stack } from "@mark1russell7/system-stack";
+import { BOUNDED_TOTAL, HARD_LIMIT, layerPurchasedIn, MONTH_MAX, OPEN_SERVICES, purchasedIn, type DayWindow } from "./formulas.ts";
 import type { Billing, Limit, Service, SpendLayer } from "./layer.ts";
 import { numberOf } from "./values.ts";
 
@@ -77,6 +77,7 @@ export function firstServices(layer: SpendLayer): readonly Service[] {
  * - A limit in force is a child of its service. Its fields are `limit` (its kind), `amount`, `recharge` and `stop`.
  * - The plan after the end of a plan is a child of its service, with the kind `next` and the key of `nextKey`. Its fields are `billing` and `price`.
  * - A limit of the plan after the end is a child of that `next` node.
+ * - A purchase is a child of its service, with the kind `purchase`. Its fields are `amount` and `day`, the day number of its date.
  *
  * A wanted limit is not in the tree, because it is not in force. The first record of a part is used.
  * With `options`, a stop by code whose part `stop` does not work is not in the tree either. The key of a limit keeps
@@ -94,6 +95,12 @@ export function spendSpace(layer: SpendLayer, options?: DownOptions): Space {
       if (!held(limit)) return;
       const child = `limit:${service.part}:${String(index)}`;
       records[child] = limitRecord(limit);
+      parents[child] = key;
+    });
+    (service.purchases ?? []).forEach((purchase, index) => {
+      const child = `purchase:${service.part}:${String(index)}`;
+      const day = dayNumber(purchase.date);
+      records[child] = { kind: "purchase", amount: purchase.amount, ...(day === undefined ? {} : { day }) };
       parents[child] = key;
     });
     const next = service.ends?.next;
@@ -146,6 +153,8 @@ export interface ServiceState {
    * A service has none when one of these costs has no bound.
    */
   readonly monthMax?: number | undefined;
+  /** The sum of the purchases of the service that were paid one time. A service with no purchase has none. */
+  readonly purchased?: number | undefined;
 }
 
 /**
@@ -158,12 +167,14 @@ export function serviceStates(layer: SpendLayer, options?: DownOptions): Service
     const hardLimit = numberOf(evaluateService(HARD_LIMIT, tree, service.part));
     const nextLimit = service.ends?.next === undefined ? undefined : numberOf(evaluateNext(HARD_LIMIT, tree, service.part));
     const monthMax = numberOf(evaluateService(MONTH_MAX, tree, service.part));
+    const purchased = (service.purchases ?? []).length === 0 ? undefined : numberOf(evaluateService(purchasedIn(), tree, service.part));
     return {
       part: service.part,
       billing: service.billing,
       ...(hardLimit === undefined ? {} : { hardLimit }),
       ...(nextLimit === undefined ? {} : { nextLimit }),
       ...(monthMax === undefined ? {} : { monthMax }),
+      ...(purchased === undefined ? {} : { purchased }),
     };
   });
 }
@@ -186,4 +197,31 @@ export function monthTotal(layer: SpendLayer, options?: DownOptions): MonthTotal
   const keys = run(OPEN_SERVICES, tree, LAYER_KEY);
   const open = keys.ok && Array.isArray(keys.value) ? keys.value.filter((key): key is string => typeof key === "string").map((key) => key.slice(SERVICE_PREFIX.length)) : [];
   return { bounded: numberOf(run(BOUNDED_TOTAL, tree, LAYER_KEY)) ?? 0, open };
+}
+
+/** A window of dates for `purchaseTotal`, as `YYYY-MM-DD`. The two ends are in the window. A missing end does not limit the window. */
+export interface PurchaseWindow {
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+}
+
+/** This function gives the day number of an end of a window, or the default. It throws for a date that is not of the form YYYY-MM-DD. */
+function windowDay(date: string | undefined, otherwise: number): number {
+  if (date === undefined) return otherwise;
+  const day = dayNumber(date);
+  if (day === undefined) throw new RangeError(`The date "${date}" is not a date of the form YYYY-MM-DD.`);
+  return day;
+}
+
+/**
+ * This function gives the sum of the purchases of a layer that were paid one time, in the currency of the layer.
+ * With a window, the sum has only the purchases with a date in the window. A purchase with no valid date is then not in the sum.
+ * The first record of a part is used. The cost of a month, `monthTotal`, does not include the purchases.
+ */
+export function purchaseTotal(layer: SpendLayer, window?: PurchaseWindow): number {
+  const days: DayWindow | undefined =
+    window === undefined || (window.from === undefined && window.to === undefined)
+      ? undefined
+      : { from: windowDay(window.from, Number.MIN_SAFE_INTEGER), to: windowDay(window.to, Number.MAX_SAFE_INTEGER) };
+  return numberOf(run(layerPurchasedIn(days), spendSpace(layer), LAYER_KEY)) ?? 0;
 }

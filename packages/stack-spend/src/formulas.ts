@@ -10,8 +10,9 @@ import { app, axes, each, lit, ref, type Axis, type Expr } from "@mark1russell7/
  * - `service`: a child of the layer. It gives the cost of a service, or the cost before the end of its plan.
  * - `limit`: a child of a service or of a `next` node.
  * - `next`: a child of a service. It gives the cost after the end of the plan.
+ * - `purchase`: a child of a service. It gives the amount and the day of a purchase that was paid one time.
  */
-export const NODE_KINDS: readonly ["layer", "service", "limit", "next"] = ["layer", "service", "limit", "next"];
+export const NODE_KINDS: readonly ["layer", "service", "limit", "next", "purchase"] = ["layer", "service", "limit", "next", "purchase"];
 
 /** A kind of node of the spend tree. */
 export type NodeKind = (typeof NODE_KINDS)[number];
@@ -95,3 +96,26 @@ export const BOUNDED_TOTAL: Expr = app("sum", MONTH_MAXES);
 
 /** The keys of the services whose cost in a month has no bound. The program evaluates at the layer node. */
 export const OPEN_SERVICES: Expr = app("keys", each(axes.where(axes.children, app("not", HAS_MAX)), ref("kind")));
+
+/** The purchases of a service: the purchase nodes among its children. */
+const PURCHASES: Axis = axes.where(axes.children, isKind("purchase"));
+
+/** A window of days, as day numbers of `dayNumber`. The two ends are in the window. */
+export interface DayWindow {
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * This function gives the sum of the purchases of a service. The program evaluates at a service node.
+ * With a window, the sum has only the purchases with a day in the window. A service with no purchase gives 0.
+ */
+export function purchasedIn(window?: DayWindow): Expr {
+  const axis = window === undefined ? PURCHASES : axes.where(PURCHASES, app("and", app("gte", ref("day"), lit(window.from)), app("lte", ref("day"), lit(window.to))));
+  return app("sum", each(axis, ref("amount")));
+}
+
+/** This function gives the sum of the purchases of each service of the layer. The program evaluates at the layer node. */
+export function layerPurchasedIn(window?: DayWindow): Expr {
+  return app("sum", each(axes.children, purchasedIn(window)));
+}

@@ -8,7 +8,8 @@ export const SPEND_SCHEMA = "spend/1";
  * These are the kinds of billing of a service.
  *
  * - `free`: the provider cannot take money. The account has no payment method, or the plan has no paid use.
- * - `fixed`: the price of a month is fixed, and the use does not change it. A price that was paid one time is a fixed price of 0.
+ * - `fixed`: the price of a month is fixed, and the use does not change it. A price that was paid one time is a fixed price of 0,
+ *   with the amount in `purchases`.
  * - `metered`: the cost grows with the use. A free allowance with a payment method on the account is `metered`.
  */
 export const BILLINGS: readonly ["free", "fixed", "metered"] = ["free", "fixed", "metered"];
@@ -90,6 +91,16 @@ export interface EndDecision {
   readonly by: string;
 }
 
+/** A purchase that was paid one time, for example a device. The cost of a month does not include it. */
+export interface Purchase {
+  /** The amount that was paid, in the currency of the layer. */
+  readonly amount: number;
+  /** The date of the purchase, as `YYYY-MM-DD`. */
+  readonly date: string;
+  /** The thing that was bought, for example the name of a device. */
+  readonly what?: string | undefined;
+}
+
 /** The cost record of one part of the stack. */
 export interface Service {
   /** The `id` of the part of the stack with the cost. */
@@ -110,6 +121,8 @@ export interface Service {
   readonly wanted?: Limit | undefined;
   /** The end of the plan, for a plan that ends on a date. The fields `billing`, `price` and `limits` give the cost before the end. */
   readonly ends?: PlanEnd | undefined;
+  /** The purchases of the part that were paid one time. `purchaseTotal` gives their sum. */
+  readonly purchases?: readonly Purchase[] | undefined;
   /** The proof of the record. Each record must have one, and a proof becomes too old. */
   readonly proof?: Proof | undefined;
   /** The steps of the owner in the account of the service, to set or to read a limit. */

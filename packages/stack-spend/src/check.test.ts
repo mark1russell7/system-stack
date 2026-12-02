@@ -311,3 +311,28 @@ describe("checkSpend: the sample", () => {
     expect(JSON.stringify([SAMPLE_SPEND, SAMPLE_STACK])).toBe(before);
   });
 });
+
+describe("checkSpend: the purchases", () => {
+  it("passes a purchase with an amount and a date before the check", () => {
+    expect(codes(layer({ part: "a", billing: "fixed", price: 0, purchases: [{ amount: 120, date: "2026-11-01", what: "A device" }], proof }))).toEqual([]);
+  });
+
+  it("finds an amount less than 0, a date that is not a date and a date after the check", () => {
+    const value = layer({
+      part: "a",
+      billing: "free",
+      purchases: [
+        { amount: -1, date: "2026-11-01" },
+        { amount: 1, date: "2026-11-31", what: "A sensor" },
+        { amount: 1, date: "2026-11-17" },
+      ],
+      proof,
+    });
+    expect(checkSpend(value, stack, { today }).map((fault) => fault.message)).toEqual([
+      'The amount -1 of a purchase of "a" is less than 0 or not finite.',
+      'The date "2026-11-31" of the purchase "A sensor" of "a" is not a date of the form YYYY-MM-DD.',
+      'The date 2026-11-17 of a purchase of "a" is after the date of the check, 2026-11-16.',
+    ]);
+    expect(codes(value)).toEqual(["amount a", "purchase-date a", "purchase-date a"]);
+  });
+});

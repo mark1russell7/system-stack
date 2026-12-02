@@ -24,6 +24,7 @@ export const SPEND_CODES: readonly [
   "proof-date",
   "proof-old",
   "key-provider",
+  "purchase-date",
 ] = [
   "service-part",
   "service-duplicate",
@@ -43,6 +44,7 @@ export const SPEND_CODES: readonly [
   "proof-date",
   "proof-old",
   "key-provider",
+  "purchase-date",
 ];
 
 /** A code of a fault of a spend layer. */
@@ -81,7 +83,8 @@ function inDays(days: number): string {
  * - `service-duplicate`: two records name one part.
  * - `part-no-service`: a part of a kind of `kinds` has no record.
  * - `price`: a price is less than 0 or not finite, or a `fixed` plan has no price.
- * - `amount`: the amount of a limit or of an allowance is less than 0 or not finite.
+ * - `amount`: the amount of a limit, of an allowance or of a purchase is less than 0 or not finite.
+ * - `purchase-date`: the date of a purchase is not a date, or it is after `today`.
  *
  * The limits:
  * - `limit-none`: the cost of a `metered` service has no limit.
@@ -143,6 +146,13 @@ export function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOption
     if (service.price !== undefined && !isZeroOrMore(service.price)) add("price", at, `The price ${String(service.price)} of "${at}" is less than 0 or not finite.`);
     if (service.billing === "fixed" && service.price === undefined) add("price", at, `The service "${at}" has a fixed price, and its record gives no price.`);
     if (service.allowance !== undefined && !isZeroOrMore(service.allowance)) add("amount", at, `The allowance ${String(service.allowance)} of "${at}" is less than 0 or not finite.`);
+    for (const purchase of service.purchases ?? []) {
+      const what = purchase.what === undefined ? "a purchase" : `the purchase "${purchase.what}"`;
+      if (!isZeroOrMore(purchase.amount)) add("amount", at, `The amount ${String(purchase.amount)} of ${what} of "${at}" is less than 0 or not finite.`);
+      const day = dayNumber(purchase.date);
+      if (day === undefined) add("purchase-date", at, `The date "${purchase.date}" of ${what} of "${at}" is not a date of the form YYYY-MM-DD.`);
+      else if (day > today) add("purchase-date", at, `The date ${purchase.date} of ${what} of "${at}" is after the date of the check, ${options.today}.`);
+    }
     const limits: readonly Limit[] = service.limits ?? [];
     for (const limit of [...limits, ...(service.wanted === undefined ? [] : [service.wanted])]) examine(limit, at, "");
     const recharges = limits.some((limit) => limit.kind === "prepaid" && limit.recharge === true);

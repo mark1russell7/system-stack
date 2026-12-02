@@ -12,6 +12,7 @@ BILLINGS: build/layer.chunk.d.ts#BILLINGS
 BOUNDED_TOTAL: build/index.d.ts#BOUNDED_TOTAL
 Billing: build/layer.chunk.d.ts#Billing
 COUNT_USED: build/index.d.ts#COUNT_USED
+DayWindow: build/index.d.ts#DayWindow
 DownOptions: build/index.d.ts#DownOptions
 END_DAYS: build/layer.chunk.d.ts#END_DAYS
 EndDecision: build/layer.chunk.d.ts#EndDecision
@@ -47,6 +48,8 @@ PROVIDER_USED: build/index.d.ts#PROVIDER_USED
 PlanEnd: build/layer.chunk.d.ts#PlanEnd
 PlanEndState: build/index.d.ts#PlanEndState
 Proof: build/layer.chunk.d.ts#Proof
+Purchase: build/layer.chunk.d.ts#Purchase
+PurchaseWindow: build/index.d.ts#PurchaseWindow
 RATE_DAYS: build/reads.chunk.d.ts#RATE_DAYS
 RATE_READS: build/index.d.ts#RATE_READS
 READ_AGE: build/index.d.ts#READ_AGE
@@ -87,10 +90,13 @@ evaluateNext: build/index.d.ts#evaluateNext
 evaluateService: build/index.d.ts#evaluateService
 firstServices: build/index.d.ts#firstServices
 joinSpend: build/index.d.ts#joinSpend
+layerPurchasedIn: build/index.d.ts#layerPurchasedIn
 monthTotal: build/index.d.ts#monthTotal
 nextKey: build/index.d.ts#nextKey
 ownerSteps: build/index.d.ts#ownerSteps
 planEnds: build/index.d.ts#planEnds
+purchaseTotal: build/index.d.ts#purchaseTotal
+purchasedIn: build/index.d.ts#purchasedIn
 serviceKey: build/index.d.ts#serviceKey
 serviceStates: build/index.d.ts#serviceStates
 spendSpace: build/index.d.ts#spendSpace
@@ -278,7 +284,7 @@ export declare function optionCosts(option: SpendOption, currency?: string): Opt
 export declare function optionProblems(option: SpendOption, currency: string): string[];
 
 ### build/check.chunk.d.ts#SPEND_CODES
-declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old", "key-provider"];
+declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old", "key-provider", "purchase-date"];
 
 ### build/check.chunk.d.ts#SpendCode
 type SpendCode = (typeof SPEND_CODES)[number];
@@ -438,6 +444,12 @@ export declare const BOUNDED_TOTAL: Expr;
 ### build/index.d.ts#COUNT_USED
 export declare const COUNT_USED: Expr;
 
+### build/index.d.ts#DayWindow
+export interface DayWindow {
+  readonly from: number;
+  readonly to: number;
+}
+
 ### build/index.d.ts#DownOptions
 export interface DownOptions {
   readonly stack: Stack;
@@ -504,7 +516,7 @@ export interface MonthTotal {
 export declare const NEXT_PLANS: Axis;
 
 ### build/index.d.ts#NODE_KINDS
-export declare const NODE_KINDS: readonly ["layer", "service", "limit", "next"];
+export declare const NODE_KINDS: readonly ["layer", "service", "limit", "next", "purchase"];
 
 ### build/index.d.ts#NodeKind
 export type NodeKind = (typeof NODE_KINDS)[number];
@@ -542,6 +554,12 @@ export interface PlanEndState {
   readonly decided: boolean;
 }
 
+### build/index.d.ts#PurchaseWindow
+export interface PurchaseWindow {
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+}
+
 ### build/index.d.ts#RATE_READS
 export declare const RATE_READS: Axis;
 
@@ -570,6 +588,7 @@ export interface ServiceState {
   readonly hardLimit?: number | undefined;
   readonly nextLimit?: number | undefined;
   readonly monthMax?: number | undefined;
+  readonly purchased?: number | undefined;
 }
 
 ### build/index.d.ts#USED
@@ -641,6 +660,9 @@ export declare function firstServices(layer: SpendLayer): readonly Service[];
 ### build/index.d.ts#joinSpend
 export declare function joinSpend(pieces: readonly LayerPiece<SpendLayer>[]): LayerParse<SpendLayer>;
 
+### build/index.d.ts#layerPurchasedIn
+export declare function layerPurchasedIn(window?: DayWindow): Expr;
+
 ### build/index.d.ts#monthTotal
 export declare function monthTotal(layer: SpendLayer, options?: DownOptions): MonthTotal;
 
@@ -652,6 +674,12 @@ export declare function ownerSteps(layer: SpendLayer, stack: Stack, options: Spe
 
 ### build/index.d.ts#planEnds
 export declare function planEnds(layer: SpendLayer, options: SpendOptions): PlanEndState[];
+
+### build/index.d.ts#purchaseTotal
+export declare function purchaseTotal(layer: SpendLayer, window?: PurchaseWindow): number;
+
+### build/index.d.ts#purchasedIn
+export declare function purchasedIn(window?: DayWindow): Expr;
 
 ### build/index.d.ts#serviceKey
 export declare function serviceKey(part: string): string;
@@ -722,6 +750,13 @@ interface Proof {
   readonly source?: string | undefined;
 }
 
+### build/layer.chunk.d.ts#Purchase
+interface Purchase {
+  readonly amount: number;
+  readonly date: string;
+  readonly what?: string | undefined;
+}
+
 ### build/layer.chunk.d.ts#SPEND_SCHEMA
 declare const SPEND_SCHEMA = "spend/1";
 
@@ -735,6 +770,7 @@ interface Service {
   readonly allowance?: number | undefined;
   readonly wanted?: Limit | undefined;
   readonly ends?: PlanEnd | undefined;
+  readonly purchases?: readonly Purchase[] | undefined;
   readonly proof?: Proof | undefined;
   readonly steps?: readonly string[] | undefined;
 }
