@@ -63,6 +63,15 @@ describe("parseSpend", () => {
     expect(parseSpend({ ...sample(), endDays: "30" }).ok).toBe(false);
   });
 
+  it("reads the purchases of a service, and refuses a purchase with no date or with a different field", () => {
+    const purchases = [{ amount: 150.5, date: "2026-11-20", what: "Disks" }, { amount: 40, date: "2026-11-02" }];
+    expect(parseSpend(service({ purchases }))).toMatchObject({ ok: true, layer: { services: [{ purchases }] } });
+    expect(parseSpend(service({ purchases: [] })).ok).toBe(true);
+    expect(parseSpend(service({ purchases: [{ amount: 40 }] })).ok).toBe(false);
+    expect(parseSpend(service({ purchases: [{ amount: "40", date: "2026-11-02" }] })).ok).toBe(false);
+    expect(parseSpend(service({ purchases: [{ amount: 40, date: "2026-11-02", shop: "A" }] })).ok).toBe(false);
+  });
+
   it("reads a layer with no service", () => {
     expect(parseSpend({ ...sample(), services: [] }).ok).toBe(true);
   });

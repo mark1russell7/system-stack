@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HARD_COUNT, IS_HARD, MONTH_MAX, NODE_KINDS, PLAN_MAX } from "./formulas.ts";
 import { SPEND_SCHEMA, type Limit, type NextPlan, type Service, type SpendLayer } from "./layer.ts";
 import { SAMPLE_ENDS, SAMPLE_SPEND } from "./sample.ts";
-import { evaluateNext, evaluateService, firstServices, monthTotal, nextKey, serviceKey, serviceStates, spendSpace } from "./states.ts";
+import { evaluateNext, evaluateService, firstServices, monthTotal, nextKey, purchaseTotal, serviceKey, serviceStates, spendSpace } from "./states.ts";
 import { SAMPLE_STACK, STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
 import { evaluate, ref, type Expr } from "@mark1russell7/vex";
 import { BoolDomain, NumDomain, TextDomain } from "@mark1russell7/vex-domains";
@@ -145,7 +145,7 @@ describe("the plan after the end of a plan", () => {
     expect(at(ref("price"), "next:a")).toEqual({ ok: true, value: 2 });
     expect(at(IS_HARD, "next-limit:a:0")).toEqual({ ok: true, value: false });
     expect(at(IS_HARD, "next-limit:a:1")).toEqual({ ok: true, value: true });
-    expect(NODE_KINDS).toEqual(["layer", "service", "limit", "next"]);
+    expect(NODE_KINDS).toEqual(["layer", "service", "limit", "next", "purchase"]);
   });
 
   it("uses the plan after the end of the first record of a part", () => {
@@ -212,5 +212,53 @@ describe("the limits with parts down", () => {
   it("gives the sample: with the power of the home down, the cost of the call account has no bound", () => {
     expect(monthTotal(SAMPLE_SPEND, { stack: SAMPLE_STACK, down: ["home-power"] })).toEqual({ bounded: 0, open: ["cloud-account", "call-account"] });
     expect(monthTotal(SAMPLE_SPEND, { stack: SAMPLE_STACK, down: ["program-cloud"] })).toEqual(monthTotal(SAMPLE_SPEND));
+  });
+});
+
+describe("the purchases that were paid one time", () => {
+  const alarm: Service = {
+    part: "a",
+    billing: "fixed",
+    price: 0,
+    purchases: [
+      { amount: 120, date: "2026-10-05", what: "The base station" },
+      { amount: 30.5, date: "2026-11-20", what: "A sensor" },
+    ],
+  };
+  const radio: Service = { part: "b", billing: "free", purchases: [{ amount: 40, date: "2026-11-02" }] };
+
+  it("gives the sum of the purchases of each service, and does not add them to the cost of a month", () => {
+    expect(serviceStates(layer(alarm, radio, { part: "c", billing: "free" }))).toEqual([
+      { part: "a", billing: "fixed", monthMax: 0, purchased: 150.5 },
+      { part: "b", billing: "free", monthMax: 0, purchased: 40 },
+      { part: "c", billing: "free", monthMax: 0 },
+    ]);
+    expect(monthTotal(layer(alarm, radio))).toEqual({ bounded: 0, open: [] });
+  });
+
+  it("gives the sum of the layer, in a window of dates with the two ends", () => {
+    const value = layer(alarm, radio);
+    expect(purchaseTotal(value)).toBe(190.5);
+    expect(purchaseTotal(value, { from: "2026-11-01" })).toBe(70.5);
+    expect(purchaseTotal(value, { to: "2026-11-02" })).toBe(160);
+    expect(purchaseTotal(value, { from: "2026-11-02", to: "2026-11-19" })).toBe(40);
+    expect(purchaseTotal(value, { from: "2026-12-01" })).toBe(0);
+    expect(purchaseTotal(layer())).toBe(0);
+  });
+
+  it("uses the first record of a part, leaves a purchase with no valid date out of a window, and refuses a window that is not a date", () => {
+    expect(purchaseTotal(layer(radio, { ...radio, purchases: [{ amount: 1000, date: "2026-11-02" }] }))).toBe(40);
+    const undated = layer({ part: "a", billing: "free", purchases: [{ amount: 5, date: "soon" }] });
+    expect(purchaseTotal(undated)).toBe(5);
+    expect(purchaseTotal(undated, { from: "2026-01-01" })).toBe(0);
+    expect(() => purchaseTotal(undated, { to: "2026-13-01" })).toThrow(RangeError);
+  });
+
+  it("has a node for each purchase, with its amount and its day", () => {
+    const tree = spendSpace(layer(radio));
+    const at = (program: Expr): unknown => evaluate(program, { space: tree, origin: "purchase:b:0", domains: [NumDomain, BoolDomain, TextDomain] });
+    expect(at(ref("kind"))).toEqual({ ok: true, value: "purchase" });
+    expect(at(ref("amount"))).toEqual({ ok: true, value: 40 });
+    expect(at(ref("day"))).toEqual({ ok: true, value: 20759 });
   });
 });

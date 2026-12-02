@@ -98,6 +98,7 @@ This layer is `SAMPLE_SPEND` of the package. It is for `SAMPLE_STACK` of the cor
 | `price` | The fixed price of a month. A `fixed` service must have one. |
 | `limits` | The limits that are in force. Each limit has a `kind` and an `amount` for a month. |
 | `allowance` | The cost of the use that the plan includes in a month. With no value, the plan includes no use. |
+| `purchases` | The purchases that were paid one time. Each purchase has an `amount`, a `date` and an optional `what`. Refer to [The purchases that were paid one time](#the-purchases-that-were-paid-one-time). |
 | `wanted` | A limit that is not in force. The gate fails until the limit is in `limits`. |
 | `ends` | The end of the plan, for a plan that ends on a date. Refer to [The end of a plan](#the-end-of-a-plan). |
 | `proof` | The read of the account: its `date`, its reader in `by`, and its `source`. |
@@ -132,7 +133,8 @@ checkSpend(SAMPLE_SPEND, SAMPLE_STACK, { today: SAMPLE_TODAY }).map((fault) => `
 | `service-duplicate` | error | Two records name one part. |
 | `part-no-service` | error | A part of a kind of `kinds` has no record. |
 | `price` | error | A price is less than 0 or not finite, or a `fixed` plan has no price. |
-| `amount` | error | The amount of a limit or of an allowance is less than 0 or not finite. |
+| `amount` | error | The amount of a limit, of an allowance or of a purchase is less than 0 or not finite. |
+| `purchase-date` | error | The date of a purchase is not a date, or it is after the day of the gate. |
 | `limit-none` | error | The cost of a `metered` service has no limit. |
 | `limit-alert` | error | The only limits of a `metered` service are alerts. |
 | `limit-recharge` | error | A prepaid balance gets money automatically. |
@@ -287,6 +289,25 @@ With the power of the home down, the alert program at home does not work, so it 
 - The part `stop` does not work when it is in `down`, or when one of its needs does not hold. `working` of the core gives the answer.
 - A stop by code with no part `stop`, or with a part that is not in the stack, is not in force.
 - The other kinds of limit do not change.
+
+## The purchases that were paid one time
+
+A price that was paid one time is not a cost of a month. Put it in `purchases` of its service. `purchaseTotal(layer, window)` gives the sum of the purchases in a window of dates.
+
+```ts
+import { purchaseTotal, type SpendLayer } from "@mark1russell7/stack-spend";
+
+declare const layer: SpendLayer; // a service with purchases of 150.5 on 2026-11-20 and 40 on 2026-11-02
+
+purchaseTotal(layer); // => 190.5
+purchaseTotal(layer, { from: "2026-11-10" }); // => 150.5
+purchaseTotal(layer, { from: "2026-11-01", to: "2026-11-10" }); // => 40
+```
+
+- The window includes its two ends. A window with no `from` or no `to` has no limit on that side.
+- A date of the window that is not a date gives a `RangeError`.
+- `serviceStates` gives the sum of the purchases of each service in `purchased`. `monthTotal` does not change.
+- A Vex program gives the sum: `layerPurchasedIn(window)` over the space of `spendSpace`, where each purchase is a node of the kind `purchase`.
 
 ## The steps of the owner
 
