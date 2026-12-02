@@ -19,6 +19,8 @@ Each function is a plain function with no clock, no network and no file.
 | `OpenedWaste` | The containers of one product with no cold storage: the count, the energy of one container, the feed, the energy used and the waste. |
 | `CookFragment` | A fragment of an endurance layer: the resources and one cook converter for each dry resource with a read. It has the form of `EnduranceLayer`. |
 | `CookLine` | The energy, the cook water, the heat to boil, the stove time and the fuel of one pot of one dry food, each a read or a no read. |
+| `WaterTreatFragment` | A fragment of an endurance layer: the resources, the stores of the treatment supplies and one converter for each method with a read. It has the form of `EnduranceLayer`. |
+| `HeatStoveFragment` | A fragment of an endurance layer: the resources, the fuel stores and one heat converter for each heater with a read. It has the form of `EnduranceLayer`. |
 | `ResourceSubset` | A resource and a wider resource. Each unit of the resource is also a unit of the wider resource, for example `water.bottled` in `water.stored`. |
 | `CitedFormulaWater` | The rule of the mix water of infant formula powder: the resource, the quotes of the source, the cleaning water as a no read and the citation. |
 
@@ -185,6 +187,8 @@ const cook = cookFragment({
 // cook.layer has the converter cook:food.rice-white-dry. Join it with the layer of householdFragment and a store of fuel.
 ```
 
+Since 0.11.4, the input `foods` also cooks food resources of the catalog from their own cook facts and food energy. An example is the harvest of a garden bed of [`@mark1russell7/stack-yields`](../stack-yields/README.md). With market 0.12.5, `foods: ["food.potato", "food.sweet-potato"]` gives a converter of each, from the cited cook water of two MyPlate Kitchen recipes. The line of a food resource has the code of the resource in `product`. A resource with no cook water, no cook time or no food energy gives a no read, not 0.
+
 The model of one pot:
 
 1. The cook water is `cookWater` of `@mark1russell7/market` times the dry mass. It takes `water.stored`, the resource of the drinking water.
@@ -202,6 +206,7 @@ The model of one pot:
    Its boil fuel is 4 times the calm fuel. The line also gives the fuel of the pot at each end of the range (`fuelSpread`).
    A factor with no bound and no range is the value. The cook part stays the rate times the cook time.
 4. The stove time is the boil time plus the high end of the cook time. The cook time starts when the water boils.
+   Since 0.11.3, a cook time can be for a mass of the food (the field `per` of market). A skillet bread cooks one piece after the other. The cook time of the pot is then that time times the batch, divided by that mass.
 5. The fuel is a safe upper limit: the stove burns at its full rate for all of the stove time. A stove rate with a bound gives a read only on its safe side (since 0.10.8). The read then has the field `bound: "most"`: the true value is at most the read. At a high place the cook time is longer. From 1000 ft, the cook time and the fuel are a no read (see the elevation). A boil fuel from an adverse factor is an estimate (step 3), so that fuel is not a proven upper limit.
 6. A rate in a mass gives the fuel mass directly. A rate in an energy gives a mass only through the cited energy of the fuel (`fuelEnergy`), with the same heating value.
 7. The dry mass of one pot (`batch`) is a plan of the caller. It has no default. Give the smallest pot that the cook makes. Each pot takes its own cook time, so a batch above the real pot gives too little fuel.
@@ -278,6 +283,130 @@ The cited constants:
 | `SEA_LEVEL_TIME_ELEVATION` | 304.8 m | USDA Guide 1 of the Complete Guide to Home Canning, page 1-10. A process time for sea level is not enough at 1000 ft or more, because water boils at a lower temperature. |
 
 The two sources are works of the United States federal government (the license `us-public-domain` of guidebook).
+
+The water constants (`WATER_SPECIFIC_HEAT`, `WATER_DENSITY_MIN`, `WATER_DENSITY_MAX` and `BOIL_CELSIUS`), their sources and the type `CookConstant` are in one module, `src/water-facts.ts`. The cook, stove, water, heat, rain and mix modules import it. The package root gives the same names as before.
+
+## The water of a raw source
+
+Since 0.10.15, `waterTreatFragment` makes raw water safe to drink, as converters of an endurance layer. Raw water is water from a spring, a stream, a pond or rain. Each converter takes raw water (`water.raw`) and a treatment supply. It gives the same volume of safe water in `water.stored`, the resource of the drinking water.
+
+```ts
+import { SUPPLY_CATALOG } from "@mark1russell7/market/supplies";
+import { waterTreatFragment } from "@mark1russell7/stack-needs";
+
+const water = waterTreatFragment({
+  // Made-up amounts: 200 L of raw water, one reverse osmosis filter of 400 L, 50 mL of 6% bleach and 20 tablets of 1 L.
+  raw: { liters: 200, cite: "example.raw" },
+  filter: { rating: "reverse-osmosis", liters: 400, count: 1, cite: "example.filter" },
+  bleach: { percent: 6, milliliters: 50, cite: "example.bleach" },
+  tablet: { liters: 1, count: 20, cite: "example.tablet" },
+  // Made-up stove and share, as in the cook example.
+  boil: {
+    catalog: SUPPLY_CATALOG,
+    stove: { fuel: "fuel.propane", rate: { amount: 227, unit: "g", per: { amount: 90, unit: "min" }, fact: "example.stove" } },
+    share: { value: 0.5, heating: "higher", cite: "example.share" },
+    pot: { value: 2, unit: "L" },
+  },
+});
+// water.layer has the stores of the supplies and the converters treat:filter, treat:bleach, treat:tablet and treat:boil.
+```
+
+The converters:
+
+| Method | One run takes | One run gives |
+| --- | --- | --- |
+| `boil` | The water of one pot and the fuel of the pot | The water of the pot |
+| `filter` | 1 L of raw water and 1 L of filter capacity (`water.filter`), and a chemical dose for a filter that does not remove viruses | 1 L |
+| `bleach` | 1 L of raw water and the cited dose of bleach (`water.bleach`, in `mL`) | 1 L |
+| `tablet` | 1 L of raw water and `1 / liters` tablets (`water.tablet`) | 1 L |
+
+- The boil fuel has the rules of the cook fuel. The heat is the water mass times `WATER_SPECIFIC_HEAT` times the rise to 100 °C. The water mass takes 1 kg/L (`WATER_DENSITY_MAX`).
+- The rolling boil then adds the full stove rate for 1 min (`BOIL_MINUTES`). Above 1000 m (`LONG_BOIL_ELEVATION`), it adds 3 min (`LONG_BOIL_MINUTES`). Below sea level, the fuel is a no read.
+- The steam of the boil takes some water. No cited rate gives it, so the converter gives back all the water of the pot.
+- The capacity of a filter in `L` is a fact of its label, from the caller. Only a reverse osmosis filter removes viruses, so only that class gives safe water alone.
+- Each other class of filter also takes a chemical dose: the bleach dose, else the tablet dose. CDC tells to add a chemical disinfectant after such a filter. With no dose, the filter is a no read.
+- The bleach dose is 0.1 mL/L for 5% to 9% sodium hypochlorite, and 0.5 mL/L for 1%. A different strength is a no read. With the input `cloudy`, the dose is two times the table.
+- CDC and EPA tell to follow the label of a tablet. Thus the liters of one tablet are a fact of the label, from the caller.
+- The wait of 30 min after the bleach (`CHLORINE_WAIT`) does not change the days.
+- The raw water is a store. A source converter of raw water also works, but it makes `enduranceOf` read the days in segments, as for a season.
+
+The gate of the fragment:
+
+- With no raw water, no converter has an input, so the days do not change.
+- With raw water and no fuel, filter capacity, bleach or tablets, the days do not change.
+- When a treatment supply is used up first, the field `binding` of `enduranceOf` names its resource, for example `water.bleach`.
+
+The cited constants:
+
+| Name | Value | Source |
+| --- | --- | --- |
+| `BOIL_MINUTES` | 1 min | The CDC page How to Make Water Safe in an Emergency: "Bring clear water to a rolling boil for 1 minute". The EPA page Emergency Disinfection of Drinking Water gives the same time. |
+| `LONG_BOIL_MINUTES` | 3 min | The CDC page gives 3 minutes above 6,500 feet. The EPA page gives three minutes above its elevation. |
+| `LONG_BOIL_ELEVATION` | 1000 m | The EPA page gives "5,000 feet (1,000 meters)". The two values do not agree, because 5,000 ft is 1524 m. The CDC page gives 6,500 ft (1981.2 m). The model takes the lowest value, because it gives the most fuel. |
+| `BLEACH_DOSES` | 0.1 mL/L (5% to 9%), 0.5 mL/L (1%) | The CDC emergency page. The EPA page checks the first dose: 2 drops for 1 quart or liter of 6% or 8.25% bleach. |
+| `CLOUDY_BLEACH_FACTOR` | 2 | The CDC emergency page: double the bleach for cloudy, murky, colored or very cold water. The EPA page gives the same rule. |
+| `CHLORINE_WAIT` | 30 min | The CDC emergency page gives at least 30 minutes. The EPA page gives 30 minutes. |
+| `FILTER_RATINGS` | 4 classes | The CDC page About Water Treatment Options When Hiking, Camping, or Traveling gives the germs that each class removes. |
+| `FILTER_DISINFECT` | A rule | The CDC emergency page: after a filter, add a chemical disinfectant. |
+
+The CDC and EPA pages are works of the United States federal government (the license `us-public-domain` of guidebook). The CDC terms tell that most of its web content is in the public domain. The EPA disclaimers tell that a document can have other terms. The EPA page has no copyright notice, and the model takes only facts, with a citation.
+
+## The rain of a roof
+
+Since 0.10.17, `rainCatchFragment` gives the catch of rain from a roof into a tank, as a source converter of an endurance layer. It has the form of `solarConverter`: a limit `perDay` for the wettest month, and the share of each month in `monthly`. One run gives 1 L of raw water (`water.raw`), so the treatment converters of `waterTreatFragment` take it.
+
+```ts
+import { INCH_MM, rainCatchFragment, waterTreatFragment } from "@mark1russell7/stack-needs";
+
+// Made-up values: a roof of 120 m², the rain of each month in inches, and a tank of 2000 L.
+const inches = [3, 3, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3];
+const rain = rainCatchFragment({
+  area: { squareMeters: 120, cite: "example.roof" },
+  rain: { millimeters: inches.map((value) => value * INCH_MM), cite: "example.normals" },
+  firstFlush: { litersPerSquareMeter: 0.4, cite: "example.flush" },
+  events: { counts: [10, 9, 11, 11, 11, 10, 10, 9, 8, 8, 9, 10], cite: "example.normals" },
+  tank: { capacity: 2000, cite: "example.tank" },
+});
+// rain.layer has the store rain:tank (capacity 2000 L) and the source converter rain:catch.
+const treat = waterTreatFragment({ bleach: { percent: 6, milliliters: 500, cite: "example.bleach" } });
+// Join the two layers and a drinking draw. The bleach converter takes the raw water of the tank.
+```
+
+The catch of one month, in `L`:
+
+- The gross volume is the area times the rain: 1 mm of rain on 1 m² is 1 L.
+- The runoff is the gross volume times the runoff coefficient.
+- The first flush is the events times the first flush of 1 m² times the area. The net volume is the runoff minus the first flush, and not less than 0.
+- The tank takes at most its capacity in one event. Thus the net volume is not more than the events times the capacity.
+- The catch of one day is the net volume divided by the days of the month. February has 29 days, so a year with no leap day gets less water.
+
+The rules of the model:
+
+- The place is input data. The caller gives the rain of each month with its citation, for example from the U.S. Climate Normals of NOAA (`NOAA_NORMALS_SOURCE`). For an inch, multiply by `INCH_MM`.
+- No federal page that we read gives a runoff coefficient for each roof kind. The caller gives the coefficient of a roof kind with its citation. Without it, the model takes `RAIN_COLLECTION_EFFICIENCY`, the low end of the DOE range.
+- No federal page that we read gives a first-flush volume. Thus the first flush is an input of the caller. The DOE range already includes the loss of the first flush, so a first flush of the caller counts it two times. This is the safe side.
+- Without the input `events`, the first flush counts one event on each day of the month, and the tank fills one time in a month. Each choice gives less water.
+- The model spreads the catch of a month evenly on its days.
+- The tank is a store of raw water with a capacity. It takes the charge of the converter on the days that no draw takes it. The input `liters` of the tank is its water at the start. Do not also give the input `raw` of `waterTreatFragment`. The stores of one resource all have a capacity, or none has one.
+- Rain water is raw water. `RAIN_TREAT_RULE` and `RAIN_FIRST_FLUSH_RULE` are cited use rules in the result. They do not change a value.
+- The converter needs `@mark1russell7/stack-endurance` 0.8.21 or later, for the charge of a store with a capacity.
+
+The gate of the fragment:
+
+- With no tank, or a tank of capacity 0, the fragment has no store and no converter, so the days do not change.
+- A month with no rain has the share 0, so it adds nothing.
+- A probe of the tests holds a hand-computed month: area times rain times coefficient, minus the first flush.
+
+The constants:
+
+| Name | Value | Source |
+| --- | --- | --- |
+| `RAIN_COLLECTION_EFFICIENCY` | 0.75 | The DOE page Rainwater Harvesting Systems Technology Review of FEMP: "Typical system efficiency is between 0.75 and 0.9". The losses include the roof material and the first flush. The model takes the low end. |
+| `RAIN_GALLONS_PER_INCH_SQUARE_FOOT` | 144 / 231, approximately 0.6234 gal | The sizes of the units: `INCH_MM`, `SQUARE_FOOT_M2` and `GALLON_L` are exact by definition. The DOE page gives 0.62 (`RAIN_GALLONS_CHECK`). |
+| `RAIN_TREAT_RULE` | A rule | The CDC page Collecting Rainwater and Your Health: rain water is not necessarily safe to drink without the removal of germs and chemicals. |
+| `RAIN_FIRST_FLUSH_RULE` | A rule | The same CDC page: the device sends the first rain of a storm away from the system. |
+
+The DOE, CDC and NOAA pages are works of the United States federal government (the license `us-public-domain` of guidebook). The pages have no copyright notice. The model takes only facts and short rules, with a citation.
 
 ## The water of infant formula powder
 
@@ -484,8 +613,86 @@ The read goes into `deviceFragment` through the input `needs`. Then the need of 
 - The rate of `warmthNeed` is the heat of the worst day, in `kWh/d`.
 - The sources are the pages "Thermal transmittance" and "Degree day" of Wikipedia (license `cc-by-sa-4.0`).
 
+## The heat of a stored fuel
+
+Since 0.10.16, `heatStoveFragment` gives the space heat of a home from a stored fuel, as converters of an endurance layer. A wood stove, a propane heater and a kerosene heater each change 1 unit of fuel into the need `warmth.shelter`, in `kWh`. The draw of that need comes from `warmthNeed`.
+
+```ts
+import { heatStoveFragment, warmthHeat, warmthNeed } from "@mark1russell7/stack-needs";
+
+const heat = heatStoveFragment({
+  // Made-up amounts: 1 cord of wood for a catalytic stove, and 10 gal of kerosene for a heater with a label efficiency of 0.9.
+  wood: { cords: 1, rating: "catalytic" },
+  kerosene: { gallons: 10, efficiency: { value: 0.9, cite: "example.label" } },
+});
+// heat.layer has the stores heat:wood and heat:kerosene and the converters heat:wood and heat:kerosene.
+// heat.lines has the cited use rules of each heater.
+const january = warmthNeed(warmthHeat({ heatLossWK: 100, indoorC: 18, outdoorC: [-2] }));
+// One draw of the need of each month gives the heat days of that month.
+```
+
+The converters:
+
+| Heater | One run takes | One run gives |
+| --- | --- | --- |
+| `wood` | 1 cord of wood (`fuel.wood`, unit `{cord}`) | `WOOD_HEAT_CONTENT` times the efficiency, in `kWh` |
+| `propane` | 1 gal of liquid propane (`fuel.propane-liquid`), or 1 unit of the propane resource of the catalog of market in a mass | `PROPANE_HEAT_CONTENT` or the cited fuel energy of the catalog, times the efficiency |
+| `kerosene` | 1 gal of kerosene (`fuel.kerosene`) | `KEROSENE_HEAT_CONTENT` times the efficiency |
+
+- The efficiency of a wood stove is the low end of the range of its class in `WOOD_STOVE_EFFICIENCIES`. A lower efficiency gives more fuel, so this is the safe side. A cited efficiency of the caller replaces it.
+- Since 0.11.0, an unvented propane or kerosene heater gets `UNVENTED_HEATER_EFFICIENCY`, 1. The DOE test of an unvented heater sets its output equal to its fuel input.
+- A vented propane heater gets the least efficiency of its row of `VENTED_HEATER_MINIMUMS`, from the input `ventedRating` (class and fuel input in `Btu/h`). Without a rating, it gets the lowest row, 57%.
+- The federal table applies to a heater made on or after April 16, 2013. For an older heater, give the efficiency from its label.
+- No federal standard that we read gives a least efficiency for a vented kerosene heater. Thus the caller gives the efficiency from the label, with its citation. Without it, the heater is a no read.
+- A cited efficiency of the caller replaces each default. The field `efficiencySource` of a line names the source of a default.
+- Propane in `lb` takes the propane resource of the catalog (default `fuel.propane`) and its cited fuel energy. Then a cook converter can share the store.
+- A cited rate of a heater, in its fuel for each hour, gives the limit `perDay` of its converter: the rate times 24 hours.
+- The days of each month come from a draw at the rate of that month.
+
+The cited use rules:
+
+- Each line of `lines` has the cited rules of its heater. The rules are data for the caller. They do not change a value.
+- Each fuel heater gets `CO_ALARM_RULE` and `FUEL_INSPECTION_RULE`.
+- An unvented heater also gets `UNVENTED_SLEEP_RULE`. A propane or a kerosene heater is unvented, but with the input `vented`. A wood stove is vented.
+- A kerosene heater also gets `KEROSENE_GRADE_RULE`.
+
+The gate of the fragment:
+
+- With no fuel, no converter has an input, so the days do not change.
+- When a fuel is used up first, the field `binding` of `enduranceOf` names its resource. A heater with fuel left and a rate that stops the draw is in `capped`.
+
+The cited constants:
+
+| Name | Value | Source |
+| --- | --- | --- |
+| `WOOD_HEAT_CONTENT` | 20,000,000 Btu for each cord | The EIA page British thermal units (Btu): "Wood, 1 cord=20,000,000 Btu", a sample factor. |
+| `PROPANE_HEAT_CONTENT` | 91,333 Btu for each gallon | The DOE notice 89 FR 83672 of October 17, 2024, footnote 8. The EIA page gives 91,452 Btu. The model takes the lower value, because it gives more fuel. |
+| `KEROSENE_HEAT_CONTENT` | 135,000 Btu for each gallon | The DOE notice, footnote 9. The ratio of the carbon factors of kerosene of EIA gives 134,986 Btu. |
+| `WOOD_STOVE_EFFICIENCIES` | Catalytic 63% to 84%, mean 78%. Non-catalytic 60% to 80%, mean 71%. | The EPA page Frequent Questions about Wood-Burning Appliances. The catalytic range is at the higher heating value. The page does not tell the basis of the other range. |
+| `UNVENTED_HEATER_EFFICIENCY` | 1 | 10 CFR Part 430, Subpart B, Appendix G, section 3.4: the rated output of an unvented gas, propane or oil heater equals its fuel input. Section 1.4.4 tests the oil heater with kerosene. |
+| `VENTED_HEATER_MINIMUMS` | Gas wall fan 75% to 76%, wall gravity 65% to 67%, floor 57% to 58%, room 61% to 68%, by fuel input | 10 CFR 430.32(i)(2), for a heater made on or after April 16, 2013. Appendix O, section 2.3.2, tests a vented heater with propane. |
+| `CO_ALARM_RULE` | A rule | The CPSC page Carbon Monoxide Questions and Answers: a battery alarm on each level and outside the sleeping areas. |
+| `UNVENTED_SLEEP_RULE` | A rule | The same CPSC page: no unvented fuel appliance in a room where persons sleep. |
+| `FUEL_INSPECTION_RULE` | A rule | The EPA page of wood appliances gives the CPSC rule of an inspection each year. |
+| `KEROSENE_GRADE_RULE` | A rule | The CPSC page Portable Heaters & Camping Equipment: only water-clear 1-K kerosene, and no gasoline. |
+
+The EIA, DOE, EPA and CPSC pages and the eCFR text of 10 CFR Part 430 are works of the United States federal government (the license `us-public-domain` of guidebook). The EIA terms tell that its publications are in the public domain, but its photographs can have a copyright. The model takes only facts and short rules, with a citation. The DOE notice comes from govinfo.gov.
+
+## The power of a solar panel
+
+`solarConverter` gives the power of a fixed panel as a source converter of an endurance layer (since 0.10.12). It needs `@mark1russell7/stack-endurance` 0.8.20 or later.
+
+- The input is the peak power in W and the mean irradiation of one day of each month on the plane of the panel. It also has the performance ratio.
+- `dailyIrradiation` gives the 12 daily values from the monthly rows of some years, for example the rows of `geo.solarAtPoint` of `@procedures/geo`. It divides each row by the days of its month.
+- The energy of one day is the peak power times the irradiation times the ratio. One run of the converter is 1 Wh of the need `power.electric` (`POWER_NEED`).
+- The limit `perDay` is the energy of the best month. The shares `monthly` give each month as a part of it.
+- The ratio is one value or 12 values. One value misses the heat loss of each month. At the sample point of PVGIS, the worst month is wrong by approximately 8 %.
+- `pvcalcRatios` gives the 12 ratios from the answer of PVcalc of PVGIS (since 0.10.14). The ratio of a month is `E_d` of PVcalc divided by the daily irradiation on the same plane. It includes the heat loss of each month at the place. Ask PVcalc with `peakpower=1`, the plane of the panel and the losses of the system. A gate holds each month of the sample within 3 % of PVcalc.
+- A battery is a store with no charge from the panel. This is the safe side. A battery with a capacity and a charge is the item M2-solar-charge.
+- The source of the sample of the tests is PVGIS 5.2 of the Joint Research Centre (`PVGIS_SOURCE`, license `cc-by-4.0`). The point and the panel of a user are input data.
+
 ## The entries
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. |
+| `@mark1russell7/stack-needs` | The records, the calorie tables and `CALORIE_CHAIN`, the gates, `calorieNeed`, `householdFragment`, `cookFragment` and its constants, `waterTreatFragment` and its constants, `formulaMixFragment`, `FORMULA_MIX`, `STORE_BRAND_LABEL` and `FORMULA_WATER`, `deviceFragment`, `lightHours`, `lightNeed`, `warmthHeat`, `warmthNeed`, `heatLossOf`, `heatLossFromUse`, `heatStoveFragment` and its constants, `rainCatchFragment` and its constants, the daily needs, the uses, `RESOURCE_SUBSETS` and `subsetConverters`, the supply parts and `checkJoins`. It also has `solarConverter`, `dailyIrradiation`, `pvcalcRatios` and `PVGIS_SOURCE`. |

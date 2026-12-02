@@ -34,6 +34,13 @@ const config: Config = boundaries(import.meta.dirname, {
         pathNot: "^packages/stack-$1/|node_modules/@mark1russell7/stack-$1/",
       },
     },
+    {
+      name: "no-import-cycle",
+      severity: "error",
+      comment: "A source file of a package does not import itself through other files, also with a type-only import. Move the shared values or types to a leaf module that the files import.",
+      from: { path: "^packages/" },
+      to: { circular: true },
+    },
   ],
 });
 export default config;

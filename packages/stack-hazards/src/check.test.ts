@@ -107,7 +107,7 @@ describe("the gate of the reference data", () => {
       HAZARD_LIST.hazards.flatMap((hazard) => [
         ...hazard.examined,
         ...hazard.cuts.flatMap((cut) => [
-          ...[...cut.claims, ...(cut.follows?.onset?.claims ?? []), ...(cut.follows?.recovery?.claims ?? [])].flatMap((claim) => (claim.source === undefined ? [] : [claim.source])),
+          ...[...cut.claims, ...(cut.follows?.onset?.claims ?? []), ...(cut.follows?.recovery?.claims ?? []), ...(cut.share?.claims ?? [])].flatMap((claim) => (claim.source === undefined ? [] : [claim.source])),
           ...(cut.duration.read ? [cut.duration.source] : []),
         ]),
       ]),
@@ -165,7 +165,7 @@ describe("the gate of the reference data", () => {
       ...Object.fromEntries(["phone.network", "water.main", "road.local", "food.retail", "fuel.retail", "cash.retail"].map((part) => [`infra.power.grid-collapse ${part}`, NO_FOLLOW_LAW])),
     };
     for (const [key, law] of Object.entries(reasons)) expect(law, key).toBe(specific[key as keyof typeof specific] ?? NO_EVENT_LAW);
-    expect(Object.keys(reasons)).toHaveLength(39);
+    expect(Object.keys(reasons)).toHaveLength(40);
     for (const law of [NO_EVENT_LAW, NO_FOLLOW_LAW, NO_COLLAPSE_LAW, NO_CYBER_LAW, NO_GEOMAGNETIC_LAW]) {
       expect(law.read).toBe(false);
       for (const sentence of law.reason.split(/(?<=\.) /u)) expect(sentence.split(" ").length, sentence).toBeLessThanOrEqual(25);
@@ -197,7 +197,7 @@ describe("the gate of the reference data", () => {
 
   it("gives the basis assessed only to the claims of the sources that assess a risk", () => {
     const assessed = new Set(HAZARD_LIST.hazards.flatMap((hazard) => hazard.cuts.flatMap((cut) => cut.claims.flatMap((claim) => (claim.basis === "assessed" ? [claim.source] : [])))));
-    expect([...assessed].sort()).toEqual(["cisa.aa24-038a", "cisa.emp", "dhs.ai-framework"]);
+    expect([...assessed].sort()).toEqual(["cisa.aa24-038a", "cisa.emp", "dhs.ai-framework", "dhs.ai-guidelines"]);
     const told = HAZARD_LIST.hazards.flatMap((hazard) => hazard.cuts.flatMap((cut) => cut.claims.flatMap((claim) => (claim.basis === "told" ? [claim.source] : []))));
     for (const source of assessed) expect(told, source).not.toContain(source);
   });
@@ -261,6 +261,11 @@ describe("the gate of a cut that follows another cut", () => {
     // A chain to a cut with a law also gets a curve, so it gets no warning.
     const road = { ...water({ part: "water.main" }), part: "road.local" };
     expect(checkHazards(list(water({ part: "power.grid" }), road))).toEqual([]);
+  });
+
+  it("refuses a share with ends out of order, no text or no claim", () => {
+    const bad = { ...water({ part: "power.grid" }), share: { low: 0.5, high: 1.5, says: "", claims: [] } };
+    expect(checkHazards(list(bad)).map((fault) => fault.code)).toEqual(["hazards-share", "hazards-share", "hazards-share"]);
   });
 
   it("gives the warning of no law when the cause has no law", () => {
@@ -400,7 +405,7 @@ describe("the gate of the cuts and the sources", () => {
   });
 
   it("passes the list of the package at a date after each of its checks", () => {
-    const faults = checkHazards(HAZARD_LIST, undefined, { at: "2026-11-26" });
+    const faults = checkHazards(HAZARD_LIST, undefined, { at: "2026-12-01" });
     expect(faults.filter((fault) => fault.level === "error")).toEqual([]);
     expect(faults.filter((fault) => fault.code === "hazards-source")).toEqual([]);
   });

@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { FAULT_LEVELS } from "./check.ts";
 import { KNOWN_SCHEMA, type KnownFault, type KnownList } from "./known.ts";
+import { REACH_SCHEMA, type ReachRule, type ReachRules } from "./reach.ts";
 import { STACK_SCHEMA, type Need, type Part, type Stack } from "./stack.ts";
 
 // The zod schema of a stack document, and the read of its JSON. This module is the entry `/schema` of the package.
@@ -75,4 +77,28 @@ export function parseKnown(value: unknown): KnownParse {
   const read = knownListSchema.safeParse(value);
   if (read.success) return { ok: true, list: read.data };
   return { ok: false, errors: formErrors(KNOWN_SCHEMA, read.error.issues) };
+}
+
+/** The schema of a reach rule. A layer is one kind, or a list of one or more kinds. */
+export const reachRuleSchema: z.ZodType<ReachRule> = z.strictObject({
+  kind: id,
+  reaches: z.array(z.union([id, z.array(id).min(1).readonly()])).readonly(),
+  level: z.enum(FAULT_LEVELS).optional(),
+  reason: z.string().min(1).optional(),
+});
+
+/** The schema of a list of reach rules. */
+export const reachRulesSchema: z.ZodType<ReachRules> = z.strictObject({
+  schema: z.literal(REACH_SCHEMA),
+  rules: z.array(reachRuleSchema).readonly(),
+});
+
+/** The result of the read of a list of reach rules: the list, or the faults of its form. */
+export type ReachParse = { readonly ok: true; readonly rules: ReachRules } | { readonly ok: false; readonly errors: readonly string[] };
+
+/** This function reads a list of reach rules from a value of JSON. */
+export function parseReach(value: unknown): ReachParse {
+  const read = reachRulesSchema.safeParse(value);
+  if (read.success) return { ok: true, rules: read.data };
+  return { ok: false, errors: formErrors(REACH_SCHEMA, read.error.issues) };
 }

@@ -39,6 +39,12 @@ const ends = z.strictObject({
   decided: decided.optional(),
 });
 
+const purchase = z.strictObject({
+  amount: z.number(),
+  date: z.string(),
+  what: z.string().optional(),
+});
+
 const service = z.strictObject({
   part: id,
   plan: z.string().optional(),
@@ -48,6 +54,7 @@ const service = z.strictObject({
   allowance: z.number().optional(),
   wanted: limit.optional(),
   ends: ends.optional(),
+  purchases: z.array(purchase).readonly().optional(),
   proof: proof.optional(),
   steps: z.array(z.string()).readonly().optional(),
 });
@@ -60,6 +67,7 @@ export const spendSchema: z.ZodType<SpendLayer> = z.strictObject({
   schema: z.literal(SPEND_SCHEMA),
   currency: z.string().regex(/^[A-Z]{3}$/, "The currency is a code of three capital letters."),
   kinds: z.array(z.string().min(1)).readonly(),
+  keys: z.strictObject({ kinds: z.array(z.string().min(1)).readonly(), providers: z.array(z.string().min(1)).readonly() }).optional(),
   proofDays: z.number().positive(),
   endDays: z.number().nonnegative().optional(),
   services: z.array(service).readonly(),

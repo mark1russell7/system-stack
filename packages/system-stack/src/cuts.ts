@@ -19,6 +19,31 @@ export interface DurationBand {
 }
 
 /**
+ * The Kaplan-Meier table of the curve of a cut, as plain data. Since 0.1.17.
+ * It is the least data for the sampling error of a change of the chance between two days (the Greenwood covariance).
+ * The curve of the cut reads the chance of the table at each of its points, up to `last`. After `last`, each point has the chance 0.
+ */
+export interface DurationCounts {
+  /**
+   * One row for each day with one event or more, in the order of the days: `[days, atRisk, events]`.
+   * `atRisk` is the count of the observations at risk at `days`, before its events leave. `events` is the count of the events at `days`.
+   */
+  readonly steps: readonly (readonly [days: number, atRisk: number, events: number])[];
+  /** The largest observed time in days, of an event or of a censored observation. After it, the table gives no chance. */
+  readonly last: number;
+}
+
+/**
+ * The Greenwood sums of the curve of a cut, as plain data. Since 0.1.19.
+ * The item `i` is `V(t)` at the day `t` of the point `i` of the curve: the sum of `events / (atRisk * (atRisk - events))` over the steps to `t`.
+ * A step with no survivor adds no term. A point with the chance 0 has no error, so its sum has no effect.
+ *
+ * With the chance `S`, the Greenwood covariance of the chances at two points `a <= b` is `S(a) * S(b) * V(a)`.
+ * Thus the sums and the curve give the error of each weighted sum of the chances at the points, with no table of counts.
+ */
+export type DurationSums = readonly number[];
+
+/**
  * What the curve of a cut tells about the true days of the cut. Since 0.1.12.
  *
  * - `law`: the curve is a cited law of the days.
@@ -117,10 +142,48 @@ export interface Cut {
    * The shortfall reads only `duration`. A cut with a band and no curve is a fault (`bandFault`).
    */
   readonly band?: DurationBand | undefined;
+  /**
+   * The Kaplan-Meier table of `duration` (`DurationCounts`), when the law of the curve is a fit of counted events. Since 0.1.17.
+   * The shortfall reads only `duration`. Counts that do not give the same curve are a fault (`countsFault`).
+   */
+  readonly counts?: DurationCounts | undefined;
+  /**
+   * The Greenwood sum of the Kaplan-Meier estimate of `duration` at each point of the curve, in the order of the points. Since 0.1.19.
+   * It is the short form of `counts` for the sampling error of a change of the chance.
+   * It has one number for each point, not a row for each day with an event.
+   * The shortfall reads only `duration`. Sums with the wrong count or form are a fault (`sumsFault`).
+   */
+  readonly sums?: DurationSums | undefined;
   /** The source of the curve, or of the cut when it has no curve. */
   readonly source: string;
   /** The terms of a dependent cut, when its curve comes from the curve of a cause cut (`CutFollows`). The shortfall does not read them. Since 0.1.13. */
   readonly follows?: CutFollows | undefined;
+  /**
+   * The share of the part that the cut stops (`CutShare`), when a source gives it. Since 0.1.21.
+   * A cut with no share stops the part at each end, a full cut.
+   */
+  readonly share?: CutShare | undefined;
+}
+
+/**
+ * The share of a part that a cut stops: the chance that the cut stops the part, given the case. Since 0.1.21.
+ * Example: the share of the cell sites out of service in the area of a storm.
+ * The high end gives the low end of the chance that a goal works. A source that cannot exclude a full cut gives a high end of 1.
+ */
+export interface CutShare {
+  /** The low end, in [0, 1]. */
+  readonly low: number;
+  /** The high end, in [`low`, 1]. */
+  readonly high: number;
+  /** The source of the ends. */
+  readonly source: string;
+}
+
+/** This function gives the fault of a share (`CutShare`), or `undefined`. The ends are numbers with 0 <= `low` <= `high` <= 1. Since 0.1.21. */
+export function shareFault(share: CutShare): string | undefined {
+  const { low, high } = share;
+  if (!(Number.isFinite(low) && Number.isFinite(high) && low >= 0 && low <= high && high <= 1)) return "the ends of the share are not two numbers with 0 <= low <= high <= 1.";
+  return undefined;
 }
 
 /** A case: an event that cuts some parts at the same time, and the change that it makes to the draws. */
@@ -205,6 +268,60 @@ export function bandFault(curve: Survival, band: DurationBand): string | undefin
   return undefined;
 }
 
+/**
+ * This function gives the first fault of the Kaplan-Meier table of a survival curve, or `undefined`. Since 0.1.17.
+ *
+ * - The days of the steps are finite, more than 0, and they increase. `last` is a finite number at or after the last step.
+ * - Each count at risk is a whole number from 1. It is not more than the count that is left after the step before it.
+ * - Each count of events is a whole number from 1 to the count at risk.
+ * - When no observation is left after the last step, `last` is the day of that step.
+ * - At each point of the curve up to `last`, the chance is the product of `(atRisk - events) / atRisk` over the steps to that day.
+ *   After `last`, the chance of each point is 0. The comparison has a tolerance of `1e-12`, as for `bandFault`.
+ */
+export function countsFault(curve: Survival, counts: DurationCounts): string | undefined {
+  const { steps, last } = counts;
+  const chances: [number, number][] = [];
+  let chance = 1;
+  for (const [index, [days, atRisk, events]] of steps.entries()) {
+    const before = steps[index - 1];
+    if (!(Number.isFinite(days) && days > (before?.[0] ?? 0))) return `The days of the step ${String(index)} are not more than 0 and more than the days of the step before it.`;
+    const left = before === undefined ? Infinity : before[1] - before[2];
+    if (!(Number.isInteger(atRisk) && atRisk >= 1 && atRisk <= left)) return `The count at risk of the step ${String(index)} is not a whole number from 1 to the count that is left after the step before it.`;
+    if (!(Number.isInteger(events) && events >= 1 && events <= atRisk)) return `The count of events of the step ${String(index)} is not a whole number from 1 to the count at risk.`;
+    chance *= (atRisk - events) / atRisk;
+    chances.push([days, chance]);
+  }
+  const final = steps[steps.length - 1];
+  if (!(Number.isFinite(last) && last >= (final?.[0] ?? 0) && last > 0)) return `The last time ${String(last)} is not a finite number of days more than 0 and at or after the last step.`;
+  if (final !== undefined && final[1] === final[2] && last !== final[0]) return `No observation is left after the last step, but the last time ${String(last)} is after it.`;
+  for (const [day, expected] of curve) {
+    let read = day > last ? 0 : 1;
+    for (const [stepDay, stepChance] of day > last ? [] : chances) {
+      if (stepDay > day) break;
+      read = stepChance;
+    }
+    if (Math.abs(read - expected) > 1e-12) return `At ${String(day)} days, the chance of the curve is not the chance of the counts.`;
+  }
+  return undefined;
+}
+
+/**
+ * This function gives the first fault of the Greenwood sums of a survival curve, or `undefined`. Since 0.1.19.
+ *
+ * - The sums have one item for each point of the curve.
+ * - Each sum is a finite number of 0 or more. The sum of a point with the chance 1 is 0.
+ * - The sums do not decrease. The comparison has a tolerance of `1e-12`, as for `bandFault`.
+ */
+export function sumsFault(curve: Survival, sums: DurationSums): string | undefined {
+  if (sums.length !== curve.length) return `The sums have ${String(sums.length)} items, but the curve has ${String(curve.length)} points.`;
+  for (const [index, sum] of sums.entries()) {
+    if (!(Number.isFinite(sum) && sum >= 0)) return `The sum of the point ${String(index)} is not a finite number of 0 or more.`;
+    if (curve[index]?.[1] === 1 && sum !== 0) return `The sum of the point ${String(index)} is not 0, but its chance is 1.`;
+    if ((sums[index - 1] ?? 0) - sum > 1e-12) return `The sum of the point ${String(index)} is less than the sum of the point before it.`;
+  }
+  return undefined;
+}
+
 /** This function gives the chance that a cut lasts more than `days`, linear between the points of the curve. After the last point it is 0. Since 0.1.13. */
 export function survivalAt(curve: Survival, days: number): number {
   if (days <= 0) return curve[0]?.[1] ?? 0;
@@ -219,4 +336,34 @@ export function survivalAt(curve: Survival, days: number): number {
     if (days === t1) return p1;
   }
   return 0;
+}
+
+/** A backup with a run time: a store that keeps a part up through a cut that ends before the run time. Since 0.1.22. */
+export interface CutHold {
+  /** The run time of the backup, in hours, with 0 <= `low` <= `high`. Example: the battery hours of a cell site. */
+  readonly hours: { readonly low: number; readonly high: number };
+  /** The source of the run time. */
+  readonly source: string;
+}
+
+/**
+ * This function gives the share of a part with a backup (`CutHold`) that a cut stops: the chance that the cut outlasts the run time. Since 0.1.22.
+ * It is `undefined` for a cut with no curve, or for a run time that is not two numbers with 0 <= `low` <= `high`.
+ *
+ * - The long run time gives the low end, and the short run time gives the high end.
+ * - The bound of the curve (`cutBound`) keeps only the ends that it holds. An `upper` curve gives the low end 0, a `lower` curve gives the high end 1, and a `none` curve gives 0 to 1.
+ * - A cut with a share (`CutShare`) stops the part only when it reaches the part and outlasts the run time. These two events can depend on each other, so the ends are the Fréchet bounds of the two.
+ *
+ * The function is pure.
+ */
+export function holdShare(cut: Cut, hold: CutHold): CutShare | undefined {
+  const bound = cutBound(cut);
+  const { low: short, high: long } = hold.hours;
+  if (cut.duration === undefined || bound === undefined) return undefined;
+  if (!(Number.isFinite(short) && Number.isFinite(long) && short >= 0 && short <= long)) return undefined;
+  const low = bound === "law" || bound === "lower" ? survivalAt(cut.duration, long / 24) : 0;
+  const high = bound === "law" || bound === "upper" ? survivalAt(cut.duration, short / 24) : 1;
+  const source = `${hold.source} ${cut.source}`.trim();
+  if (cut.share === undefined) return { low, high, source };
+  return { low: Math.max(0, cut.share.low + low - 1), high: Math.min(cut.share.high, high), source: `${source} ${cut.share.source}`.trim() };
 }

@@ -55,6 +55,29 @@ A converter can have a `season`. It has a window of sow days in each year (`from
 - `jointDays` gives the largest common first stop. With `atHorizon`, the plan holds the horizon.
 - Since 0.8.19, a draw of `enduranceOf` with a shared device and a season gets the programs of `bestEndurance` for itself alone (M2-grow-share-sweep). Its stocks, harvest lots and device-days are those that the higher draws leave. It has no field `spoiled`.
 
+## Power from the sun: a source with shares in each month
+
+A converter with a limit `perDay` more than 0 can take nothing. It is a source, for example a solar panel. A converter can also have `monthly`: 12 shares from 0 to 1, January first. In a day of month `m`, the converter has `devices` times `monthly[m]` device-days. Thus a panel with `perDay` 1500 and a share of 0.2 in January gives 300 runs in a day of January. Since 0.8.20 (M2-solar).
+
+- The energy of a day that no draw takes is lost, unless a store of its resource has a `capacity`. Then the store takes a charge (the next section).
+- A take uses a source first, before the stores and the other converters. The runs of a source in a day are lost when no draw uses them.
+- A layer with a source or with shares goes in segments to the horizon, as a layer with a season. A segment also ends at the start of each month. A source can feed a draw with no end, thus the horizon is the upper limit of its days.
+- After a stop, a draw can hold again from the start of a month with more device-days. `again` gives these spans.
+- A higher draw keeps the largest part of the device-days that it uses in a month, for each month of a lower draw. This is the safe side.
+- The converters of one device have the same shares. A converter with shares has a limit `perDay` and no season. The gate refuses the other cases (`endurance-monthly`).
+
+### A battery: a store with a capacity
+
+A store can have a `capacity`: the most amount that it holds. A source that gives the resource of the store charges it with the runs that no draw takes on their day. Example: a battery of 6000 Wh takes the energy of a sunny day, and gives it back on a dark day. Since 0.8.21 (M2-solar-charge).
+
+- `bestEndurance` and `jointDays` give the charge in each segment of the days. In a segment, the takes are not more than the level at the start of the segment. Also the level at the start plus the charge is not more than the capacity. Thus each order of the takes and the charges in the segment is a plan. This is the safe side.
+- Since 0.8.23, the sweep of `enduranceOf` gives the charge too (M2-solar-charge-sweep). Each draw that can take the store gets the programs of `bestEndurance` for itself alone, in the order of the levels. Thus one draw gets the days of `bestEndurance`.
+- In the sweep, a draw charges the store as much as it can, the earliest first. Its takes and its charge in each segment then stay as they are.
+- A lower draw takes only the level that the higher draws leave. Its takes keep the takes and the charges of the higher draws possible in each segment. It adds a charge only with the device-days that the higher draws leave.
+- The device-days of a charge count as device-days of its draw for each lower draw. This is the safe side.
+- Only a source charges a store. A maker with inputs gives no charge, because its inputs keep to the day of the take.
+- The stores of one resource all have a capacity, or none has one. A store with a capacity has no due date, and its capacity is not less than its amount. The gate refuses the other cases (`endurance-capacity`).
+
 ## The rule of shortfall
 
 - For one draw in one case, the shortfall is `E[max(0, D - T)] * users`. `T` is the endurance of the draw. `D` is the duration of the stop of its supply.
@@ -72,6 +95,12 @@ Since 0.8.15, a prior can have an `interval` of its `perYear` at a level (`RateI
 A draw that only the parts of `down` stop has no curve of its duration. The query puts it in `unread`, and its shortfall is not in the sum. A gate shows it as no read, not as a pass.
 
 A cut can have no `duration`, as before a source gives its curve. Then each draw whose stop the cut can be part of goes in `unread`. A draw whose minimal stop sets do not have the cut keeps its curves. When the query has no minimal sets, it cannot tell, so the draw goes in `unread`. The gate gives the warning `endurance-cut-no-curve` for each such cut.
+
+`stopCuts(caseCuts, draw, options)` gives the cuts that the stop of a draw uses, as indexes in `caseCuts.cuts`. A used cut has a curve and is in a minimal set of cuts that stops the supply. Since 0.8.27.
+
+The gate checks the counts of a cut (`Cut.counts`) with `countsFault` of the core. Counts that do not give the curve of the cut, or counts on a cut with no curve, are the error `endurance-curve`. Since 0.8.27.
+
+The gate checks the sums of a cut (`Cut.sums`) with `sumsFault` of the core in the same way. Since 0.8.30.
 
 Since 0.8.4, `stopCurves`, `caseShortfall` and `yearShortfall` give a `bound`: the weakest bound of the curves that the result uses (`weakestBound` of the core). A cut with no `bound` has a law. The shortfall does not decrease when a cut lasts longer, so the bound of each curve carries to the result.
 
@@ -106,12 +135,84 @@ Two groups of cuts that share no minimal set are independent, so the independent
 - `holds` names the draws whose supply the case does not stop. `unread` names the draws whose stop has no curve.
 - `band` gives the same values with each cut at the low end of its band (`shorter`) and at the high end (`longer`). The days do not change. Each end holds only at each day, so the two values are a range of the sampling error, not a joint interval. A draw has no `band` when a cut of its stop has a curve and no band. Since 0.8.14.
 
+## The sensitivity of a layer
+
+`enduranceSensitivity(layer, caseCuts, options)` tells which input moves the days most. For each input, it gives the change in the days of each draw for one step of the input. Then it ranks the inputs. Since 0.8.22 (M2-endurance-sensitivity).
+
+- The inputs are the amount of each store and the rate `perDay` of each draw. Each converter gives its gift, each take, its limit `perDay` and its count of devices.
+- The key of an input tells what it is, for example `store:jugs`, `draw:hydration.drink`, `converter:cook-rice.takes.water.stored` or `device:stove.devices`.
+- The step adds to a store, a gift, a limit and a count of devices. It takes off a draw and a take, because less of them gives more days. Thus a lower draw is an input that costs nothing.
+- The option `step` sets the step, in the unit of each input. The default is `SENSITIVITY_STEP`, 1 unit. A count of devices always takes 1 more device. When a draw or a take is not more than the step, the step takes off half of it.
+- The change of a draw is a finite difference of `enduranceOf`: the days after the step minus the days before it. `perUnit` gives the change for each unit of the input.
+- An input that no draw of the case uses has a change of 0.
+- The rank is by level, as the take order. It compares the sum of the changes of the first level, then of the next level, and so on. The largest sum comes first. Two equal inputs go in the order of their keys.
+- `chance` gives the chance that the draw gets its need through the event (`lasts` of `caseOutlook`), before and after the step. It also gives the values at the two ends of the sampling bands of the cuts, before and after the step. The change of the chance is the change of the point values.
+- `chance.interval` gives the 95% interval of the change (`ChanceInterval`: `se`, `low` and `high`). Since 0.8.27 (M2-sensitivity-interval).
+  - Each cut that the stop of the draw uses (`stopCuts`) must have sums (`Cut.sums` of the core) or counts (`Cut.counts`) with no fault. Else the interval is absent.
+  - Since 0.8.30, the sums give the interval with no counts. When a cut has good sums and good counts, the sums come first. The two give the same interval.
+  - With one cut, the change is a weighted sum of the chances of the Kaplan-Meier curve at up to four days. A read between two points of the curve has a weight on each point.
+  - `survivalCombination` of rigor-statistics gives the Greenwood error of the sum. The covariance of the chances at two days `a <= b` is `S(a) * S(b) * V(a)`.
+  - With two or more cuts, the curves of the stop are not smooth functions of the curves of the cuts. Thus the interval comes from a parametric bootstrap. Since 0.8.31.
+  - Each run of the bootstrap draws the curve of each cut (`survivalBootstrap` of rigor-statistics). Then it makes the event curve of the stop again (`stopRebuild`) and reads the change.
+  - `interval` is for `change.event`. `interval.runs` gives the count of runs. The option `runs` sets it, and the default is `SENSITIVITY_RUNS`, 1000.
+  - The seed is the hash of the case, the need and the input. Thus the same query gives the same interval.
+  - Since 0.8.34, the interval is the bias-corrected percentile interval (option `biasCorrected` of rigor-statistics). It moves the two ends by the share of the runs below the change.
+  - At a kink of the event curve, as for two cuts with equal curves, the coverage is still less than 95%. The correction makes the gap smaller: 277 of 300 intervals, not 266, in the tests of rigor-statistics.
+- `chance.intervals` gives the 95% interval of the change of each curve of the stop: `event`, `independent` and `upper` (`CurveIntervals`). Since 0.8.32 (M2-interval-independent-upper).
+  - `intervals.event` is equal to `interval`.
+  - With one cut, the three changes are equal, so the three intervals are the interval of the delta method.
+  - With two or more cuts, one bootstrap gives the three intervals (`survivalBootstrapMany` of rigor-statistics). Each run makes the three curves of the stop again (`StopRebuild.curvesWith`) from the same drawn curves.
+  - The draws are the draws of 0.8.31. Since 0.8.34, each of the three intervals is bias-corrected.
+  - The upper curve has a kink where the sum of the chances of the cuts reaches 1. Since 0.8.36, its interval comes from the terms of its change before the cap (`StopRebuild.upperSumWith`).
+    There, a percentile interval of the capped change held the true change in 356 of 400 samples. The interval from the terms holds it in 387.
+    When the terms can tie, the high end uses the quantile 1 - alpha / 4 of each term. Thus the interval is wider there.
+
+An example on the sample:
+
+```ts
+import { enduranceSensitivity, SAMPLE_ENDURANCE } from "@mark1russell7/stack-endurance";
+
+const storm = SAMPLE_ENDURANCE.cases?.find((item) => item.case === "storm");
+if (storm !== undefined) {
+  const rank = enduranceSensitivity(SAMPLE_ENDURANCE, storm, { at: "2026-12-01" });
+  // rank.inputs[0].id is "draw:hydration.drink": 1 L less of drink each day gives 0.644 more days of water.
+}
+```
+
+## The days for one unit of money
+
+`daysPerDollar(sensitivity, prices, options)` names the next buy. It ranks the inputs of a sensitivity by the days that they add for one unit of money. Since 0.8.25 (M2-days-per-dollar).
+
+- The prices are input data: a `PriceTable` with a currency code and the price of one unit of each input. The caller owns the source of the prices.
+- The key of a price is the key of the input, for example `store:jugs`. The kind and the target are not sufficient, because the inputs of one converter have one target.
+- The function reads the result of `enduranceSensitivity`. It does not calculate the days again.
+- `perUnit` gives the days of each level for one unit of the input. `perDollar` divides them by the price.
+- The rank is by level, as the rank of the sensitivity. It compares the days for one unit of money of the first level, then of the next level. The largest value comes first. Two equal inputs go in the order of their keys.
+- Thus a buy that adds days to a higher level comes before each buy for a lower level.
+- An input with a change of 0 days stays in the rank, after each input that adds days at its level.
+- An input with no price has no rank. It goes in `unpriced` with the reason `no-price`. It does not get a price of 0.
+- A price that is not a finite number more than 0 is a bad price. The input goes in `unpriced` with the reason `bad-price`. The function does not throw, so one bad price does not stop the rank.
+- `unused` names each key of the table that is not the key of an input. Thus an error in a key shows.
+
+```ts
+import { daysPerDollar, enduranceSensitivity, SAMPLE_ENDURANCE } from "@mark1russell7/stack-endurance";
+
+const storm = SAMPLE_ENDURANCE.cases?.find((item) => item.case === "storm");
+if (storm !== undefined) {
+  const sensitivity = enduranceSensitivity(SAMPLE_ENDURANCE, storm, { at: "2026-12-01" });
+  const prices = { currency: "XTS", prices: { "store:jugs": 0.5 } };
+  const rank = daysPerDollar(sensitivity, prices, { levels: SAMPLE_ENDURANCE.levels });
+  // rank.ranked[0] is the next buy. Each input with no price is in rank.unpriced.
+}
+```
+
 ## The joint days
 
 `jointDays(layer, caseCuts, options, needs)` gives the joint days of a set of draws. These are the largest count of days `d` at which each draw of the set holds `d` days together.
 
 - The function finds the best share of the stores and of the runs of the converters. It does not use the take order.
 - It solves a linear program with exact rationals (`@mark1russell7/linear`). Only the change back to a number rounds.
+- Each later objective starts from the optimal basis of the objective before it (the warm start of `@mark1russell7/linear`). Thus it does no phase 1.
 - The variables are the days, the take of each direct use, the runs of each converter, and the share of each stock for each draw.
 - Each draw of the set gets `d` times its demand. The takes of a resource are not more than its stock plus the gifts of its makers.
 - The runs of a converter with a limit `perDay` are not more than `perDay` times `devices` times `d`. The converters of one device share the limit.
@@ -191,7 +292,7 @@ With no horizon, the drink takes all the water for 10 days, and the food gets 0 
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-endurance` | The records of a layer, the endurance, joint days, best endurance and shortfall queries, the gate, the join and a sample. |
+| `@mark1russell7/stack-endurance` | The records of a layer, the endurance, joint days, best endurance, shortfall and sensitivity queries, the rank of a buy by days for one unit of money, the gate, the join and a sample. |
 | `@mark1russell7/stack-endurance/schema` | `enduranceSchema`, the zod schema of a layer, with `parseEndurance`. |
 | `@mark1russell7/stack-endurance/add-on` | `enduranceAddOn`, the add-on in the form of the layer contract of the core. |
 
@@ -232,4 +333,4 @@ In the sample, the rice needs 2 L of water for each kg. The drinking water holds
 
 ## The gate
 
-`checkEndurance(layer, stack)` gives the faults of a layer. `ENDURANCE_CODES` lists the codes. The gate finds two records with one key, and an unknown level, resource or part. It also finds a value out of range, a bad date, an empty converter and a bad survival curve. Converters that make a resource from itself are a cycle, and the gate refuses them. Two counts of devices for one device are a fault (`endurance-devices`). A device with a limited converter and a converter with no limit is a warning (`endurance-device-mix`), because the converter with no limit uses no device-days. A draw with no way to get its need is a warning, and a cut with no curve is a warning. A bad season is a fault (`endurance-season`). A converter with a season is not part of a cycle, because its harvest comes after its sowing.
+`checkEndurance(layer, stack)` gives the faults of a layer. `ENDURANCE_CODES` lists the codes. The gate finds two records with one key, and an unknown level, resource or part. It also finds a value out of range, a bad date, an empty converter and a bad survival curve. Converters that make a resource from itself are a cycle, and the gate refuses them. Two counts of devices for one device are a fault (`endurance-devices`). A device with a limited converter and a converter with no limit is a warning (`endurance-device-mix`), because the converter with no limit uses no device-days. A draw with no way to get its need is a warning, and a cut with no curve is a warning. A store whose resource no direct use and no converter takes is a warning (`endurance-store-unused`, since 0.8.37), because its amount adds no day. A bad season is a fault (`endurance-season`). Bad shares `monthly` are a fault (`endurance-monthly`). A converter that takes nothing is a fault, but for a source with a limit `perDay` more than 0. A converter with a season is not part of a cycle, because its harvest comes after its sowing.

@@ -12,6 +12,8 @@
  *   The group limit is `runLimit` of the lowest value of each run of the model.
  *   A group of 1 job reads against the limit of one job.
  * - A lone job (a group of 1 job on its own model) that is beyond needs cover: another group of its run that is beyond or in the margin (`covered`).
+ * - A group of 2 jobs or more that is beyond also needs cover when its lowest value is in the shared range (`inSharedRange`).
+ * - Some jobs of the freeze share their run with another job of their model. The shared range is up to the worst value of these jobs (`sharedWorst`).
  */
 import { aaStats, CEILING_ONLY, gateOf, limitOnModel, modelRuns, modelTable, recentRuns, runLimit, type CaseAaStat, type Gate, type LimitOutcome, type ModelTable, type RunLimit, type RunValue } from "@mark1russell7/rigor-bench";
 import { armTimes, type ArmProcess, type BenchEnv, type FreshRecord } from "@mark1russell7/rigor-bench/fresh";
@@ -406,6 +408,116 @@ export function groupTables(jobs: FrozenLimits["jobs"], cases: Readonly<Record<s
   return tables;
 }
 
+/**
+ * The least margin of the entry rule of a group limit from the runs of 2 jobs or more of a model (`groupEntry`): +1.0%.
+ * One run of the freeze is out at a time. Each group of 2 jobs or more of that run must have its lowest value 1.0% or more under the limit of the others.
+ */
+export const GROUP_ENTRY_MARGIN = 0.01;
+
+/** The read of one rule of the group limit, with one run out of the freeze at a time (`groupBacktest`). */
+export interface GroupBacktest {
+  /** The fewest jobs of the model in a run that the rule takes. It is 1 for the rule of the gate, and 2 for the runs of 2 jobs or more. */
+  readonly minJobs: number;
+  /** The count of reads. A read is a group of 2 jobs or more of the run out, at one case. Its model has a group limit from the other runs. */
+  readonly reads: number;
+  /** The least margin over the reads: the limit over the lowest value of the group, minus 1. It is `undefined` with no read. */
+  readonly least: number | undefined;
+  /** The least margin of each CPU model with a read. */
+  readonly models: Readonly<Record<string, number>>;
+}
+
+/**
+ * This function reads one rule of the group limit with one run out of the freeze at a time.
+ *
+ * - The limit of a model is `runLimit` of the lowest value of each other run with `minJobs` jobs or more of the model. It needs `MIN_RUNS` such runs.
+ * - Each group of 2 jobs or more of the run out reads against that limit. A group of 1 job reads against the limit of one job, so it is not a read.
+ * - A run of the freeze times the code of the freeze, so a margin under 0 is a false block. A small margin becomes a false block of a later run with more noise.
+ *
+ * @param file - The jobs and the values of a freeze
+ * @param minJobs - The fewest jobs of the model in a run that the rule takes: 1 or 2
+ * @returns The count of reads, the least margin and the least margin of each model
+ */
+export function groupBacktest(file: Pick<FrozenLimits, "jobs" | "cases">, minJobs: number): GroupBacktest {
+  const models: Record<string, number> = {};
+  let reads = 0;
+  for (const pooled of Object.values(file.cases)) {
+    // The values of each run of each model, in the order of the jobs.
+    const byModel = new Map<string, Map<string, number[]>>();
+    for (const value of runValues(file.jobs, pooled.values)) {
+      const runs = byModel.get(value.model) ?? new Map<string, number[]>();
+      runs.set(value.run, [...(runs.get(value.run) ?? []), value.value]);
+      byModel.set(value.model, runs);
+    }
+    for (const [model, runs] of byModel)
+      for (const [out, group] of runs) {
+        if (group.length < 2) continue;
+        const lows = [...runs].filter(([run, values]) => run !== out && values.length >= minJobs).map(([, values]) => Math.min(...values));
+        if (lows.length < MIN_RUNS) continue;
+        const margin = runLimit(lows).limit / Math.min(...group) - 1;
+        reads += 1;
+        models[model] = Math.min(models[model] ?? Infinity, margin);
+      }
+  }
+  const margins = Object.values(models);
+  return { minJobs, reads, least: margins.length === 0 ? undefined : Math.min(...margins), models };
+}
+
+/**
+ * This function tells if a freeze meets the entry rule of a group limit from the runs of 2 jobs or more.
+ *
+ * - A lone slow job in a run of the freeze widens the group limit of today by 2 times its excess. A limit from the runs of 2 jobs or more does not take it.
+ * - That limit is lower, so it holds more of a gain. It also has less room for the noise of a later run.
+ * - The rule is met when its least margin with one run out is `GROUP_ENTRY_MARGIN` or more. With no read, the rule is not met.
+ *
+ * @param file - The jobs and the values of a freeze
+ * @returns The read of the rule of today, the read of the runs of 2 jobs or more, and the entry
+ */
+export function groupEntry(file: Pick<FrozenLimits, "jobs" | "cases">): { readonly entry: boolean; readonly today: GroupBacktest; readonly multi: GroupBacktest } {
+  const today = groupBacktest(file, 1);
+  const multi = groupBacktest(file, 2);
+  return { entry: multi.least !== undefined && multi.least >= GROUP_ENTRY_MARGIN, today, multi };
+}
+
+/**
+ * This function gives the worst value of one case on one CPU model. It reads only the jobs of the freeze that share their run with another job of the model.
+ * The result is `undefined` when no run of the freeze has 2 jobs or more of the model.
+ *
+ * - A group of 2 jobs or more of the freeze has its lowest value in the group limit. Its other jobs show the speed of the other machines of the model.
+ * - A model with two kinds of machine under one CPU name can put each job of a run on the slow kind. The lowest value of that group is then above the group limit.
+ * - In the freeze of 2026-11-30, the EPYC 9V74 had jobs at approximately 0.82 ms and at approximately 1.05 ms of the case m4. Runs 46512345408 and 46512676434 had 2 slow jobs each.
+ */
+export function sharedWorst(jobs: FrozenLimits["jobs"], values: readonly number[], cpu: string): number | undefined {
+  const runs = new Map<string, number[]>();
+  for (const [index, job] of jobs.entries()) {
+    const value = values[index];
+    if (job.cpu !== cpu || value === undefined) continue;
+    runs.set(job.run, [...(runs.get(job.run) ?? []), value]);
+  }
+  const shared = [...runs.values()].filter((run) => run.length >= 2).flat();
+  return shared.length === 0 ? undefined : Math.max(...shared);
+}
+
+/** A case and a CPU model of a freeze with two speeds (`twoSpeeds`). A group of its slower jobs is above the group limit. */
+export interface TwoSpeeds {
+  readonly case: string;
+  readonly cpu: string;
+  readonly groupLimit: number;
+  readonly sharedWorst: number;
+}
+
+/**
+ * This function gives each case and CPU model of a freeze with two speeds: the shared worst value (`sharedWorst`) is above the group limit.
+ * A group of the slow jobs of such a model can be beyond with no change of the code. Thus it needs cover (`covered`). The report of each read lists these models.
+ */
+export function twoSpeeds(limits: Pick<FrozenLimits, "jobs" | "cases" | "groups">): TwoSpeeds[] {
+  return Object.entries(limits.groups).flatMap(([id, table]) =>
+    Object.entries(table).flatMap(([cpu, group]): TwoSpeeds[] => {
+      const worst = sharedWorst(limits.jobs, limits.cases[id]?.values ?? [], cpu);
+      return worst === undefined || worst <= group.limit ? [] : [{ case: id, cpu, groupLimit: group.limit, sharedWorst: worst }];
+    }),
+  );
+}
+
 /** The outcome of one case of one job against the frozen limits. */
 export interface CaseOutcome {
   readonly case: string;
@@ -420,6 +532,8 @@ export interface CaseOutcome {
   readonly groupLimit?: number;
   /** The worst value of the freeze in the group limit. */
   readonly groupWorst?: number;
+  /** The worst value of the jobs of the model that shared a run in the freeze (`sharedWorst`). A job at the ceiling has none. */
+  readonly sharedWorst?: number;
   /** The words of `limitOnModel` for a read at the ceiling. A pass at the ceiling does not hold a gain. */
   readonly note?: string;
   /** The reason of a no read. */
@@ -459,6 +573,7 @@ export function jobGate(read: JobRead, limits: FrozenLimits | undefined): JobGat
     const limit = on?.limit;
     const group = own === undefined ? undefined : limits?.groups[id]?.[read.cpu];
     const worst = own?.worst ?? table?.other.worst;
+    const shared = group === undefined || limits === undefined ? undefined : sharedWorst(limits.jobs, limits.cases[id]?.values ?? [], read.cpu);
     const place =
       table === undefined
         ? {}
@@ -466,6 +581,7 @@ export function jobGate(read: JobRead, limits: FrozenLimits | undefined): JobGat
             model,
             ...(worst === undefined ? {} : { worst }),
             ...(group === undefined ? {} : { groupLimit: group.limit, groupWorst: group.worst }),
+            ...(shared === undefined ? {} : { sharedWorst: shared }),
             ...(on?.note === undefined ? {} : { note: on.note }),
           };
     if (why !== undefined) return { case: id, outcome: "cannot decide", ms, limit, reason: why };
@@ -518,6 +634,8 @@ export interface GroupCase {
   /** The value that decides: the lowest value of the jobs of the group. */
   readonly ms: number;
   readonly outcome: "within" | "beyond";
+  /** The shared worst value of the model (`sharedWorst`), for a group on the group limit. */
+  readonly sharedWorst?: number;
 }
 
 /**
@@ -534,7 +652,7 @@ export interface GroupCase {
 export function groupCases(gates: readonly JobGate[], id: string): GroupCase[] {
   const groups = new Map<
     string,
-    { run: string; cpu: string; model: string; limit: number; worst: number; groupLimit: number | undefined; groupWorst: number | undefined; jobs: GroupJob[] }
+    { run: string; cpu: string; model: string; limit: number; worst: number; groupLimit: number | undefined; groupWorst: number | undefined; sharedWorst: number | undefined; jobs: GroupJob[] }
   >();
   for (const gate of gates) {
     const item = gate.cases.find((value) => value.case === id);
@@ -550,17 +668,19 @@ export function groupCases(gates: readonly JobGate[], id: string): GroupCase[] {
       worst: item.worst ?? item.limit,
       groupLimit: own ? item.groupLimit : undefined,
       groupWorst: own ? item.groupWorst : undefined,
+      sharedWorst: own ? item.sharedWorst : undefined,
       jobs: [],
     };
     group.jobs.push({ job: gate.job, ms: item.ms, outcome: item.outcome });
     groups.set(key, group);
   }
-  return [...groups.values()].map(({ groupLimit, groupWorst, ...group }): GroupCase => {
+  return [...groups.values()].map(({ groupLimit, groupWorst, sharedWorst: shared, ...group }): GroupCase => {
     const ms = Math.min(...group.jobs.map((job) => job.ms));
     const kind = groupLimit !== undefined && group.jobs.length >= 2 ? "group" : "job";
     const limit = kind === "group" ? (groupLimit ?? group.limit) : group.limit;
     const worst = kind === "group" ? (groupWorst ?? limit) : group.worst;
-    return { case: id, ...group, limit, worst, kind, ms, outcome: ms <= limit ? "within" : "beyond" };
+    const range = kind === "group" && shared !== undefined ? { sharedWorst: shared } : {};
+    return { case: id, ...group, limit, worst, kind, ms, outcome: ms <= limit ? "within" : "beyond", ...range };
   });
 }
 
@@ -586,15 +706,17 @@ export function isLone(group: GroupCase): boolean {
 }
 
 /**
- * This function tells if a group that is beyond blocks its case. A group of 2 jobs or more blocks, and a job at the ceiling blocks. A lone job blocks with cover.
+ * This function tells if a group that is beyond blocks its case. A job at the ceiling blocks. A lone job and a group in the shared range of its model block with cover.
  *
  * - A lone job has no other job of its model in its run. Thus one slow machine can put it beyond (M1-lone-job-cover).
  * - A change of the code makes each CPU model slower. Thus another group of the run is beyond or in the margin of its limit too: that is the cover.
  * - In run 46249976051, a lone job of the Intel 6975P-C was at 100.3% of the m4 limit, and no other group was in its margin. The code of m4 had no change.
+ * - A group of 2 jobs or more in the shared range (`inSharedRange`) can be the slow machines of a model with two speeds.
+ *   Runs 46512345408 and 46512676434 put 2 slow EPYC 9V74 jobs in one group, at 125% of the group limit. Each other group was in the range of the freeze.
  * - A replay of the runs of the freeze at 1.01 to 1.05 times their values blocks the same runs with and without the cover (`read.test.ts`).
  */
 export function covered(group: GroupCase, groups: readonly GroupCase[]): boolean {
-  return !isLone(group) || groups.some((other) => other !== group && other.run === group.run && (other.outcome === "beyond" || inMargin(other)));
+  return !(isLone(group) || inSharedRange(group)) || groups.some((other) => other !== group && other.run === group.run && (other.outcome === "beyond" || inMargin(other)));
 }
 
 /**
@@ -639,6 +761,16 @@ export const NEAR_TITLE =
 
 /** The words of the report for a lone job that is beyond with no cover (`covered`). */
 export const UNCOVERED = "a lone job beyond, with no other group of the run beyond or in the margin";
+/** The title of the table of the cases and CPU models with two speeds in the candidate freeze (`twoSpeeds`). */
+export const TWO_SPEEDS_TITLE =
+  "The cases and CPU models of the candidate with two speeds. Some jobs shared their run with another job of their model, and they are above the group limit. A group of such jobs needs cover";
+/** The words of the report for a group in the shared range of its model that is beyond with no cover (`covered`). */
+export const UNCOVERED_GROUP = "a group beyond in the shared range of its model, with no other group of the run beyond or in the margin";
+
+/** This function tells if a group on the group limit is in the shared range of its model. Its lowest value is at most the shared worst value (`sharedWorst`). */
+export function inSharedRange(group: GroupCase): boolean {
+  return group.kind === "group" && group.sharedWorst !== undefined && group.ms <= group.sharedWorst;
+}
 
 /** This function tells if the lowest value of a group is in the margin of its limit: above the worst value of the freeze. */
 export function inMargin(group: GroupCase): boolean {
@@ -670,7 +802,7 @@ export function readReport(reads: readonly JobRead[], gates: readonly JobGate[],
     "| --- | --- | --- | --- |",
   );
   for (const item of run) {
-    const alone = item.uncovered.length === 0 ? "" : ` (${item.uncovered.map((group) => group.jobs[0]?.job ?? "").join(", ")}: ${UNCOVERED})`;
+    const alone = item.uncovered.length === 0 ? "" : ` (${item.uncovered.map((group) => (isLone(group) ? `${group.jobs[0]?.job ?? ""}: ${UNCOVERED}` : `${group.jobs.map((job) => job.job).join(" and ")}: ${UNCOVERED_GROUP}`)).join("; ")})`;
     lines.push(`| ${item.case} | ${String(item.reads)} | ${item.outcome}${item.reason === undefined ? "" : `: ${item.reason}`}${alone} | ${item.perJob} |`);
   }
   const near = run.flatMap((item) => item.groups.filter((group) => inMargin(group) || group.jobs.some((job) => job.outcome === "beyond")));
@@ -702,11 +834,27 @@ export function readReport(reads: readonly JobRead[], gates: readonly JobGate[],
       }
       lines.push("", "The candidate group limits of each of these models: runLimit of the lowest value of each run. A group of 2 jobs or more reads against them:", "", `| CPU | ${ids.map((id) => `${id} (ms)`).join(" | ")} |`, `| --- | ${ids.map(() => "---").join(" | ")} |`);
       for (const model of models) lines.push(`| ${model} | ${ids.map((id) => String(candidate.groups[id]?.[model]?.limit ?? "-")).join(" | ")} |`);
+      const entry = groupEntry(candidate);
+      const pct = (value: number | undefined): string => (value === undefined ? "no read" : `${(value * 100).toFixed(2)}%`);
+      lines.push(
+        "",
+        `The entry rule of a group limit from the runs of 2 jobs or more: with one run out, the least margin is ${pct(GROUP_ENTRY_MARGIN)} or more. ${entry.entry ? "It is met." : "It is not met."}`,
+        "",
+        "| Rule | Reads | Least margin |",
+        "| --- | --- | --- |",
+        `| The lowest value of each run (the gate) | ${String(entry.today.reads)} | ${pct(entry.today.least)} |`,
+        `| The runs of 2 jobs or more | ${String(entry.multi.reads)} | ${pct(entry.multi.least)} |`,
+      );
     }
     lines.push("", `The candidate noise caps, on a log scale (${NOISE_RULE}):`, "", "| CPU | Jobs | Median | Worst | Noise cap |", "| --- | --- | --- | --- | --- |");
     for (const [model, cap] of Object.entries(candidate.noiseCaps)) {
       const name = model === "other" ? "The pooled cap (all jobs)" : model;
       lines.push(`| ${name} | ${String(cap.values.length)} | ${(cap.worst - cap.spread).toFixed(4)} | ${cap.worst.toFixed(4)} | ${String(cap.limit)} |`);
+    }
+    const two = twoSpeeds(candidate);
+    if (two.length > 0) {
+      lines.push("", `${TWO_SPEEDS_TITLE}:`, "", "| Case | CPU | Group limit (ms) | Shared worst (ms) |", "| --- | --- | --- | --- |");
+      for (const item of two) lines.push(`| ${item.case} | ${item.cpu} | ${ms(item.groupLimit)} | ${ms(item.sharedWorst)} |`);
     }
   }
   return `${lines.join("\n")}\n`;

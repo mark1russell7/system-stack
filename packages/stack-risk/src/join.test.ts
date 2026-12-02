@@ -49,6 +49,16 @@ describe("joinRisk", () => {
     });
   });
 
+  it("joins the kind records, and gives a fault for a kind in two fragments", () => {
+    const x = { kind: "x", works: 0.9, source: "A" };
+    const y = { kind: "y", works: 0.8, source: "B" };
+    expect(joinRisk([piece("a", layer([], { kinds: [x] })), piece("b", layer([goal("one")])), piece("c", layer([], { kinds: [y] }))])).toEqual({ ok: true, layer: layer([goal("one")], { kinds: [x, y] }) });
+    expect(joinRisk([piece("a", layer([], { kinds: [x] })), piece("b", layer([], { kinds: [{ ...x, works: 0.5 }] }))])).toEqual({
+      ok: false,
+      errors: ['The fragments "a", "b" each have the kind record of the kind "x".'],
+    });
+  });
+
   it("keeps two accepted risks of one set, and a record that one fragment has two times", () => {
     const a = layer([goal("one"), goal("one")], { accepted: [accept("one", ["x"], "The first reason")] });
     const b = layer([], { accepted: [accept("one", ["x"], "The second reason")] });

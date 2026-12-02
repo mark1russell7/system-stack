@@ -27,6 +27,7 @@ An alert stops nothing, so an alert is not a limit. A balance that gets money au
 | `@mark1russell7/stack-spend/schema` | `spendSchema` and `parseSpend` for a layer, and `readsSchema` and `parseReads` for a list of reads. |
 | `@mark1russell7/stack-spend/add-on` | `spendAddOn`, the add-on in the form of the layer contract of the core. |
 | `@mark1russell7/stack-spend/gcp-stop` | A stop for a project of Google Cloud: the function that removes the billing account at the amount, and the script that makes it. |
+| `@mark1russell7/stack-spend/capital` | Spend options with a price, a running cost, a loan and the risk that each removes. The exact payment and balance of a loan. The plan in a limit and an income. |
 
 The root entry has no schema library. Thus a page that only shows the cost of a month gets no zod.
 
@@ -84,6 +85,7 @@ This layer is `SAMPLE_SPEND` of the package. It is for `SAMPLE_STACK` of the cor
 | --- | --- |
 | `currency` | The currency of each amount, as a code of ISO 4217. |
 | `kinds` | The kinds of the parts that can have a cost. Each part of one of these kinds must have a record. |
+| `keys` | Optional. The kinds of the key parts (`kinds`) and of the provider parts (`providers`). With it, the gate examines the provider of each key. |
 | `proofDays` | The largest age of a proof, in days. |
 | `endDays` | The count of days before the end of a plan from which the gate gives a warning. The default is 30. |
 | `services` | The cost records, one for each part. |
@@ -96,6 +98,7 @@ This layer is `SAMPLE_SPEND` of the package. It is for `SAMPLE_STACK` of the cor
 | `price` | The fixed price of a month. A `fixed` service must have one. |
 | `limits` | The limits that are in force. Each limit has a `kind` and an `amount` for a month. |
 | `allowance` | The cost of the use that the plan includes in a month. With no value, the plan includes no use. |
+| `purchases` | The purchases that were paid one time. Each purchase has an `amount`, a `date` and an optional `what`. Refer to [The purchases that were paid one time](#the-purchases-that-were-paid-one-time). |
 | `wanted` | A limit that is not in force. The gate fails until the limit is in `limits`. |
 | `ends` | The end of the plan, for a plan that ends on a date. Refer to [The end of a plan](#the-end-of-a-plan). |
 | `proof` | The read of the account: its `date`, its reader in `by`, and its `source`. |
@@ -130,7 +133,8 @@ checkSpend(SAMPLE_SPEND, SAMPLE_STACK, { today: SAMPLE_TODAY }).map((fault) => `
 | `service-duplicate` | error | Two records name one part. |
 | `part-no-service` | error | A part of a kind of `kinds` has no record. |
 | `price` | error | A price is less than 0 or not finite, or a `fixed` plan has no price. |
-| `amount` | error | The amount of a limit or of an allowance is less than 0 or not finite. |
+| `amount` | error | The amount of a limit, of an allowance or of a purchase is less than 0 or not finite. |
+| `purchase-date` | error | The date of a purchase is not a date, or it is after the day of the gate. |
 | `limit-none` | error | The cost of a `metered` service has no limit. |
 | `limit-alert` | error | The only limits of a `metered` service are alerts. |
 | `limit-recharge` | error | A prepaid balance gets money automatically. |
@@ -143,6 +147,9 @@ checkSpend(SAMPLE_SPEND, SAMPLE_STACK, { today: SAMPLE_TODAY }).map((fault) => `
 | `proof-none` | error | A record has no proof. |
 | `proof-date` | error | The date of a proof is not a date, or it is after the date of the check. |
 | `proof-old` | error | A proof is older than `proofDays`. |
+| `key-provider` | error | A key part needs a provider part, and no part with a cost record needs that provider. |
+
+A key or a secret can start a cost at its provider. With `keys`, a new key of a new provider fails the gate until the account of the provider has its record. The walk from a key follows the needs, and it stops at a part of a kind of `kinds`.
 
 A record with no cost needs a proof too. Thus "this service is free" is a statement with a reader and a date, and it becomes old.
 
@@ -282,6 +289,25 @@ With the power of the home down, the alert program at home does not work, so it 
 - The part `stop` does not work when it is in `down`, or when one of its needs does not hold. `working` of the core gives the answer.
 - A stop by code with no part `stop`, or with a part that is not in the stack, is not in force.
 - The other kinds of limit do not change.
+
+## The purchases that were paid one time
+
+A price that was paid one time is not a cost of a month. Put it in `purchases` of its service. `purchaseTotal(layer, window)` gives the sum of the purchases in a window of dates.
+
+```ts
+import { purchaseTotal, type SpendLayer } from "@mark1russell7/stack-spend";
+
+declare const layer: SpendLayer; // a service with purchases of 150.5 on 2026-11-20 and 40 on 2026-11-02
+
+purchaseTotal(layer); // => 190.5
+purchaseTotal(layer, { from: "2026-11-10" }); // => 150.5
+purchaseTotal(layer, { from: "2026-11-01", to: "2026-11-10" }); // => 40
+```
+
+- The window includes its two ends. A window with no `from` or no `to` has no limit on that side.
+- A date of the window that is not a date gives a `RangeError`.
+- `serviceStates` gives the sum of the purchases of each service in `purchased`. `monthTotal` does not change.
+- A Vex program gives the sum: `layerPurchasedIn(window)` over the space of `spendSpace`, where each purchase is a node of the kind `purchase`.
 
 ## The steps of the owner
 
@@ -533,6 +559,61 @@ The limits of the stop:
 - To undo a stop, raise the amount of the budget, link the billing account again, and start each server again. The script tells the commands.
 
 The entry has no dependencies. The functions that make each request (`tokenRequest`, `projectRequest`, `billingInfoRequest`, `detachRequest` and `permissionRequest`) give the request as data. `readNotification` reads a notification, and `decideStop` gives the decision.
+
+## The capital of a plan
+
+The entry `/capital` gives the costs of spend options. An option is a record: a price interval, a running cost interval, the terms of a loan, and the risk that one unit removes. A loan is a plan with a monthly cost. It moves the principal from the money at the start to the money of each month.
+
+```ts
+import { quantity } from "@mark1russell7/quantity";
+import { loanPayment, optionCosts } from "@mark1russell7/stack-spend/capital";
+
+const loan = loanPayment({ principal: quantity(162000, "USD"), rate: 0.03875, months: 360 });
+// loan.payment is about 761.78 USD/mo, and loan.exact is the exact rational.
+
+const costs = optionCosts({
+  id: "battery",
+  title: "A home battery",
+  price: { low: quantity(12000, "USD"), high: quantity(15000, "USD") },
+  loan: { principal: quantity(10000, "USD"), rate: 0.08, months: 120 },
+  removed: { kind: "derived", value: quantity(0.0005, "{death}/(yr·{person})"), source: "A sample value." },
+});
+// costs.start is [2000, 5000] USD. costs.month holds the payment of about 121.33 USD/mo.
+```
+
+- The terms of a loan are input facts: the principal, the annual rate and the count of monthly payments.
+- `loanPayment` calculates over exact rationals. Each input is the rational of its shortest decimal text.
+- `loanBalance` gives the exact balance after a count of payments. After the last payment, the balance is 0.
+- The caller gives the removed risk as an amount with its kind: `cited`, `derived` or `unread`. An unread risk has no number.
+- The unit of the amount holds its scale, for example `micromort/(yr·{person})` for one person, or `{death}/yr` for an area. Since 0.2.0.
+- The costs are intervals from `@mark1russell7/interval`. An interval holds the exact value.
+- The entry gives facts and costs only. It gives no advice.
+
+A test compares the payment with the sample Loan Estimate H-24(B) of Regulation Z. The payment is $761.78 for each month. The principal paid in 5 years is $15,773.
+
+### The plan in a limit and an income
+
+`capitalPlan` gives a greedy plan: the order by removed risk for each share of a budget. It has two budgets: the spend limit at the start and the income of each month.
+
+```ts
+import { capitalPlan } from "@mark1russell7/stack-spend/capital";
+
+const bound = quantity(2554, "micromort/(yr·{person})"); // a sample bound: the death rate of all causes at one age
+const plan = capitalPlan({ options, limit: quantity(6000, "USD"), income: quantity(200, "USD/mo"), bound });
+// plan.order: the units in the order of purchase. plan.start and plan.month: the totals as intervals.
+// plan.removed: the total removed risk in plan.unit. plan.apart: the options that the plan does not choose.
+```
+
+- The choice is the budgeted greedy choice of `@mark1russell7/strategy-search` with two budgets.
+- Each cost is the high end of its interval, so the plan does not spend more than a budget.
+- The totals have outward rounding. A unit that takes a total past a budget is apart, with the reason `rounding`.
+- The greedy choice has no proven bound to the best plan. The gate of `strategy-search` measures the ratio of its value to the best value (`greedy-budgets.test.ts`).
+  On 200 seeded instances with two budgets, the mean ratio is 0.978, with the 95 % interval 0.971 to 0.984. The worst ratio is 0.70.
+- An option with an unread risk is apart, because it has no number. An option that costs more than a budget is apart too.
+- A free option comes first in the order.
+- Each read risk converts to the unit of the plan (`risk`, or the unit of the first read option). A risk in another scale is a problem, and the plan throws.
+- A risk above the `bound` is a problem too, because no option removes more risk than the risk there is.
+- The plan gives prices and an order of purchases only. It gives no advice.
 
 ## The read of JSON
 

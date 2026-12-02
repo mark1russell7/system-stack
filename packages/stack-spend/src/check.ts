@@ -1,5 +1,5 @@
-import { dayNumber, partsById, type Fault, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
-import { END_DAYS, type Limit, type SpendLayer } from "./layer.ts";
+import { dayNumber, partNeeds, partsById, type Fault, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
+import { END_DAYS, type Limit, type SpendKeys, type SpendLayer } from "./layer.ts";
 import { serviceStates } from "./states.ts";
 
 // The gate of the spend layer. A gate that passes tells that the cost of each part has a hard limit, with a fresh proof.
@@ -23,6 +23,8 @@ export const SPEND_CODES: readonly [
   "proof-none",
   "proof-date",
   "proof-old",
+  "key-provider",
+  "purchase-date",
 ] = [
   "service-part",
   "service-duplicate",
@@ -41,6 +43,8 @@ export const SPEND_CODES: readonly [
   "proof-none",
   "proof-date",
   "proof-old",
+  "key-provider",
+  "purchase-date",
 ];
 
 /** A code of a fault of a spend layer. */
@@ -79,7 +83,8 @@ function inDays(days: number): string {
  * - `service-duplicate`: two records name one part.
  * - `part-no-service`: a part of a kind of `kinds` has no record.
  * - `price`: a price is less than 0 or not finite, or a `fixed` plan has no price.
- * - `amount`: the amount of a limit or of an allowance is less than 0 or not finite.
+ * - `amount`: the amount of a limit, of an allowance or of a purchase is less than 0 or not finite.
+ * - `purchase-date`: the date of a purchase is not a date, or it is after `today`.
  *
  * The limits:
  * - `limit-none`: the cost of a `metered` service has no limit.
@@ -100,8 +105,12 @@ function inDays(days: number): string {
  * - `proof-date`: the date of a proof is not a date, or it is after `today`.
  * - `proof-old`: a proof is older than `proofDays`.
  *
+ * The keys, when the layer has `keys`:
+ * - `key-provider`: a key part needs a provider part, directly or through other parts, and no part with a cost record needs that provider.
+ *   Thus a new key of a new provider fails the gate until the account of the provider has its record. The field `other` is the provider.
+ *
  * The faults `price`, `amount` and `limit-stop` examine the plan after an end too.
- * The faults are in the sequence of the records, then of the parts with no record. The function is pure.
+ * The faults are in the sequence of the records, then of the parts with no record, then of the keys. The function is pure.
  *
  * @throws RangeError when `today` is not a date `YYYY-MM-DD`
  */
@@ -137,6 +146,13 @@ export function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOption
     if (service.price !== undefined && !isZeroOrMore(service.price)) add("price", at, `The price ${String(service.price)} of "${at}" is less than 0 or not finite.`);
     if (service.billing === "fixed" && service.price === undefined) add("price", at, `The service "${at}" has a fixed price, and its record gives no price.`);
     if (service.allowance !== undefined && !isZeroOrMore(service.allowance)) add("amount", at, `The allowance ${String(service.allowance)} of "${at}" is less than 0 or not finite.`);
+    for (const purchase of service.purchases ?? []) {
+      const what = purchase.what === undefined ? "a purchase" : `the purchase "${purchase.what}"`;
+      if (!isZeroOrMore(purchase.amount)) add("amount", at, `The amount ${String(purchase.amount)} of ${what} of "${at}" is less than 0 or not finite.`);
+      const day = dayNumber(purchase.date);
+      if (day === undefined) add("purchase-date", at, `The date "${purchase.date}" of ${what} of "${at}" is not a date of the form YYYY-MM-DD.`);
+      else if (day > today) add("purchase-date", at, `The date ${purchase.date} of ${what} of "${at}" is after the date of the check, ${options.today}.`);
+    }
     const limits: readonly Limit[] = service.limits ?? [];
     for (const limit of [...limits, ...(service.wanted === undefined ? [] : [service.wanted])]) examine(limit, at, "");
     const recharges = limits.some((limit) => limit.kind === "prepaid" && limit.recharge === true);
@@ -188,5 +204,44 @@ export function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOption
   for (const part of stack.parts) {
     if (kinds.has(part.kind) && !seen.has(part.id)) add("part-no-service", part.id, `The part "${part.id}" has the kind "${part.kind}", and it has no cost record.`);
   }
+  if (layer.keys !== undefined) {
+    for (const [key, provider] of keyProviders(layer, stack, seen, layer.keys)) {
+      add("key-provider", key, `The part "${key}" uses the provider "${provider}", and no part with a cost record needs "${provider}". A new key can thus start a cost with no limit.`, provider);
+    }
+  }
   return faults;
+}
+
+/**
+ * This function gives each pair of a key part and a provider part that no cost record covers.
+ * The walk starts at each part of a kind of `keys.kinds` and follows the needs. It stops at a part of a kind of `kinds`, because that part has its own record.
+ * A provider part is covered when a part with a cost record needs it directly.
+ */
+function keyProviders(layer: SpendLayer, stack: Stack, recorded: ReadonlySet<string>, keys: SpendKeys): [string, string][] {
+  const parts = partsById(stack);
+  const billed = new Set(layer.kinds);
+  const providers = new Set(keys.providers);
+  const covered = new Set<string>();
+  for (const [id, part] of parts) if (recorded.has(id)) for (const need of partNeeds(part)) covered.add(need);
+  const pairs: [string, string][] = [];
+  const keyKinds = new Set(keys.kinds);
+  for (const [id, part] of parts) {
+    if (!keyKinds.has(part.kind)) continue;
+    const seen = new Set<string>([id]);
+    const next = partNeeds(part);
+    const found = new Set<string>();
+    for (let item = next.pop(); item !== undefined; item = next.pop()) {
+      if (seen.has(item)) continue;
+      seen.add(item);
+      const needed = parts.get(item);
+      if (needed === undefined || billed.has(needed.kind)) continue;
+      if (providers.has(needed.kind)) {
+        if (!covered.has(item)) found.add(item);
+        continue;
+      }
+      next.push(...partNeeds(needed));
+    }
+    for (const provider of [...found].sort()) pairs.push([id, provider]);
+  }
+  return pairs;
 }

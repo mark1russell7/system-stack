@@ -1,6 +1,6 @@
 import type { Source } from "@mark1russell7/guidebook";
 import type { GammaRates } from "@mark1russell7/rigor-statistics";
-import type { DurationBand, Part, Survival } from "@mark1russell7/system-stack";
+import type { DurationBand, DurationCounts, DurationSums, Part, Survival } from "@mark1russell7/system-stack";
 
 // The model of the hazard cases: the reference parts of the public supplies, the sources, the cuts and the laws of their durations.
 
@@ -11,6 +11,7 @@ export type IsoDate = string;
  * The reference parts: the public supplies that a hazard case can stop. Each part is one failure domain of many stacks.
  * A part of a stack that needs a public supply names one of these ids in its needs. Or the option `parts` of `hazardCase` maps the id.
  * The `kind` of each part is the kind of a part of system-stack.
+ * Since 0.7.20, the list has the payments, the freight, the law and order, the broadcast and the income: the variables of society beside the utilities.
  */
 export const SUPPLY_PARTS: readonly Part[] = [
   { id: "power.grid", kind: "power", name: "The power grid" },
@@ -25,6 +26,11 @@ export const SUPPLY_PARTS: readonly Part[] = [
   { id: "cash.retail", kind: "cash", name: "The banks and the cash machines" },
   { id: "care.local", kind: "care", name: "The hospitals and the pharmacies" },
   { id: "home.dwelling", kind: "dwelling", name: "The home and the things in it" },
+  { id: "pay.network", kind: "pay", name: "The card and electronic payments" },
+  { id: "freight.supply", kind: "freight", name: "The freight that fills the shops again" },
+  { id: "law.order", kind: "law", name: "The police, the courts and the emergency services" },
+  { id: "broadcast.public", kind: "broadcast", name: "The radio and TV broadcast, and the public alert path" },
+  { id: "work.income", kind: "work", name: "The jobs and the income of a household" },
 ];
 
 /** The regions of a source: the scheme of the codes and each code that the source covers. */
@@ -104,6 +110,17 @@ export interface DurationLaw {
    * Each code is a code of `curves`. A law with no bands, or a region with no band, has no read of its sampling error.
    */
   readonly bands?: Readonly<Record<string, DurationBand>> | undefined;
+  /**
+   * The Kaplan-Meier table of the curve of each region, by the code of the region. Since 0.7.14.
+   * Each code is a code of `curves`. A law with no counts, or a region with no counts, has no interval of a change of its chance.
+   */
+  readonly counts?: Readonly<Record<string, DurationCounts>> | undefined;
+  /**
+   * The Greenwood sums of the curve of each region, by the code of the region (`DurationSums` of the core). Since 0.7.17.
+   * Each array has one sum for each point of the curve of its region, in the same order. It is the short form of `counts`.
+   * A law with no sums and no counts, or a region with neither, has no interval of a change of its chance.
+   */
+  readonly sums?: Readonly<Record<string, DurationSums>> | undefined;
 }
 
 /** No law of a duration: no source with a law is read yet. A cut with no law has no curve, so its draws are no read, not a pass. */
@@ -175,6 +192,26 @@ export interface HazardCut {
    * A cut with `follows` has no law of its own. `hazardCase` gives it the curve of the cause with the shift of the terms.
    */
   readonly follows?: Follows | undefined;
+  /**
+   * The share of the part that the cut stops in the case, when a source gives it. Since 0.7.19.
+   * A cut with no share stops the part at each end, a full cut.
+   */
+  readonly share?: CitedShare | undefined;
+}
+
+/**
+ * The share of a part that a cut stops: the chance that the cut stops the part, given the case. Since 0.7.19.
+ * Example: the share of the cell sites out of service in the area of a storm, from the reports of the operators.
+ * The text `says` tells how the ends come from the claims, in own words. Each claim names a source.
+ */
+export interface CitedShare {
+  /** The low end, in [0, 1]. */
+  readonly low: number;
+  /** The high end, in [`low`, 1]. A source that cannot exclude a full cut gives 1. */
+  readonly high: number;
+  readonly says: string;
+  /** The claims of the sources of the share. A share has one claim or more. */
+  readonly claims: readonly Claim[];
 }
 
 /**

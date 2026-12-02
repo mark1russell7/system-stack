@@ -6,12 +6,16 @@ import {
   cropOf,
   datesOf,
   harvestPerArea,
+  homeYieldOf,
   parseUsualDates,
   parseVegetableDates,
   seasonOf,
   USUAL_DATES,
   YIELD_CATALOG,
   YIELD_CROPS,
+  type HomeRows,
+  type HomeYield,
+  type NoRead,
   type UsualRow,
   type YieldCatalog,
 } from "./index.ts";
@@ -174,6 +178,83 @@ describe("checkYields", () => {
     const sources = YIELD_CATALOG.sources.map((source) => (source.id === "nass-pots-2024" ? { ...source, license: "no-such-license" as never } : source));
     expect(checkYields({ ...YIELD_CATALOG, sources }).length).toBeGreaterThan(0);
   });
+
+  it("keeps the evidence of the grant of reuse with credit (M2-grow-home-license)", () => {
+    const vce = YIELD_CATALOG.sources.find((source) => source.id === "vce-426-331");
+    expect(vce?.license).toBe("reuse-with-credit");
+    expect(vce?.note).toContain("reprint");
+    const bare = YIELD_CATALOG.sources.map((source) => (source.id === "vce-426-331" ? { ...source, note: "" } : source));
+    expect(checkYields({ ...YIELD_CATALOG, sources: bare }).map((each) => `${each.code} ${each.id}`)).toEqual(["missing-field vce-426-331"]);
+  });
+});
+
+describe("the yields of a home garden (M2-grow-home)", () => {
+  const potato = cropOf("potato");
+  const rows = potato.home as HomeRows;
+  const withHome = (home: unknown): YieldCatalog => ({
+    ...YIELD_CATALOG,
+    crops: [...YIELD_CATALOG.crops.filter((crop) => crop.id !== "potato"), { ...potato, home: home as HomeRows }],
+  });
+  const codes = (catalog: YieldCatalog): string[] => checkYields(catalog).map((each) => each.code);
+  const read = (id: string): HomeYield => homeYieldOf(cropOf(id)) as HomeYield;
+
+  it("gives the harvest and the seed of each m^2 from the rows of the guide", () => {
+    // A 10-ft row is 3.048 m long. The rows of potatoes are 24 to 42 in apart, so a row is 1.858 to 3.252 m^2.
+    const potatoes = read("potato");
+    expect(potatoes.harvest.unit).toBe("kg/m^2");
+    expect(potatoes.harvest.low).toBeCloseTo(1.39498, 4);
+    expect(potatoes.harvest.high).toBeCloseTo(4.88243, 4);
+    expect(potatoes.seed).toMatchObject({ unit: "kg/m^2" });
+    expect((potatoes.seed as HomeYield["harvest"]).low).toBeCloseTo(0.139498, 5);
+    expect((potatoes.seed as HomeYield["harvest"]).high).toBeCloseTo(0.244121, 5);
+    // Slips and transplants are a count of plants.
+    const slips = read("sweet-potato").seed as HomeYield["harvest"];
+    expect(slips.unit).toBe("plant/m^2");
+    expect(slips.low).toBeCloseTo(4.03647, 4);
+    expect(slips.high).toBeCloseTo(6.45835, 4);
+    expect(read("cabbage").harvest.high).toBeCloseTo(8.13738, 4);
+    // 1/20 oz of carrot seed in a 10-ft row.
+    expect((read("carrot").seed as HomeYield["harvest"]).high).toBeCloseTo(0.00305152, 7);
+    // The high end of potatoes in a home garden is below the field mean of the United States.
+    expect(potatoes.harvest.high).toBeLessThan(harvestPerArea(potato));
+  });
+
+  it("gives a no read for dry beans and for a crop with no home rows", () => {
+    expect(homeYieldOf(cropOf("pinto-bean"))).toMatchObject({ read: false });
+    expect((homeYieldOf(cropOf("pinto-bean")) as NoRead).why).toContain("no dry beans");
+    expect(homeYieldOf({ ...potato, home: undefined })).toMatchObject({ read: false });
+  });
+
+  it("gives a bed the low or the high end of a home garden", () => {
+    const [idaho] = datesOf("potato", "Idaho").filter((row) => row.crop === "Potatoes, fall");
+    const input = { id: "home-bed", crop: "potato", area: { value: 4, unit: "m^2" }, dates: idaho!, seed: { resource: "seed.potato", amount: 0.2 } };
+    expect(bedOf({ ...input, harvest: "home-low" }).converter.gives.amount).toBeCloseTo(1.39498, 4);
+    expect(bedOf({ ...input, harvest: "home-high" }).converter.gives.amount).toBeCloseTo(4.88243, 4);
+    expect(bedOf({ ...input, harvest: "field" }).converter.gives.amount).toBeCloseTo(5.0887, 4);
+    expect(() => bedOf({ ...input, crop: "pinto-bean", harvest: "home-low" })).toThrow(RangeError);
+    expect(() => bedOf({ ...input, harvest: "home-middle" as never })).toThrow(RangeError);
+  });
+
+  it("refuses home rows with a bad range, unit, length, record or reason", () => {
+    expect(codes(withHome({ ...rows, harvest: { ...rows.harvest, low: 30 } }))).toContain("yields-home");
+    expect(codes(withHome({ ...rows, harvest: { ...rows.harvest, low: 0 } }))).toContain("yields-home");
+    expect(codes(withHome({ ...rows, harvest: { ...rows.harvest, unit: "L" } }))).toEqual(["yields-home"]);
+    expect(codes(withHome({ ...rows, harvest: { ...rows.harvest, per: { amount: 1, unit: "kg" } } }))).toEqual(["yields-home"]);
+    expect(codes(withHome({ ...rows, spacing: { ...rows.spacing, unit: "lb" } }))).toEqual(["yields-home"]);
+    expect(codes(withHome({ ...rows, seed: { ...(rows.seed as HomeRows["harvest"]), unit: "slip" } }))).toEqual(["yields-home"]);
+    expect(codes(withHome({ ...rows, seed: { read: false, why: " " } }))).toEqual(["yields-home"]);
+    expect(codes(withHome({ read: false, why: "" }))).toEqual(["yields-home"]);
+    expect(codes(withHome("rows"))).toEqual(["yields-home"]);
+    expect(codes(withHome({ ...rows, spacing: 24 }))).toEqual(["yields-home"]);
+  });
+
+  it("refuses a value of the home rows that its fact does not give, or that names no fact", () => {
+    expect(codes(withHome({ ...rows, spacing: { ...rows.spacing, high: 40 } }))).toEqual(["yields-fact"]);
+    expect(codes(withHome({ ...rows, harvest: { ...rows.harvest, fact: "no.such-fact" } }))).toEqual(["yields-fact"]);
+    // A seed that is a no read with its reason, and a count of plants, pass.
+    expect(codes(withHome({ ...rows, seed: { read: false, why: "The guide gives no seed." } }))).toEqual([]);
+    expect(codes(withHome({ ...rows, seed: { ...(rows.seed as HomeRows["harvest"]), unit: "plant" } }))).toEqual([]);
+  });
 });
 
 describe("bedOf", () => {
@@ -189,6 +270,14 @@ describe("bedOf", () => {
     expect(bed.energy.amount).toBeCloseTo(770, 9);
     // An area in another unit gives the same runs.
     expect(bedOf({ ...input, area: { value: 1, unit: "ha" } }).converter.season.runs).toBeCloseTo(10_000, 6);
+  });
+
+  it("gives the raw use of the harvest from the supply catalog (M2-grow-cook)", () => {
+    // People cook potatoes, and eat carrots and cabbage raw. The catalog has no read of the raw use of sweet potatoes.
+    expect(bedOf(input).raw).toBe(false);
+    expect(bedOf({ ...input, crop: "carrot" }).raw).toBe(true);
+    expect(bedOf({ ...input, crop: "cabbage" }).raw).toBe(true);
+    expect(bedOf({ ...input, crop: "sweet-potato" }).raw).toBeUndefined();
   });
 
   it("refuses a seed of 0, an area that is not an area and a crop that the catalog does not have", () => {

@@ -8,5 +8,8 @@ describe("the entry", () => {
     expect(entry.calorieNeed).toBeTypeOf("function");
     expect(entry.householdFragment).toBeTypeOf("function");
     expect(entry.cookFragment).toBeTypeOf("function");
+    expect(entry.waterTreatFragment).toBeTypeOf("function");
+    expect(entry.heatStoveFragment).toBeTypeOf("function");
+    expect(entry.rainCatchFragment).toBeTypeOf("function");
   });
 });

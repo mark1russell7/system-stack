@@ -22,7 +22,7 @@ The generator starts with the gate. A layer with an error gives no script.
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-setup` | The records of a layer, the order of the profiles, the gate, the generator of the script and a sample. |
+| `@mark1russell7/stack-setup` | The records of a layer, the order of the profiles, the gate, the generator of the script, the writer of the answer files of the installers and a sample. |
 | `@mark1russell7/stack-setup/schema` | `setupSchema`, the zod schema of a layer, with `parseSetup`. |
 | `@mark1russell7/stack-setup/add-on` | `setupAddOn`, the add-on in the form of the layer contract of the core. |
 
@@ -108,9 +108,9 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-profile-twice` | error | The layer has two profiles with one name. |
 | `setup-step-twice` | error | A profile has two steps with one `id`. |
 | `setup-part` | error | The part of a profile is not a part of the stack. |
-| `setup-host` | error | A profile names no host, or a host that is not a part of the stack. |
+| `setup-host` | error | A profile names no host. Or a profile or an install record names a host that is not a part of the stack. |
 | `setup-variable` | error | A text reads a variable that the layer does not have. |
-| `setup-secret-exposed` | error | A sensitive variable is in a unit, in the arguments of a command or in a file that each user can read. |
+| `setup-secret-exposed` | error | A sensitive variable is in a unit, in the arguments of a command or in a file that each user can read. Or the variable of a root password hash is not sensitive. |
 | `setup-text` | error | A text has the character NUL, or a key is not one line. |
 | `setup-path` | error | A path is not an absolute path of the safe characters. |
 | `setup-path-twice` | error | Two steps of one host write one path, or a step writes a path in the folder of an `archive` step. |
@@ -122,6 +122,8 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-archive` | error | The folder of an archive is not the folder of an app in `/opt`, `/srv` or `/usr/local`. Or its mark is not in the folder, or its count to strip is not 0 to 16. |
 | `setup-program` | error | A command is empty, or its first argument is not a literal program. |
 | `setup-cycle` | error | The parts of the profiles of one host need each other. |
+| `setup-install` | error | A field of an install record does not have its form. |
+| `setup-install-twice` | error | The layer has two install records for one host. |
 | `setup-variable-unused` | warning | No step reads a variable. |
 | `setup-empty` | warning | A profile has no step, or a package step names no package. |
 
@@ -158,6 +160,70 @@ sudo env APP_TOKEN="$APP_TOKEN" sh setup.sh check
 Each step writes one line: `ok`, `change` or `changed`, and the address of the step. The last line gives the count of the changes.
 
 In the mode `check`, a step with a change also writes one line on the standard error, for example `check: app.node: the condition 5 of the check fails`. The number is the code of `return` after the condition in the check function of the step.
+
+## The install of the system
+
+The script sets up a host that has its system. Before the script, an installer puts the system on the host with no question. The field `installs` of a layer has one install record for each host that has one.
+
+| System | The installer | The answer file |
+| --- | --- | --- |
+| `proxmox-ve` | The automatic installer of Proxmox VE 8.4 or later | `answer.toml` |
+| `debian` | The Debian installer with a preseed file | `preseed.cfg` |
+
+A record has the host name, the domain, the time zone, the keyboard, the country, the network and the SSH keys of root. It also names the disks that the installer erases. Each other disk keeps its data.
+
+```ts
+import { installAnswer, type ProxmoxInstall } from "@mark1russell7/stack-setup";
+
+const install: ProxmoxInstall = {
+  system: "proxmox-ve",
+  host: "host-a",
+  hostname: "pve-a",
+  domain: "example.test",
+  timezone: "UTC",
+  keyboard: "us",
+  country: "us",
+  rootPasswordHash: { $var: "ROOT_HASH" },
+  keys: ["ssh-ed25519 AAAA... owner"],
+  network: { source: "dhcp" },
+  disks: { filter: { ID_PATH: "pci-0000:01:00.0-nvme-1" } },
+  filesystem: "ext4",
+  mailto: "root@localhost",
+};
+const layer = { schema: "setup/1" as const, variables: [{ name: "ROOT_HASH", sensitive: true }], profiles: [], installs: [install] };
+const answer = installAnswer(layer, "host-a", { ROOT_HASH: process.env.ROOT_HASH ?? "" });
+```
+
+- The record holds no password. The field `rootPasswordHash` reads a sensitive variable, and the writer gets its value. The value is a crypt(3) hash, for example the output of `mkpasswd`.
+- The answer file holds the hash. Write it to a file that only its owner can read, and keep it out of each repository.
+- A kernel name, for example `nvme0n1`, can change between boots on a host with two or more disks of one kind. A filter on `ID_PATH` names the slot, and it does not change.
+- Check `answer.toml` with `proxmox-auto-install-assistant validate-answer` before the install.
+- The gate examines the form of each record. `installAnswer` does not start the gate: start `checkSetup` first.
+
+### The install image of Proxmox VE
+
+The workflow `install-image` prepares the ISO of Proxmox VE for an install with no question. The image holds no answer file and no secret, so one image serves each host. The installer reads `answer.toml` from a FAT32 partition with the label `PROXMOX-AIS`.
+
+1. Start the workflow with `gh workflow run install-image.yml`.
+2. Wait for the job `boot`. It installs the image in a virtual machine with a test answer, and it fails if the disk has no system.
+3. Download the artifact `install-image`. Compare the SHA-256 sum of the ISO with its file `.sha256`.
+4. Write the ISO to a USB stick in DD mode, for example with Rufus.
+5. Format a second USB stick as FAT32 with the label `PROXMOX-AIS`. Copy `answer.toml` to its root folder.
+6. Put the two sticks in the host, and start the host from the first stick. The installer erases the disks that the answer file names.
+
+### The install image of Debian
+
+The workflow `debian-image` prepares the netinst ISO of Debian for an install with no question. The image holds no preseed answer and no secret, so one image serves each host. A loader in the image reads `preseed.cfg` from the root folder of a FAT32 USB stick.
+
+1. Start the workflow with `gh workflow run debian-image.yml`.
+2. Wait for the jobs `boot`. They install the image in a virtual machine with a test preseed file, with BIOS and with UEFI. A job fails if the disk has no system with the host name of the test file.
+3. Download the artifact `debian-image`. Compare the SHA-256 sum of the ISO with its file `.sha256`.
+4. Write the ISO to a USB stick in DD mode, for example with Rufus.
+5. Format a second USB stick as FAT32, for example with the label `PRESEED`. Copy `preseed.cfg` to its root folder.
+6. Put the two sticks in the host, and start the host from the first stick. The installer erases the disk that the preseed file names.
+
+- The loader waits 60 seconds for the stick. With no stick, the installer asks each question, and it erases no disk without a question.
+- The loader removes the carriage returns of a file that Windows wrote.
 
 ## The test on a host
 

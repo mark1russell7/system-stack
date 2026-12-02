@@ -78,7 +78,8 @@ export function bestShare(input: ShareInput): Share | undefined {
     { sense: "min", coefficients: dense(least, program.count) },
     { sense: "min", coefficients: dense(fewestRow(block.runs), program.count) },
   ];
-  const solved = solveLexicographic(program.constraints(), objectives);
+  // Each later stage starts from the optimal basis of the stage before it (M2-linear-warm-start). The program has one draw.
+  const solved = solveLexicographic(program.constraints(), objectives, { warm: true });
   // The point 0 is feasible, and the later objectives are not less than 0. Thus only an unbounded first stage has no optimum.
   if (solved.status !== "optimal") return undefined;
 

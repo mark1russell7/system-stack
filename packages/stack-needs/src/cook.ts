@@ -1,51 +1,14 @@
 import type { Source } from "@mark1russell7/guidebook";
-import { fuelEnergyPerMass, giftsOf, cookWater, quickSoakWater, soakWater, unsoakedCookWater, type CitedRate, type CitedSpan, type HeatingValue, type RateBound, type StoveFacts, type StoveFactor, type StoveYield, type SupplyCatalog, type SupplyProduct } from "@mark1russell7/market/supplies";
+import { cookTimeMass, foodEnergyPerMass, fuelEnergyPerMass, giftsOf, cookWater, quickSoakWater, soakWater, unsoakedCookWater, type CitedSpan, type HeatingValue, type RateBound, type StoveFacts, type SupplyCatalog, type SupplyProduct, type SupplyResource } from "@mark1russell7/market/supplies";
 import { valueIn, type Quantity } from "@mark1russell7/quantity";
 import { FOOD_NEED, FORMULA_POWDER, STORED_WATER } from "./uses.ts";
+import { inUnit, stoveOf, stoveRate, yieldHeat } from "./stove.ts";
+import { BOIL_CELSIUS, WATER_DENSITY_MAX, WATER_SPECIFIC_HEAT, type CookConstant } from "./water-facts.ts";
 
 // The water and the fuel to cook the dry food of a buy list, as converters of an endurance layer.
 // One run of a converter is one pot: the dry food, the cook water and the fuel of the pot give the food energy of the pot.
 // Thus a dry food with no fuel or no water gives no meal. The records have the form of `Converter` of stack-endurance.
 // Each value comes from a cited fact of the catalog, a cited input or a cited constant. A missing fact gives a no read.
-
-/** The source of the specific heat of water: the NIST Guide to the SI (Special Publication 811). It is a work of the United States federal government. */
-export const NIST_SI_GUIDE_SOURCE: Source = {
-  id: "nist-sp-811",
-  title: "NIST Guide to the SI (Special Publication 811), Appendix B.8 and footnotes",
-  url: "https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8",
-  license: "us-public-domain",
-  checked: "2026-11-24",
-  by: "National Institute of Standards and Technology",
-  terms: "https://www.nist.gov/oism/copyrights",
-  note: "The footnotes are at https://www.nist.gov/pml/special-publication-811/nist-guide-si-footnotes.",
-};
-
-/** The source of the density of water: the page Water Density of the USGS Water Science School. It is a work of the United States federal government. */
-export const USGS_WATER_DENSITY_SOURCE: Source = {
-  id: "usgs-water-density",
-  title: "Water Density, USGS Water Science School",
-  url: "https://www.usgs.gov/special-topics/water-science-school/science/water-density",
-  license: "us-public-domain",
-  checked: "2026-11-24",
-  by: "U.S. Geological Survey",
-  terms: "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
-};
-
-/**
- * The source of the check of the range of the specific heat: the fluid data of water in the NIST Chemistry WebBook (Standard Reference Data 69).
- * NIST keeps the copyright of its standard reference data (15 USC 290e). Its terms do not permit a copy without prior permission, and they tell nothing about facts.
- * The model takes only facts from it, with a citation. That use rests on US law, which gives no copyright to facts. It does not rest on the terms of NIST.
- */
-export const NIST_WEBBOOK_WATER_SOURCE: Source = {
-  id: "nist-webbook-fluid-water",
-  title: "Thermophysical Properties of Fluid Systems, NIST Chemistry WebBook (SRD 69), water, isobaric data at 0.101325 MPa",
-  url: "https://webbook.nist.gov/chemistry/fluid/",
-  license: "all-rights-reserved",
-  checked: "2026-11-24",
-  by: "National Institute of Standards and Technology",
-  terms: "https://www.nist.gov/srd/public-law",
-  note: "The data of water come from the IAPWS-95 formulation. The table read is water, isobaric, 0.101325 MPa, 0 °C to 99.9 °C in steps of 10 °C.",
-};
 
 /**
  * The source of the elevation limit of the cook time: Guide 1 of the USDA Complete Guide to Home Canning. It is a work of the United States federal government.
@@ -62,75 +25,6 @@ export const USDA_CANNING_GUIDE_SOURCE: Source = {
   sha256: "60d1e1a74a9fe61c19e6f5312a76d291905a8ca51b28d0def04c677294416d86",
 };
 
-/** The check of a cited constant against a second source. */
-export interface CookCheck {
-  readonly source: Source;
-  readonly locator: string;
-  /** What the second source shows about the value. */
-  readonly note: string;
-}
-
-/** A physical constant of the cook model, with its source and the place of the value in the source. */
-export interface CookConstant {
-  readonly value: number;
-  readonly unit: string;
-  readonly source: Source;
-  readonly locator: string;
-  /** How the value comes from the source. */
-  readonly note: string;
-  /** The check of the value against a second source. */
-  readonly check?: CookCheck;
-}
-
-/**
- * The mean specific heat of liquid water from 0 °C to 100 °C: 4.19002 kJ/(kg.K).
- * The NIST Guide to the SI gives 4.190 02 J for the calorie (mean). The common definition of that calorie is the mean over this range.
- * SP 811 does not state the range. Its footnote 10 tells that the calorie is the energy to raise 1 g of water by 1 kelvin.
- *
- * The check of the range comes from the enthalpy of liquid water at 0.101325 MPa in the NIST Chemistry WebBook.
- * The mean from 0.01 °C to the boil (99.9743 °C) is 4.19104 kJ/(kg.K), 0.024% above this value.
- * From a start of 10 °C to 30 °C, the heat of the rise is within 0.02% of the table.
- * The specific heat of water is higher near the boil. Thus from a warmer start, the value gives less heat than the table. From 90 °C, it gives 0.48% less.
- * The error of the stove share is much larger. For example, the adverse factor of a stove is a factor of 3 to 4.
- * The model also heats the dry food with this value, above the specific heat of a dry food. That term holds the heat of the pot above the true value.
- */
-export const WATER_SPECIFIC_HEAT: CookConstant = {
-  value: 4.19002,
-  unit: "kJ/(kg.K)",
-  source: NIST_SI_GUIDE_SOURCE,
-  locator: "Appendix B.8, row calorie (mean): 4.190 02 E+00 J. Footnotes, footnote 10: the energy to raise 1 gram of water by 1 °C.",
-  note: "The calorie (mean) in joules, for 1 g of water and 1 K. By its common definition, the mean is over the range from 0 °C to 100 °C. SP 811 does not state the range.",
-  check: {
-    source: NIST_WEBBOOK_WATER_SOURCE,
-    locator: "Water, isobaric data at 0.101325 MPa, column Enthalpy (kJ/kg) of the liquid: 0.103208 at 0.0100 °C, 377.106 at 90.0100 °C, 419.058 at 99.9743 °C.",
-    note: "The mean from 0.01 °C to the boil is (419.058 - 0.103208) / 99.9643 = 4.19104 kJ/(kg.K), 0.024% above the value. From 90.01 °C, the value gives 0.48% less heat than the table.",
-  },
-};
-
-/**
- * The largest density of liquid water: 1 kg/L. The USGS table gives 1.00000 g/cm3 at 4.0 °C, its largest value.
- * Thus 1 L of cook water is 1 kg or less.
- */
-export const WATER_DENSITY_MAX: CookConstant = {
-  value: 1,
-  unit: "kg/L",
-  source: USGS_WATER_DENSITY_SOURCE,
-  locator: "Table of the density and the weight of water by temperature, row 39.2 °F/4.0 °C: 1.00000 g/cm3",
-  note: "The largest density of the table, from 0 °C to 100 °C. Each other row is less.",
-};
-
-/**
- * The least density of liquid water from 0 °C to 100 °C: 0.95865 kg/L. The USGS table gives 0.95865 g/cm3 at 100 °C, its least value.
- * Thus 1 L of the test water of a boil yield is 0.95865 kg or more. The least mass of the test water gives the most fuel for each kg of the pot.
- */
-export const WATER_DENSITY_MIN: CookConstant = {
-  value: 0.95865,
-  unit: "kg/L",
-  source: USGS_WATER_DENSITY_SOURCE,
-  locator: "Table of the density and the weight of water by temperature, row 212 °F/100 °C: 0.95865 g/cm3",
-  note: "The least density of the table, from 0 °C to 100 °C. Each other row is more.",
-};
-
 /**
  * The lowest elevation where the cited cook times stop being enough: 1000 ft, which is 304.8 m. Since 0.10.6.
  * The cook times of the catalog are for a boil at sea level. USDA Guide 1 tells that a sea-level time gives spoilage from 1000 ft, because water boils at a lower temperature.
@@ -143,14 +37,6 @@ export const SEA_LEVEL_TIME_ELEVATION: CookConstant = {
   locator: "Page 1-10, Process adjustments at high altitudes: the process time for sea level is not enough at altitudes of 1,000 feet or more, because water boils at lower temperatures.",
   note: "1000 ft times 0.3048 m/ft is 304.8 m. The guide gives the limit for the process time of canning. The model applies the same limit to the cook time of a dry food in boiling water.",
 };
-
-/**
- * The temperature at the end of the heat to boil, in °C.
- * Water boils at a lower temperature at a high place. Then the heat is less, and 100 °C gives more heat than the true boil.
- * But the cook time is longer there. From `SEA_LEVEL_TIME_ELEVATION`, the cook time and the fuel are a no read.
- * Below sea level, water boils above 100 °C, so the heat is a no read.
- */
-export const BOIL_CELSIUS = 100;
 
 /** The elevation of the cook, with the citation of the caller, for example the elevation of the home. Since 0.10.6. */
 export interface CookElevation {
@@ -199,6 +85,12 @@ export interface CookFragmentInput {
   readonly catalog: SupplyCatalog;
   /** The count of units of each product of the buy list, by the `id` of the product. */
   readonly units: Readonly<Record<string, number>>;
+  /**
+   * The food resources to cook from their own cook facts and food energy, by the code of the resource. Since 0.11.4.
+   * An example is the harvest of a garden bed of stack-yields, for example `food.potato`. Each resource is a food in a unit of mass.
+   * A resource with no cook water, no cook time or no food energy gives a no read, not 0.
+   */
+  readonly foods?: readonly string[] | undefined;
   /** The stove: the `id` of a product of the catalog with stove facts, or the cited stove facts of the caller. */
   readonly stove: string | StoveFacts;
   /**
@@ -245,6 +137,7 @@ export type CookRead = { readonly read: true; readonly value: number; readonly u
 
 /** The cook values of one dry food of the buy list, for one pot. */
 export interface CookLine {
+  /** The `id` of the product. For a food of the input `foods`, it is the code of the resource. */
   readonly product: string;
   /** The dry resource of the product, for example `food.rice-white-dry`. */
   readonly resource: string;
@@ -280,6 +173,7 @@ export interface CookLine {
    * The time of the stove for one pot: the boil time and the high end of the cook time, in `min`.
    * With the quick soak, it also has the boil time of the soak water and the high end of its boil span. The stand time is off the stove.
    * With no soak, the cook time of a soaked food is `unsoakedTime` of market.
+   * A cook time for a mass of the food (the field `per` of market) is that time times the batch, divided by that mass. Since 0.11.3.
    * A stove rate with the bound `least` gives a most time, with `bound: "most"`. A limit of the runs of the stove in a day can use it.
    */
   readonly minutes: CookRead;
@@ -331,102 +225,17 @@ export interface CookFragmentResult {
   readonly read: boolean;
 }
 
-/** This function gives the value of an amount in a unit, or `undefined` when the units do not convert. */
-function inUnit(value: number, from: string, to: string): number | undefined {
-  try {
-    const out = valueIn({ value, unit: from }, to);
-    return Number.isFinite(out) ? out : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** A fuel rate of a stove, in an energy or in a mass for each minute. */
-type StoveRate = { readonly kind: "energy"; readonly perMin: number } | { readonly kind: "mass"; readonly perMin: number };
-
-/** This function gives a cited temperature of a boil yield in °C, or `undefined` when the value is not a finite number with a fact. */
-function citedCelsius(value: unknown): number | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const { celsius, fact } = value as { readonly celsius?: unknown; readonly fact?: unknown };
-  return typeof celsius === "number" && Number.isFinite(celsius) && typeof fact === "string" ? celsius : undefined;
-}
-
-/**
- * This function gives the heat that 1 kg of fuel puts into the test water of a boil yield, in `kJ/kg`. Else it gives the reason of a no read.
- * The test water takes `WATER_DENSITY_MIN`. Thus the heat is not more than the true heat, so the fuel is not less.
- * The rise goes from the cited start to the cited end of the test, the boil point at the place of the test.
- * A warmer start or a colder end gives less heat. Thus each one needs its citation, and a yield with no cited start or end gives a no read.
- * An end of `BOIL_CELSIUS` is not a default: at a high place the test water boils at less, and that default gives too little fuel.
- * A yield with the bound `most` is a best case, so it gives too little fuel and a no read. A yield with the bound `least` or no bound gives a read.
- *
- * The adverse factor of the stove multiplies the boil fuel: cold, snow melt and wind take more fuel than the calm test.
- * The factor is relative to the cited calm yield. Thus the heat of 1 kg of fuel is the calm heat over the factor.
- * - A factor with the bound `most` gives the boil fuel at the top of its cited range. It also takes a yield with the bound `most`.
- *   The fuel is an estimate, not a proven upper limit: a source can give a typical range, not a ceiling.
- * - A factor with a typical range (`typical`) and no bound is an estimate in that range. It also takes a yield with the bound `most`.
- *   The function also gives the heat at each end of the range (`spread`), so a line can show the fuel at each end.
- * - A factor with no bound and no range is the value. It takes a yield with the bound `least` or no bound, as the calm case does.
- * - A factor with the bound `least` gives too little fuel, so it gives a no read. So does a factor that is not a finite number of 1 or more.
- * - A factor with a bound and a range, a range that is not `1 <= low <= high`, or a factor outside its range gives a no read.
- */
-function yieldHeat(
-  boil: StoveYield,
-  adverse: StoveFactor | undefined,
-): { readonly perKg: number; readonly spread?: { readonly atLow: number; readonly atHigh: number } } | { readonly why: string } {
-  const factorBound: unknown = adverse !== undefined && "bound" in adverse ? adverse.bound : undefined;
-  const factor: unknown = adverse?.factor;
-  if (adverse !== undefined) {
-    if (typeof factor !== "number" || !Number.isFinite(factor) || !(factor >= 1))
-      return { why: `The adverse factor of the stove is ${String(factor)}. It must be a finite number of 1 or more.` };
-    if (factorBound !== undefined && factorBound !== "most")
-      return { why: `The adverse factor of the stove has the bound ${String(factorBound)}. Only a factor with the bound most or no bound gives the boil fuel.${factorBound === "least" ? " A least factor gives too little fuel." : ""}` };
-  }
-  // The typical range of the factor. The check of the range stays, because a catalog of a caller can have a bad value.
-  const typical: unknown = adverse !== undefined && "typical" in adverse ? adverse.typical : undefined;
-  let range: { readonly low: number; readonly high: number } | undefined;
-  if (typical !== undefined) {
-    if (factorBound !== undefined) return { why: "The adverse factor of the stove has a bound and a typical range. A typical range is not a bound, so the factor must have only one of the two." };
-    const low: unknown = typeof typical === "object" && typical !== null && "low" in typical ? typical.low : undefined;
-    const high: unknown = typeof typical === "object" && typical !== null && "high" in typical ? typical.high : undefined;
-    if (typeof low !== "number" || typeof high !== "number" || !Number.isFinite(low) || !Number.isFinite(high) || !(low >= 1) || !(high >= low))
-      return { why: "The typical range of the adverse factor of the stove must have finite numbers with 1 <= low <= high." };
-    if (typeof factor === "number" && !(factor >= low && factor <= high)) return { why: `The adverse factor of the stove is ${String(factor)}, outside its typical range ${String(low)} to ${String(high)}.` };
-    range = { low, high };
-  }
-  const bound: unknown = "bound" in boil ? boil.bound : undefined;
-  const estimate = adverse !== undefined && (factorBound === "most" || range !== undefined);
-  if (bound !== undefined && bound !== "least" && !(bound === "most" && estimate))
-    return { why: `The boil yield of the stove has the bound ${String(bound)}. Only a yield with the bound least or no bound gives the fuel, or a most yield with an adverse factor that has the bound most or a typical range.${bound === "most" ? " A most yield gives too little fuel for the boil." : ""}` };
-  const startC = citedCelsius(boil.start);
-  if (startC === undefined) return { why: "The boil yield of the stove has no cited start temperature. A colder start of the test gives too little fuel." };
-  // The end of the test, the field `end` of market. The check of the value stays, because a catalog of a caller can have a bad value.
-  const endC = citedCelsius(boil.end);
-  if (endC === undefined)
-    return { why: "The boil yield of the stove has no cited end temperature, the boil point of the test. At a high place the test water boils below 100 °C, so 100 °C gives too little fuel." };
-  if (!(startC >= 0 && startC < endC && endC <= BOIL_CELSIUS))
-    return { why: `The boil yield goes from ${String(startC)} °C to ${String(endC)} °C. The start must be from 0 °C, and less than the end. The end must be up to ${String(BOIL_CELSIUS)} °C.` };
-  const litres = inUnit(boil.amount, boil.unit, "L");
-  const fuelKg = inUnit(boil.per.amount, boil.per.unit, "kg");
-  if (litres === undefined || fuelKg === undefined || !(litres > 0) || !(fuelKg > 0))
-    return { why: `The boil yield of the stove is ${String(boil.amount)} ${boil.unit} for each ${String(boil.per.amount)} ${boil.per.unit}, which is not a volume above 0 for a mass above 0.` };
-  const calm = (litres * WATER_DENSITY_MIN.value * WATER_SPECIFIC_HEAT.value * (endC - startC)) / fuelKg;
-  const perKg = typeof factor === "number" ? calm / factor : calm;
-  return range === undefined ? { perKg } : { perKg, spread: { atLow: calm / range.low, atHigh: calm / range.high } };
-}
-
-/** This function gives the fuel rate of a stove in `kJ/min` or `kg/min`. It gives `undefined` for a rate that is not an energy or a mass in a time. */
-function stoveRate(rate: CitedRate): StoveRate | undefined {
-  const minutes = inUnit(rate.per.amount, rate.per.unit, "min");
-  if (minutes === undefined || !(minutes > 0)) return undefined;
-  const energy = inUnit(rate.amount, rate.unit, "kJ");
-  if (energy !== undefined) return { kind: "energy", perMin: energy / minutes };
-  const mass = inUnit(rate.amount, rate.unit, "kg");
-  if (mass !== undefined) return { kind: "mass", perMin: mass / minutes };
-  return undefined;
-}
-
 const read = (value: number, unit: string, bound?: RateBound): CookRead => (bound === undefined ? { read: true, value, unit } : { read: true, value, unit, bound });
 const noRead = (why: string): CookRead => ({ read: false, why });
+
+/** The food of one cook line: a product of the buy list, or a food resource of the input `foods`. */
+interface CookItem {
+  /** The `id` of the product, or the code of the resource. */
+  readonly id: string;
+  /** The name of the food in a reason, for example `product test.grain-1kg` or `resource food.potato`. */
+  readonly name: string;
+  readonly cook: SupplyProduct["cook"];
+}
 
 /** The inputs of one line that do not change with the product. */
 interface StoveContext {
@@ -449,51 +258,56 @@ interface StoveContext {
  * At a high place the cook time is longer. From `SEA_LEVEL_TIME_ELEVATION`, the cook time and the fuel are a no read.
  * A boil fuel from an adverse factor is an estimate (`yieldHeat`), so that fuel is not a proven upper limit.
  */
-function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | undefined, foodGifts: number, context: StoveContext): CookLine {
+function productEnergy(product: SupplyProduct, resource: string, perUnitKg: number | undefined, foodGifts: number): CookRead {
+  if (foodGifts > 1) return noRead(`The product ${product.id} gives ${String(foodGifts)} foods. The catalog gives one energy for the whole product, not the energy of each food.`);
+  if (product.energy === undefined) return noRead(`The product ${product.id} has no food energy in the catalog.`);
+  if (!product.energy.read) return noRead(`The food energy of the product ${product.id} is a no read: ${product.energy.why}`);
+  const kcal = inUnit(product.energy.amount, product.energy.unit, "kcal");
+  if (kcal === undefined) return noRead(`The food energy of the product ${product.id} is in ${product.energy.unit}, which does not convert to kcal.`);
+  if (perUnitKg === undefined || !(perUnitKg > 0)) return noRead(`The gift of ${resource} of the product ${product.id} has no read in kg.`);
+  return read(kcal / perUnitKg, "kcal/kg");
+}
+
+/** This function gives the food energy of a food resource in `kcal/kg`, from `foodEnergyPerMass` of market. */
+function resourceEnergy(food: SupplyResource): CookRead {
+  const perMass = foodEnergyPerMass(food);
+  return perMass === undefined ? noRead(`The resource ${food.code} has no food energy in the catalog.`) : read(valueIn(perMass, "kcal/kg"), "kcal/kg");
+}
+
+function cookLine(item: CookItem, resource: string, energy: CookRead, context: StoveContext): CookLine {
   const { stove, batchKg, share, startC, fuelEnergy, method, elevationM } = context;
 
-  let energy: CookRead;
-  if (foodGifts > 1) energy = noRead(`The product ${product.id} gives ${String(foodGifts)} foods. The catalog gives one energy for the whole product, not the energy of each food.`);
-  else if (product.energy === undefined) energy = noRead(`The product ${product.id} has no food energy in the catalog.`);
-  else if (!product.energy.read) energy = noRead(`The food energy of the product ${product.id} is a no read: ${product.energy.why}`);
-  else {
-    const kcal = inUnit(product.energy.amount, product.energy.unit, "kcal");
-    if (kcal === undefined) energy = noRead(`The food energy of the product ${product.id} is in ${product.energy.unit}, which does not convert to kcal.`);
-    else if (perUnitKg === undefined || !(perUnitKg > 0)) energy = noRead(`The gift of ${resource} of the product ${product.id} has no read in kg.`);
-    else energy = read(kcal / perUnitKg, "kcal/kg");
-  }
-
-  const facts = product.cook;
+  const facts = item.cook;
   const soaked = facts?.soak !== undefined || facts?.quickSoak !== undefined;
   // The cited cook water of a soaked food is for the food after its soak. An unsoaked food takes up more water, so that rate is too low.
   // Thus with no soak, a soaked food takes only its cited cook water with no soak.
   const unsoakedWater = method === "none" && soaked;
-  const litres = unsoakedWater ? unsoakedCookWater(product) : cookWater(product);
+  const litres = unsoakedWater ? unsoakedCookWater(item) : cookWater(item);
   const water =
     unsoakedWater && facts?.unsoakedWater === undefined
-      ? noRead(`The product ${product.id} cites a soak and no cook water for the food with no soak. The cook water after a soak is too low for it.`)
+      ? noRead(`The ${item.name} cites a soak and no cook water for the food with no soak. The cook water after a soak is too low for it.`)
       : unsoakedWater && litres === undefined
-        ? noRead(`The unsoaked cook water of the product ${product.id} does not convert to L/kg. A rate for each volume needs a bulk mass.`)
+        ? noRead(`The unsoaked cook water of the ${item.name} does not convert to L/kg. A rate for each volume needs a bulk mass.`)
         : litres === undefined
-        ? noRead(`The catalog cites no cook water for the product ${product.id}, or no bulk mass for its water rate.`)
+        ? noRead(`The catalog cites no cook water for the ${item.name}, or no bulk mass for its water rate.`)
         : read(valueIn(litres, "L/kg"), "L/kg");
   // The soak water of the soak method. A product with no cited soak has none. A soak rate that gives no L/kg is a no read, not 0.
   const quickSoak = method === "quick" ? facts?.quickSoak : undefined;
   let soak: CookRead;
   if (method === "cold") {
-    const soakLitres = facts?.soak === undefined ? undefined : soakWater(product);
+    const soakLitres = facts?.soak === undefined ? undefined : soakWater(item);
     soak =
       facts?.soak === undefined
         ? read(0, "L/kg")
         : soakLitres === undefined
-          ? noRead(`The soak water of the product ${product.id} does not convert to L/kg. A rate for each volume needs a bulk mass.`)
+          ? noRead(`The soak water of the ${item.name} does not convert to L/kg. A rate for each volume needs a bulk mass.`)
           : read(valueIn(soakLitres, "L/kg"), "L/kg");
   } else if (method === "none" || !soaked) soak = read(0, "L/kg");
   else if (quickSoak === undefined)
-    soak = noRead(`The product ${product.id} cites a cold soak and no quick soak. The cold soak gives no water and no boil time for the quick soak.`);
+    soak = noRead(`The ${item.name} cites a cold soak and no quick soak. The cold soak gives no water and no boil time for the quick soak.`);
   else {
-    const quickLitres = quickSoakWater(product);
-    soak = quickLitres === undefined ? noRead(`The quick soak water of the product ${product.id} does not convert to L/kg. A rate for each volume needs a bulk mass.`) : read(valueIn(quickLitres, "L/kg"), "L/kg");
+    const quickLitres = quickSoakWater(item);
+    soak = quickLitres === undefined ? noRead(`The quick soak water of the ${item.name} does not convert to L/kg. A rate for each volume needs a bulk mass.`) : read(valueIn(quickLitres, "L/kg"), "L/kg");
   }
 
   // The heat to boil one pot: the mass of the water and the dry food times the specific heat of water times the rise to the boil.
@@ -524,22 +338,32 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
     // The check of the field stays, because a catalog of a caller can have a bad value.
     const boil = quickSoak.boil as CitedSpan | undefined;
     const boilMin = boil === undefined ? undefined : inUnit(boil.high, boil.unit, "min");
-    if (boil === undefined) why.push(`The quick soak of the product ${product.id} has no cited boil time.`);
-    else if (boilMin === undefined || !(boilMin >= 0)) why.push(`The boil time of the quick soak of the product ${product.id} is ${String(boil.high)} ${boil.unit}, which is not a time of 0 min or more.`);
+    if (boil === undefined) why.push(`The quick soak of the ${item.name} has no cited boil time.`);
+    else if (boilMin === undefined || !(boilMin >= 0)) why.push(`The boil time of the quick soak of the ${item.name} is ${String(boil.high)} ${boil.unit}, which is not a time of 0 min or more.`);
     else soakBoilMin = boilMin;
   }
   // With no soak, a soaked food cooks for its unsoaked time. A food with no soak facts keeps its one cook time.
   const unsoaked = method === "none" && soaked;
   const time = unsoaked ? facts?.unsoakedTime : facts?.time;
   const timeName = unsoaked ? "unsoaked cook time" : "cook time";
-  const cookMin = time === undefined ? undefined : inUnit(time.high, time.unit, "min");
+  const citedMin = time === undefined ? undefined : inUnit(time.high, time.unit, "min");
+  // A cook time for a mass of the food grows with the batch: a skillet bread cooks one piece after the other. Since 0.11.3.
+  let timeKg: number | undefined;
+  try {
+    const mass = time === undefined ? undefined : cookTimeMass(time);
+    timeKg = mass === undefined ? undefined : valueIn(mass, "kg");
+  } catch {
+    timeKg = Number.NaN;
+  }
+  const cookMin = citedMin === undefined || timeKg === undefined ? citedMin : timeKg > 0 ? (citedMin * batchKg) / timeKg : undefined;
   if (time === undefined)
     why.push(
       unsoaked
-        ? `The product ${product.id} cites a soak and no unsoaked cook time. The cook time of the food with no soak has no source.`
-        : `The catalog cites no cook time for the product ${product.id}.`,
+        ? `The ${item.name} cites a soak and no unsoaked cook time. The cook time of the food with no soak has no source.`
+        : `The catalog cites no cook time for the ${item.name}.`,
     );
-  else if (cookMin === undefined) why.push(`The ${timeName} of the product ${product.id} is in ${time.unit}, which does not convert to min.`);
+  else if (citedMin === undefined) why.push(`The ${timeName} of the ${item.name} is in ${time.unit}, which does not convert to min.`);
+  else if (cookMin === undefined) why.push(`The ${timeName} of the ${item.name} is for a mass of the food that is not a mass above 0 kg.`);
   // The cited cook times are for a boil at sea level. From the cited elevation, the time is longer, and no cited rule gives it.
   if (elevationM !== undefined && elevationM >= SEA_LEVEL_TIME_ELEVATION.value)
     why.push(
@@ -586,7 +410,7 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
 
   if (why.length > 0 || !heat.read || cookMin === undefined || fuelPerMin === undefined || !(fuelPerMin > 0)) {
     const text = why.join(" ");
-    return { product: product.id, resource, energy, water, soak, heat, minutes: noRead(text), fuel: noRead(text), ...methodFields };
+    return { product: item.id, resource, energy, water, soak, heat, minutes: noRead(text), fuel: noRead(text), ...methodFields };
   }
   // The boil fuel in kg: from the share, the boil time at the full rate; from the yield, the heat over the heat of 1 kg of fuel.
   const shareFuelsOf = (kJ: number): number[] => (potPerMin !== undefined && potPerMin > 0 ? [(kJ / potPerMin) * fuelPerMin] : []);
@@ -595,7 +419,7 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
   // The checks above give a share above 0 or a yield with a read. The guard keeps a line with no boil fuel from a value of -Infinity.
   if (boilFuels.length === 0) {
     const text = `The fuel of the boil is a no read. ${boilWhy.join(" ")}`;
-    return { product: product.id, resource, energy, water, soak, heat, minutes: noRead(text), fuel: noRead(text), ...methodFields };
+    return { product: item.id, resource, energy, water, soak, heat, minutes: noRead(text), fuel: noRead(text), ...methodFields };
   }
   const boilFuel = Math.max(...boilFuels);
   // The fuel of the quick soak: the boil fuel of the soak heat by the same rule, and the full rate for the boil time of the soak.
@@ -610,25 +434,16 @@ function cookLine(product: SupplyProduct, resource: string, perUnitKg: number | 
       : read(withSoak(boilFuel / fuelPerMin + cookMin, soakBoilFuel / fuelPerMin + soakBoilMin), "min", rateBound === "least" ? "most" : undefined);
   if (rateBound === "least") {
     const text = "The fuel rate of the stove has the bound least. A least rate gives too little fuel for the cook time, so only the stove time has a read.";
-    return { product: product.id, resource, energy, water, soak, heat, minutes, fuel: noRead(text), ...methodFields };
+    return { product: item.id, resource, energy, water, soak, heat, minutes, fuel: noRead(text), ...methodFields };
   }
   const fuel = read(withSoak(boilFuel + cookMin * fuelPerMin, soakBoilFuel + soakBoilMin * fuelPerMin), "kg", rateBound);
   // The fuel at each end of the typical range of the adverse factor. The share fuel stays in the most, as in the value.
   const spread = "spread" in fromYield ? fromYield.spread : undefined;
-  if (spread === undefined) return { product: product.id, resource, energy, water, soak, heat, minutes, fuel, ...methodFields };
+  if (spread === undefined) return { product: item.id, resource, energy, water, soak, heat, minutes, fuel, ...methodFields };
   const potFuel = (perKg: number): number =>
     withSoak(Math.max(...shareFuels, heat.value / perKg) + cookMin * fuelPerMin, Math.max(...soakShareFuels, soakKJ / perKg) + soakBoilMin * fuelPerMin);
   const fuelSpread = { low: potFuel(spread.atLow), high: potFuel(spread.atHigh), unit: "kg" as const };
-  return { product: product.id, resource, energy, water, soak, heat, minutes, fuel, fuelSpread, ...methodFields };
-}
-
-/** This function gives the stove facts of the input: the facts of the caller, or the facts of a product of the catalog. */
-function stoveOf(catalog: SupplyCatalog, stove: string | StoveFacts): StoveFacts {
-  if (typeof stove !== "string") return stove;
-  const product = catalog.products.find((item) => item.id === stove);
-  if (product === undefined) throw new RangeError(`The catalog has no product "${stove}".`);
-  if (product.stove === undefined) throw new RangeError(`The product "${stove}" has no stove facts.`);
-  return product.stove;
+  return { product: item.id, resource, energy, water, soak, heat, minutes, fuel, fuelSpread, ...methodFields };
 }
 
 /** This function tells if a resource of the catalog is a food. */
@@ -648,6 +463,7 @@ function isDryFood(catalog: SupplyCatalog, code: string): boolean {
 
 /**
  * This function gives the converters that cook the dry food of a buy list, with the water and the fuel of each pot.
+ * Since 0.11.4, it also cooks each food resource of the input `foods` from its own cook facts, for example a harvest.
  *
  * - One run of a converter is one pot of `batch`. It takes the dry food, the cook water from `water.stored` and the fuel of the stove.
  *   It gives the food energy of the pot to the need `food.energy`. Thus a dry food with no fuel or no water gives no meal.
@@ -718,6 +534,7 @@ function isDryFood(catalog: SupplyCatalog, code: string): boolean {
  * @throws RangeError when the stove day is not a time above 0, or when it has no device
  * @throws RangeError when the stove is a product with no stove facts
  * @throws RangeError when the catalog has no product of an `id` of the buy list
+ * @throws RangeError when the catalog has no resource of a code of `foods`, or when that resource is not a food in a unit of mass
  * @throws RangeError when the catalog has no resource of the fuel in a unit of mass
  * @throws RangeError when a converter has a read and the catalog has no resource `water.stored` in a unit of volume
  * @throws RangeError for the errors of `giftsOf`
@@ -765,8 +582,15 @@ export function cookFragment(input: CookFragmentInput): CookFragmentResult {
     for (const gift of gifts) {
       if (!isDryFood(catalog, gift.resource)) continue;
       const perUnitKg = gift.read ? inUnit(gift.amount, gift.unit, "kg") : undefined;
-      lines.push(cookLine(product, gift.resource, perUnitKg, foodGifts, context));
+      lines.push(cookLine({ id: product.id, name: `product ${product.id}`, cook: product.cook }, gift.resource, productEnergy(product, gift.resource, perUnitKg, foodGifts), context));
     }
+  }
+  // A food resource cooks from its own cook facts and food energy, for example the harvest of a garden bed.
+  for (const code of input.foods ?? []) {
+    const food = catalog.resources.find((item) => item.code === code);
+    if (food === undefined) throw new RangeError(`The catalog has no resource "${code}" of the foods to cook.`);
+    if (!isDryFood(catalog, code)) throw new RangeError(`The resource "${code}" of the foods to cook is not a food to cook in a unit of mass.`);
+    lines.push(cookLine({ id: code, name: `resource ${code}`, cook: food.cook }, code, resourceEnergy(food), context));
   }
 
   const prefix = input.prefix ?? "cook";

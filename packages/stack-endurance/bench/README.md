@@ -8,9 +8,13 @@ Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each p
 - The value of a case in a job is the median time of one call over the children of its arm.
 - An A/A arm repeats the case of 12 cuts. Its spread is the noise of the job.
 - `limits.json` keeps the frozen limit of each case, with its values, the commit and the date. The rule is `runLimit`: the worst value of 5 runs or more plus their spread.
-- The runners of CI have different CPU models. The frozen limits hold 57 jobs of 10 runs on 6 CPU models. The timed code of the 2 commits of these runs is the same.
+- The runners of CI have different CPU models. The frozen limits hold 60 jobs of 10 runs on 7 CPU models. The 10 runs time one commit (1fc2fb9).
+- On 2026-11-30, the freeze of 60 jobs replaces the freeze of 57 jobs of 2026-11-29. The timed code changed in 0.8.20 to 0.8.27, and the warm start of `@mark1russell7/linear` 0.1.3 changed the engines. So the stamp changed, and the old limits held code that they did not time.
+- In the freeze of 60 jobs, the limits over all the jobs are 1.62 ms (m4), 10.60 ms (m8), 95.05 ms (m12), 91.12 ms (m14) and 37.61 ms (`best`). The limit of `best` is 17.6% lower than in the freeze of 57 jobs. Its group limit is 11% to 34% lower on each of the 4 models with a group limit. The group limit of `best` on the EPYC 7763 is 26.1 ms.
+- In the freeze of 60 jobs, the EPYC 7763, the EPYC 9V45, the EPYC 9V74 and the Xeon 6975P-C have a group limit. The Xeon 8573C, the Xeon 8370C and the Xeon 6973P-C get the ceiling.
+- Ten runs of one commit need a branch for each pair of runs. The concurrency group of `bench.yml` keeps 1 running run and 1 pending run of each branch, and a newer pending run cancels the older one.
 - On 2026-11-29, the freeze of 57 jobs replaces the freeze of 36 jobs of 2026-11-26. The changes to the timed code in 0.8.18 and 0.8.19 changed the stamp. The old limits then held code that they did not time.
-- The case `best` changed the stamp, so the freeze of 2026-11-26 replaced the freeze of 84 jobs of 14 runs. The facts below that name a freeze of 36, 60, 78 or 84 jobs are of the earlier freezes.
+- The case `best` changed the stamp, so the freeze of 2026-11-26 replaced the freeze of 84 jobs of 14 runs. The facts below that name a freeze of 36, 57, 78 or 84 jobs are of the earlier freezes. So is a freeze of 60 jobs before 2026-11-30.
 - In the freeze of 57 jobs, the limits over all the jobs are 1.65 ms (m4), 11.18 ms (m8), 95.54 ms (m12), 95.16 ms (m14) and 45.63 ms (`best`). The group limit of `best` on the EPYC 7763 is 29.2 ms.
 - In the freeze of 57 jobs, the EPYC 9V45 has a group limit for the first time. The Xeon 8573C and the Xeon 6973P-C get the ceiling.
 - In the freeze of 2026-11-26, the limit of `best` is 45.6 ms over all the jobs: the worst value 30.0 ms plus the spread 15.7 ms. On the EPYC 7763, the limit of `best` is 31.6 ms.
@@ -54,6 +58,11 @@ Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each p
 - A group of 1 job reads against the limit of one job. Its only value is its lowest value, so its limit must hold the slow machines of the freeze.
 - A lone job (a group of 1 job on the limit of its own model) that is beyond needs cover. Another group of its run must be beyond, or in the margin of its limit (`covered`). A change of the code makes each CPU model slower, but one slow machine makes only its own job slower.
 - A lone job beyond with no cover does not block. The table of the cases names it. In run 46249976051, a lone job of the 6975P-C was at 100.3% of the m4 limit. No other group was in its margin, and the code of m4 had no change.
+- Some CPU models have two kinds of machine under one name. In the freeze of 2026-11-30, the EPYC 9V74 had jobs at approximately 0.82 ms and at approximately 1.05 ms of the case m4. The gap is approximately 25% at each case.
+- The group limit comes from the lowest value of each run. Thus it holds only the fast machines of such a model. A run can have 2 slow jobs of the model. Then their group is above the group limit, with no change of the code. Runs 46512345408 and 46512676434 had such a group of the EPYC 9V74, at 125% of the group limit.
+- Thus a group of 2 jobs or more can need cover too. It needs cover when it is beyond and its lowest value is in the shared range of its model (`inSharedRange`). Some jobs of the freeze share their run with another job of their model. The shared range is up to the worst value of these jobs (`sharedWorst`).
+- A model with one speed keeps its group limit. Its shared worst value is below the group limit. Thus a group beyond the group limit is above the shared range, and it blocks with no cover.
+- The report of each read lists the cases and CPU models of the candidate freeze with two speeds (`twoSpeeds`). A test finds the EPYC 9V74 at each case of `limits.json`.
 - A test replays the runs of `limits.json` at 1.01 to 1.05 times their values. The cover must block the same runs as the groups alone.
 - The replay takes only the runs that keep all their jobs in the file. The window can cut the jobs of an old run, and a part of a run is not a run of CI.
 - In the freeze of 57 jobs, the window cut 2 jobs of run 46253402869. The rest of that run had a lone job of the Xeon 6975P-C, and the cover did not block it at 1.05 times. A replay of the full records of the 10 runs blocks the same runs with and without the cover.
@@ -64,4 +73,7 @@ Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each p
 - In the freeze of 84 jobs, we read each run with a freeze of the 12 other runs. The groups blocked no run. The rule of one job blocked 1 of 13 runs: the run with the slow 6975P-C job.
 - With one run out, the median uniform slowdown that blocks a run is 1.8%. The least is 1.0%, and the most is 4.9%. With only the limits of one job, these values were 2.9%, 1.9% and 5.1%.
 - A slowdown of 2% blocks 11 of the 13 runs. With only the limits of one job, it blocked 1 run. The 2 other runs have only groups of 1 job on the EPYC 7763 and the 6975P-C.
+- A group limit from the runs of 2 jobs or more of a model does not take a lone slow job. It is lower, so it holds more of a gain, but it has less room for noise. `groupEntry` reads its entry rule with one run out of the freeze at a time.
+- The entry rule needs a least margin of +1.0% or more (`GROUP_ENTRY_MARGIN`). The report of a candidate freeze gives the least margin of each rule, and tells if the entry rule is met.
+- In the freeze of 60 jobs, the rule is not met. Only the EPYC 7763 has 5 runs of 2 jobs or more after one run is out. Its least margin is +0.28%, at m14. The rule of the gate has a least margin of +0.14%, on the EPYC 9V74.
 - Timed runs give valid values only in CI. On a local computer, start only the tests of this folder.

@@ -10,8 +10,9 @@ Each function is a plain function with no clock and no network.
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/system-stack` | The records of a stack, the parts that work, the paths and the stop sets, the checks, the check of the layers, the join of stacks, the hold of known faults, the cuts of a case and a sample stack. |
-| `@mark1russell7/system-stack/schema` | `stackSchema`, the zod schema of a stack, `parseStack`, `formErrors` for the layers of add-ons, and `parseKnown` for a list of known faults. |
+| `@mark1russell7/system-stack` | The records of a stack, the parts that work, the paths and the stop sets, the checks, the check of the layers, the reach check, the join of stacks, the hold of known faults, the cuts of a case and a sample stack. |
+| `@mark1russell7/system-stack/schema` | `stackSchema`, the zod schema of a stack, `parseStack`, `formErrors` for the layers of add-ons, `parseKnown` for a list of known faults, and `parseReach` for a list of reach rules. |
+| `@mark1russell7/system-stack/catalog` | `SYSTEM_LAYERS`, the layers of a computer system, and `SYSTEM_REACH`, their reach rules. |
 
 The root entry has no schema library. Thus a page that only asks which parts work gets no zod.
 
@@ -192,6 +193,32 @@ holdKnown(faults, known, { today: "2026-11-18" });
 
 A file of known faults has the format `known/1`: `{ "schema": "known/1", "known": [...] }`. `parseKnown` of the entry `/schema` reads it.
 
+## The reach check
+
+A risk query sees only the parts that the records have. A host with no record of its power has no single point of failure in its power, also when it has one. The reach check finds each gap of this type.
+
+`checkReach(stack, rules)` examines each part of the kind of a rule. The part must need a part of each layer of the rule, directly or through other parts.
+
+- A layer is one kind, or a list of kinds. A part of one kind of the list satisfies the layer.
+- A need through an `any` list counts. The check examines the records, not the chance that they work.
+- Each missing layer gives one fault with the code `reach-missing`. The field `at` is the part, and `other` is the layer.
+- A rule can set the `level` of its faults, and a `reason`. The message of a fault ends with the reason.
+
+```ts
+import { checkReach } from "@mark1russell7/system-stack";
+
+const stack = { schema: "stack/1" as const, parts: [{ id: "p", kind: "power" }, { id: "h", kind: "host", needs: ["p"] }] };
+
+checkReach(stack, [{ kind: "host", reaches: ["power", "site"] }]);
+// => [{ level: "error", code: "reach-missing", at: "h", other: "site", message: 'The host "h" needs no part of the layer "site".' }]
+```
+
+The root entry names no layer. The entry `/catalog` has a default dataset: `SYSTEM_LAYERS`, the layers of a computer system from the country to the device, and `SYSTEM_REACH`, their rules. For example, a host needs a machine, a site, power, a network and a DNS resolver. A site needs a region, and a region needs a country.
+
+A gap that the owner accepts goes to a list `known/1`, with the code `reach-missing`, the part in `at` and the layer in `other`. `holdKnown` then makes its error a warning until the last date.
+
+A file of reach rules has the format `reach/1`: `{ "schema": "reach/1", "rules": [...] }`. `parseReach` of the entry `/schema` reads it.
+
 ## The cuts of a case
 
 A case is an event that stops some parts at the same time, for example a winter storm. The add-ons share the records of a case. One add-on gives the cuts and the priors of a case, and another add-on calculates with them.
@@ -205,12 +232,16 @@ A case is an event that stops some parts at the same time, for example a winter 
 | `RateInterval`, `intervalFault` | The interval of a count of events in one year at a level, and its first fault. |
 | `curveFault(curve)` | The first fault of a survival curve, or `undefined`. |
 | `DurationBand`, `bandFault(curve, band)` | The sampling band of the curve of a cut (`Cut.band`): a low curve and a high curve. `bandFault` gives the first fault of a band: an end with a fault, or an end on the wrong side of the curve. The shortfall reads only the curve. Since 0.1.14. |
+| `DurationCounts`, `countsFault(curve, counts)` | The Kaplan-Meier table of the curve of a cut (`Cut.counts`): for each day with an event, the count at risk and the count of events, and the last observed day. stack-endurance reads the interval of a change of the chance from it. `countsFault` gives the first fault of a table: a bad count, or a table that does not give the chance of each point of the curve (within `1e-12`). Since 0.1.17. |
+| `DurationSums`, `sumsFault(curve, sums)` | The Greenwood sums of the curve of a cut (`Cut.sums`): the sum `V` of the Kaplan-Meier estimate at each point of the curve. They are the short form of the counts. stack-endurance reads the interval of a change of the chance from them. `sumsFault` gives the first fault: a wrong count of sums, a sum that is not finite or below 0, or a decrease (within `1e-12`). Since 0.1.19. |
 | `survivalAt(curve, days)` | The chance that a cut lasts more than `days`, linear between the points. After the last point it is 0. stack-endurance and stack-hazards read their curves with it. Since 0.1.13. |
 | `CutBound`, `CUT_BOUNDS` | What the curve of a cut tells about the true days: `law`, `upper`, `lower` or `none`. Since 0.1.12. |
 | `cutBound(cut)` | The bound of the curve of a cut. A cut with a curve and no `bound` has a law. A cut with no curve gives `undefined`. |
 | `weakestBound(bounds)` | The weakest bound of some curves. Any `none`, or `upper` with `lower`, gives `none`. |
 | `isCutBound(value)` | `true` for each value of `CUT_BOUNDS`. |
 | `CutFollows`, `FollowTerm`, `FollowSide` | The terms of a dependent cut: the cause cut, the onset, the recovery and the bound of the follow. A cut has them in its field `follows`. The shortfall does not read them. Since 0.1.13. |
+| `CutShare`, `shareFault` | The share of a part that a cut stops: the chance that the cut stops the part in the case, as two ends in [0, 1]. A cut with no share is a full cut. Since 0.1.21. |
+| `CutHold`, `holdShare(cut, hold)` | The share of a part with a backup that a cut stops: the chance that the cut outlasts the run time of the backup. The bound of the curve keeps only the ends that it holds. A share of the cut joins by the Fréchet bounds. Since 0.1.22. |
 
 A cut can have no curve, as before a source gives one. Then each result that needs the curve is no read, not a pass.
 

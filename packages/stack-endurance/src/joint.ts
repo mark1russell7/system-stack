@@ -4,7 +4,7 @@ import { type CaseOptions, caseDraws, caseStopped, drawDemand, hasSeason, season
 import type { CaseCuts, Converter, EnduranceLayer, IsoDate } from "./layer.ts";
 import { caseParts, deviceUse, drawBlock, fewestRow, Program, reachOf, valueAt } from "./program.ts";
 import { addTo, dense, exact, type Row } from "./rows.ts";
-import { seasonJoint, seasonPlan } from "./seasonal.ts";
+import { seasonJoint, seasonPlan, storeCapacities } from "./seasonal.ts";
 
 // The joint days: the largest count of days that a set of draws holds together, with the best share of the stores.
 // The query is a linear program over the totals of the span, with exact rationals (@mark1russell7/linear).
@@ -94,7 +94,7 @@ export function jointDays(layer: EnduranceLayer, caseCuts: CaseCuts, options: Ca
   const parts = caseParts(layer, stoppedParts, stock, planned);
   if (supply !== undefined) {
     const devices = new Map([...deviceUse([...parts.cooks, ...parts.makers].map((converter) => [converter, 0] as const)).limits].map(([key, limit]) => [key, limit.devices] as const));
-    const { atHorizon, ...joint } = seasonJoint(seasonPlan(supply, parts, caseCuts, plan, devices), new Set(layer.stores.map((store) => store.resource)));
+    const { atHorizon, ...joint } = seasonJoint(seasonPlan(supply, parts, caseCuts, plan, devices, storeCapacities(layer, stoppedParts)), new Set(layer.stores.map((store) => store.resource)));
     return { ...base, ...joint, ...(atHorizon ? { atHorizon: true as const } : {}) };
   }
   const program = new Program();
@@ -137,7 +137,8 @@ export function jointDays(layer: EnduranceLayer, caseCuts: CaseCuts, options: Ca
     { sense: "min", coefficients: dense(least, program.count) },
     { sense: "min", coefficients: dense(fewestRow(runCols), program.count) },
   ];
-  const solved = solveLexicographic(program.constraints(), objectives);
+  // Each later stage starts from the optimal basis of the stage before it (M2-linear-warm-start). No later program reads this point.
+  const solved = solveLexicographic(program.constraints(), objectives, { warm: true });
   // The point 0 is feasible and the later objectives are not less than 0. So only an unbounded first stage has no optimum.
   if (solved.status !== "optimal") return endless;
 

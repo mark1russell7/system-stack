@@ -1,3 +1,4 @@
+
 // The records of the setup add-on. They are one layer of a stack, with the key `setup/1` in `Stack.layers`.
 // Each record tells a step of the setup inside a host: a package, a user, a file, a download, an archive, a swap file, a service or a command.
 // The add-on knows no provider and no cloud. The host is a part of the stack, and the steps are data.
@@ -175,6 +176,83 @@ export const STEP_KINDS: readonly ["package", "user", "file", "download", "archi
 /** A kind of a step. */
 export type StepKind = Step["kind"];
 
+/** The systems that an install record knows, each with its installer. */
+export const INSTALL_SYSTEMS: readonly ["proxmox-ve", "debian"] = ["proxmox-ve", "debian"];
+
+/** A system of an install record. */
+export type InstallSystem = (typeof INSTALL_SYSTEMS)[number];
+
+/** The network of a host at its install: an address from DHCP, or a static address. */
+export type InstallNetwork =
+  | { readonly source: "dhcp" }
+  | {
+      readonly source: "static";
+      /** The address and the length of its prefix, for example `192.0.2.10/24`. */
+      readonly cidr: string;
+      /** The address of the gateway. */
+      readonly gateway: string;
+      /** The address of the DNS server. */
+      readonly dns: string;
+      /** The udev properties of the network interface, for example `{ "ID_NET_NAME_PATH": "enp5s0" }`. Only Proxmox VE reads it. */
+      readonly nic?: Readonly<Record<string, string>> | undefined;
+    };
+
+/** The fields of each install record. */
+interface InstallBase {
+  /** The `id` of the host part of the stack. A host has one install record or none. */
+  readonly host: string;
+  /** The host name: one label of RFC 1123, in lowercase. */
+  readonly hostname: string;
+  /** The DNS domain of the host, for example `home.arpa`. The full name is the host name, a point and the domain. */
+  readonly domain: string;
+  /** The time zone, a name of the IANA database, for example `America/New_York` or `UTC`. */
+  readonly timezone: string;
+  /** The keyboard layout, an XKB layout with no variant, for example `us` or `de`. */
+  readonly keyboard: string;
+  /** The country, two lowercase letters of ISO 3166-1, for example `us`. */
+  readonly country: string;
+  /** The crypt(3) hash of the root password, from a sensitive variable of the layer. Make it with `mkpasswd` or `openssl passwd -6`. */
+  readonly rootPasswordHash: VariableRead;
+  /** The public SSH keys of root, each one a line of `authorized_keys`. The setup script logs in with one of them. */
+  readonly keys?: readonly string[] | undefined;
+  readonly network: InstallNetwork;
+}
+
+/**
+ * The disks that the installer of Proxmox VE erases: a list of kernel names, or a filter of udev properties.
+ * A kernel name, for example `nvme0n1`, can change between boots on a host with two or more disks of one kind. A filter on `ID_PATH` (the slot) does not change.
+ */
+export type InstallDisks = { readonly names: readonly string[] } | { readonly filter: Readonly<Record<string, string>>; readonly match?: "any" | "all" | undefined };
+
+/** The install of Proxmox VE with its automatic installer. The writer gives `answer.toml`. */
+export interface ProxmoxInstall extends InstallBase {
+  readonly system: "proxmox-ve";
+  /** The disks that the installer erases. Each other disk keeps its data. */
+  readonly disks: InstallDisks;
+  /** The file system of the root disk. */
+  readonly filesystem: "ext4" | "xfs" | "zfs" | "btrfs";
+  /** The level of RAID, only for `zfs` and `btrfs`. */
+  readonly raid?: "raid0" | "raid1" | "raid10" | "raidz-1" | "raidz-2" | "raidz-3" | undefined;
+  /** The size in GiB of the part of each disk that the installer uses. With no field, it uses each disk to its end. */
+  readonly hdsize?: number | undefined;
+  /** The address that gets the mail of the system, for example `root@localhost`. */
+  readonly mailto: string;
+}
+
+/** The install of Debian with its installer and a preseed file. The writer gives `preseed.cfg`. */
+export interface DebianInstall extends InstallBase {
+  readonly system: "debian";
+  /** The device that the installer erases, for example `/dev/nvme0n1` or a path in `/dev/disk/by-path/`. Each other disk keeps its data. */
+  readonly disk: string;
+  /** The partitions: one root partition (`regular`), or a volume group of LVM (`lvm`). */
+  readonly partitioning: "regular" | "lvm";
+  /** The locale, for example `en_US.UTF-8`. */
+  readonly locale: string;
+}
+
+/** The install of the system of one host. */
+export type Install = ProxmoxInstall | DebianInstall;
+
 /**
  * The setup of one part of the stack on its hosts, as steps in order.
  * The setup of a host has the steps of each profile of the host. A profile comes after each profile whose part its part needs.
@@ -195,6 +273,8 @@ export interface SetupLayer {
   readonly schema: typeof SETUP_SCHEMA;
   readonly variables?: readonly Variable[] | undefined;
   readonly profiles: readonly Profile[];
+  /** The install of the system of each host, before its setup. A host has one install record or none. */
+  readonly installs?: readonly Install[] | undefined;
 }
 
 /** This function gives the address of a step: the name of its profile, a point and its `id`. */

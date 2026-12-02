@@ -1,4 +1,4 @@
-import { survivalAt, type CaseCuts, type Cut, type CutFollows, type DurationBand, type FollowSide, type FollowTerm, type Survival } from "@mark1russell7/system-stack";
+import { survivalAt, type CaseCuts, type Cut, type CutFollows, type DurationBand, type DurationCounts, type DurationSums, type FollowSide, type FollowTerm, type Survival } from "@mark1russell7/system-stack";
 import type { CitedSpan, Hazard, HazardCut, HazardList, NoLaw } from "./hazard.ts";
 
 // The bind of a hazard case to a stack: the values of `CaseCuts` of stack-endurance, with the curve of the region of the user.
@@ -92,6 +92,8 @@ export function supplyState(hazard: Hazard, part: string, options: BasisOptions 
  * Since 0.7.2, each cut with a curve has the field `bound` of the core. A cut with a law of its own has `law`.
  * A dependent cut has the `bound` of its field `follows`. A reader of `bound` alone thus tells a law from a curve that is no bound.
  *
+ * Since 0.7.17, a cut with a law of its own gets the sums of the law for its region as `sums`. A dependent cut gets no sums.
+ *
  * The option `assessed` can drop the claims of assessed risks. A cut with only assessed claims then has no `duration`. The function is pure.
  */
 export function hazardCase(list: HazardList, hazard: Hazard, options: HazardCaseOptions = {}): HazardCaseCuts {
@@ -103,7 +105,10 @@ export function hazardCase(list: HazardList, hazard: Hazard, options: HazardCase
     const source = read === undefined ? claimSources(list, item) : read.source;
     const follows = read?.follows === undefined ? {} : { follows: read.follows };
     const band = read?.band === undefined ? {} : { band: read.band };
-    return ids.map((part) => ({ part, title: item.title, ...(read === undefined ? {} : { duration: read.curve, bound: read.bound }), ...band, source, ...follows }));
+    const counts = read?.counts === undefined ? {} : { counts: read.counts };
+    const sums = read?.sums === undefined ? {} : { sums: read.sums };
+    const share = item.share === undefined ? {} : { share: { low: item.share.low, high: item.share.high, source: [...new Set(spanSources(list, item.share))].join(" ") } };
+    return ids.map((part) => ({ part, title: item.title, ...(read === undefined ? {} : { duration: read.curve, bound: read.bound }), ...band, ...counts, ...sums, source, ...follows, ...share }));
   });
   return { case: hazard.case, title: hazard.title, cuts };
 }
@@ -142,6 +147,10 @@ interface CurveRead {
   readonly bound: "law" | FollowRead["bound"];
   /** The sampling band of the curve: the band of the law, or the band of the cause with the shift of the terms. */
   readonly band?: DurationBand | undefined;
+  /** The Kaplan-Meier table of the curve: the counts of the law. A dependent cut has no counts, because its curve is not a Kaplan-Meier curve. */
+  readonly counts?: DurationCounts | undefined;
+  /** The Greenwood sums of the curve: the sums of the law. A dependent cut has no sums, because its curve is not a Kaplan-Meier curve. */
+  readonly sums?: DurationSums | undefined;
   readonly follows?: FollowRead | undefined;
 }
 
@@ -156,7 +165,9 @@ function cutCurve(context: CurveContext, cut: HazardCut, seen: ReadonlySet<strin
     const curve = code === undefined ? undefined : law.curves[code];
     if (curve === undefined) return undefined;
     const band = code === undefined ? undefined : law.bands?.[code];
-    return { curve, source: sourceUrl(context.list, law.source), bound: "law", ...(band === undefined ? {} : { band }) };
+    const counts = code === undefined ? undefined : law.counts?.[code];
+    const sums = code === undefined ? undefined : law.sums?.[code];
+    return { curve, source: sourceUrl(context.list, law.source), bound: "law", ...(band === undefined ? {} : { band }), ...(counts === undefined ? {} : { counts }), ...(sums === undefined ? {} : { sums }) };
   }
   const follows = cut.follows;
   // A cut with only assessed claims and the option drop has no law, so it follows no cause.
@@ -196,7 +207,7 @@ function followTerm(name: "onset" | "recovery", span: CitedSpan | undefined): Fo
 }
 
 /** This function gives the URLs of the claims of a span. */
-function spanSources(list: HazardList, span: CitedSpan): string[] {
+function spanSources(list: HazardList, span: Pick<CitedSpan, "claims">): string[] {
   return span.claims.flatMap((claim) => (claim.source === undefined ? [] : [sourceUrl(list, claim.source)]));
 }
 

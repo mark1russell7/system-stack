@@ -54,6 +54,30 @@ describe("parseEndurance", () => {
     expect(parseEndurance(JSON.parse(JSON.stringify(broken))).ok).toBe(false);
   });
 
+  it("reads the counts of a cut with the same values after a JSON round trip, and refuses counts with no last day", () => {
+    const storm = SAMPLE_ENDURANCE.cases?.[0];
+    if (storm === undefined) throw new Error("The sample has no case.");
+    // A made-up sample: events at 1, 2, 2 and 4 days, censored at 3 and 5 days.
+    const counts = { steps: [[1, 6, 1], [2, 5, 2], [4, 2, 1]] as const, last: 5 };
+    const duration = [[0, 1], [1, 5 / 6], [2, 1 / 2], [4, 1 / 4], [5, 1 / 4], [10, 0]] as const;
+    const layer = { ...SAMPLE_ENDURANCE, cases: [{ ...storm, cuts: storm.cuts.map((cut, index) => (index === 0 ? { ...cut, duration, counts } : cut)) }] };
+    expect(parseEndurance(JSON.parse(JSON.stringify(layer)))).toEqual({ ok: true, layer });
+    const broken = { ...layer, cases: [{ ...storm, cuts: [{ ...storm.cuts[0], counts: { steps: counts.steps } }] }] };
+    expect(parseEndurance(JSON.parse(JSON.stringify(broken))).ok).toBe(false);
+  });
+
+  it("reads the sums of a cut with the same values after a JSON round trip, and refuses sums that are not numbers", () => {
+    const storm = SAMPLE_ENDURANCE.cases?.[0];
+    if (storm === undefined) throw new Error("The sample has no case.");
+    // The made-up sample of the counts: the Greenwood sum is 1/30 from 1 day, 1/6 from 2 days and 2/3 from 4 days.
+    const sums = [0, 1 / 30, 1 / 6, 2 / 3, 2 / 3, 2 / 3];
+    const duration = [[0, 1], [1, 5 / 6], [2, 1 / 2], [4, 1 / 4], [5, 1 / 4], [10, 0]] as const;
+    const layer = { ...SAMPLE_ENDURANCE, cases: [{ ...storm, cuts: storm.cuts.map((cut, index) => (index === 0 ? { ...cut, duration, sums } : cut)) }] };
+    expect(parseEndurance(JSON.parse(JSON.stringify(layer)))).toEqual({ ok: true, layer });
+    const broken = { ...layer, cases: [{ ...storm, cuts: [{ ...storm.cuts[0], sums: ["0"] }] }] };
+    expect(parseEndurance(JSON.parse(JSON.stringify(broken))).ok).toBe(false);
+  });
+
   it("reads the bound of a cut, and refuses a bound that is not a value of CUT_BOUNDS", () => {
     const storm = SAMPLE_ENDURANCE.cases?.[0];
     if (storm === undefined) throw new Error("The sample has no case.");

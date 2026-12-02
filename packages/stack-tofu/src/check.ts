@@ -1,118 +1,15 @@
-import { neededParts, partsById, type Fault, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
+import { neededParts, partsById, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
 import { accountStates, isZeroOrMore, type Budget } from "./cost.ts";
 import { BUILTIN_PROVIDER, isBuiltin, providerAddress, resourceAddress, resourceName, resourceProvider, typeProvider, type Provider, type TofuLayer, type TofuObject } from "./layer.ts";
 import { groupFaults, layerResources } from "./groups.ts";
 import { firstResources, resourceCycles } from "./queries.ts";
+import type { TofuCode, TofuFault } from "./codes.ts";
 import { isForm, NAME_FORM, PATH_FORM, pathText, PROVIDER_FORM, refParts, SOURCE_FORM, TYPE_FORM, valueUses, VERSION_FORM } from "./values.ts";
 
 // The gate of the OpenTofu layer. A gate that passes tells that the files are safe to write:
 // each record has a correct form, no resource waits in a cycle, and the planned cost of each account is known and not more than its hard limit.
 
-/** These are the codes of the faults of an OpenTofu layer. */
-export const TOFU_CODES: readonly [
-  "version",
-  "backend",
-  "variable-form",
-  "variable-duplicate",
-  "provider-form",
-  "provider-duplicate",
-  "provider-source",
-  "provider-part",
-  "provider-value",
-  "resource-form",
-  "resource-duplicate",
-  "resource-part",
-  "provider-none",
-  "ignore-form",
-  "value-name",
-  "value-meta",
-  "value-form",
-  "value-number",
-  "ref-none",
-  "var-none",
-  "cycle",
-  "cost-amount",
-  "cost-none",
-  "cost-builtin",
-  "budget-duplicate",
-  "budget-amount",
-  "budget-none",
-  "limit-none",
-  "cost-over",
-  "provider-need",
-  "variable-unused",
-  "group-form",
-  "group-duplicate",
-  "group-shadow",
-  "group-none",
-  "param-none",
-  "param-missing",
-  "param-unknown",
-  "copy-provider",
-  "group-unused",
-  "param-unused",
-] = [
-  "version",
-  "backend",
-  "variable-form",
-  "variable-duplicate",
-  "provider-form",
-  "provider-duplicate",
-  "provider-source",
-  "provider-part",
-  "provider-value",
-  "resource-form",
-  "resource-duplicate",
-  "resource-part",
-  "provider-none",
-  "ignore-form",
-  "value-name",
-  "value-meta",
-  "value-form",
-  "value-number",
-  "ref-none",
-  "var-none",
-  "cycle",
-  "cost-amount",
-  "cost-none",
-  "cost-builtin",
-  "budget-duplicate",
-  "budget-amount",
-  "budget-none",
-  "limit-none",
-  "cost-over",
-  "provider-need",
-  "variable-unused",
-  "group-form",
-  "group-duplicate",
-  "group-shadow",
-  "group-none",
-  "param-none",
-  "param-missing",
-  "param-unknown",
-  "copy-provider",
-  "group-unused",
-  "param-unused",
-];
-
-/** A code of a fault of an OpenTofu layer. */
-export type TofuCode = (typeof TOFU_CODES)[number];
-
-/**
- * A fault of an OpenTofu layer. Its field `at` is the place of the fault in the files.
- *
- * - For a resource, `at` is its address.
- * - For a provider configuration, `at` is `provider.` and its address.
- * - For a variable, `at` is `var.` and its name.
- * - For the settings, `at` is `terraform`.
- *
- * For a fault of a budget or of an account, `at` is the `id` of the part.
- */
-export interface TofuFault extends Fault {
-  readonly code: TofuCode;
-  /** The `id` of the part of the stack of the record with the fault. */
-  readonly part?: string | undefined;
-}
+export { TOFU_CODES, type TofuCode, type TofuFault } from "./codes.ts";
 
 /** The options of the gate and of the generator. */
 export interface TofuOptions {

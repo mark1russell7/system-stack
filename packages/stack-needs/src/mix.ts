@@ -1,8 +1,9 @@
 import { giftsOf, type SupplyCatalog, type SupplyProduct } from "@mark1russell7/market/supplies";
 import { valueIn } from "@mark1russell7/quantity";
-import { WATER_DENSITY_MAX, type CookRead } from "./cook.ts";
+import type { CookRead } from "./cook.ts";
 import { FORMULA_MIX, FORMULA_WATER, type CitedFormulaMix, type CitedFormulaWater } from "./data.ts";
 import { FORMULA_POWDER, FORMULA_READY } from "./uses.ts";
+import { WATER_DENSITY_MAX } from "./water-facts.ts";
 
 // The water to mix the infant formula powder of a buy list, as a converter of an endurance layer.
 // One run of the converter is 1 kg of powder: the powder and its mix water give the energy of the powder as ready formula.

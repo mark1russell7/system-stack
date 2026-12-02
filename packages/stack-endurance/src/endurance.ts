@@ -1,10 +1,12 @@
 import { dayNumber, stopped, type Stack } from "@mark1russell7/system-stack";
-import { canRun, deviceKey, inputsOf } from "./converter.ts";
+import { canRun, deviceKey, giftNeed, giftResource, inputsOf, isSource, monthlyShares, shareOf } from "./converter.ts";
 import { largestFit, type Try } from "./fit.ts";
 import type { CaseCuts, Converter, DirectUse, Draw, DrawEndurance, Endurance, EnduranceLayer, Harvest, IsoDate, Season } from "./layer.ts";
+import { dayOf, monthEdges, monthOf } from "./calendar.ts";
 import { inputClosure as closureOf } from "./program.ts";
-import { seasonDraw } from "./seasonal.ts";
+import { type ChargeRest, seasonDraw, storeCapacities } from "./seasonal.ts";
 import { bestShare } from "./share.ts";
+import { drawDemand, type SeasonSupply } from "./supply.ts";
 
 // The endurance query: the days that each draw holds when a case stops its supply.
 
@@ -17,13 +19,14 @@ export interface CaseOptions {
   /** The `id` of more parts that are down, with the cuts of the case. */
   readonly down?: readonly string[] | undefined;
   /**
-   * The first day of the event, for the sow days of each converter with a season (M2-grow). The default is `at`. The
+   * The first day of the event, for the sow days of each converter with a season (M2-grow) and the months of the shares
+   * `monthly` (M2-solar). The default is `at`. The
    * stores are the stores at `at`. Thus a query can move the event in the year and keep the stores.
    */
   readonly start?: IsoDate | undefined;
   /**
-   * The horizon in days, more than 0. A layer with no converter with a season does not use it in `enduranceOf`. With
-   * such a converter, the query reads the sowings up to the horizon, and a draw holds the horizon at most. The default
+   * The horizon in days, more than 0. A layer with no converter with a season, shares `monthly` or a source does not use
+   * it in `enduranceOf`. With such a converter, the query reads the sowings up to the horizon, and a draw holds the horizon at most. The default
    * is `SEASON_HORIZON_DAYS`.
    */
   readonly horizon?: number | undefined;
@@ -43,12 +46,13 @@ export function caseStopped(caseCuts: CaseCuts, options: Pick<CaseOptions, "stac
   return out;
 }
 
-/** This function gives the day number of a date, or throws a `RangeError` for a date that is not `YYYY-MM-DD`. */
-function dayOf(date: IsoDate): number {
-  const day = dayNumber(date);
-  if (day === undefined) throw new RangeError(`The date "${date}" is not a date YYYY-MM-DD.`);
-  return day;
-}
+// The rule of a source is in converter.ts, with canRun. The root entry gives it (M2-solar).
+export { isSource };
+
+// The helpers that program.ts, seasonal.ts and share.ts also use are in leaf modules, so these files do not import endurance.ts. The root entry gives them from here.
+export { giftNeed, giftResource, monthlyShares, shareOf } from "./converter.ts";
+export { monthEdges, monthOf } from "./calendar.ts";
+export { drawDemand, type HarvestLot, type SeasonSupply } from "./supply.ts";
 
 /**
  * This function gives the amount of each resource in the stores at a date, by the code of the resource.
@@ -67,11 +71,6 @@ export function storeAmounts(layer: EnduranceLayer, at: IsoDate, stoppedParts: R
   return out;
 }
 
-/** This function gives the amount of a need for each day in a case: the rate of the draw times the factor of the case. */
-export function drawDemand(draw: Draw, caseCuts: CaseCuts): number {
-  return draw.perDay * (caseCuts.factors?.[draw.need] ?? 1);
-}
-
 /**
  * This function gives the draws that take from the stores in a case: each draw whose supply stops, with a demand more than 0.
  * The sequence is by the level (the order of `levels`), then by the code of the need.
@@ -84,16 +83,6 @@ export function caseDraws(layer: EnduranceLayer, caseCuts: CaseCuts, stoppedPart
   return layer.draws
     .filter((draw) => stoppedParts.has(draw.supply) && drawDemand(draw, caseCuts) > 0)
     .sort((a, b) => rank(a.level) - rank(b.level) || (a.need < b.need ? -1 : a.need > b.need ? 1 : 0));
-}
-
-/** This function gives the need that a converter gives, or `undefined` when it gives a resource. */
-export function giftNeed(converter: Converter): string | undefined {
-  return "need" in converter.gives ? converter.gives.need : undefined;
-}
-
-/** This function gives the resource that a converter gives, or `undefined` when it gives a need. */
-export function giftResource(converter: Converter): string | undefined {
-  return "resource" in converter.gives ? converter.gives.resource : undefined;
 }
 
 /** The converters of a case that make each resource, in the order of the layer, by the code of the resource. */
@@ -115,13 +104,23 @@ interface Ways {
   readonly direct: readonly DirectUse[];
   readonly converters: readonly Converter[];
   readonly makers: Makers;
+  /** The converters that are sources (M2-solar), and the other converters, in the order of the layer. A layer with no source has no cost in the take. */
+  readonly sources: readonly Converter[];
+  readonly others: readonly Converter[];
+  /** The sources of `converters` and of the makers. With one of them, the stock gives no limit to a span. */
+  readonly open: readonly Converter[];
 }
 
 function waysOf(layer: EnduranceLayer, need: string, stoppedParts: ReadonlySet<string>, makers: Makers): Ways {
+  const converters = (layer.converters ?? []).filter((converter) => giftNeed(converter) === need && canRun(converter, stoppedParts));
+  const sources = converters.filter(isSource);
   return {
     direct: (layer.direct ?? []).filter((use) => use.need === need && use.amount > 0),
-    converters: (layer.converters ?? []).filter((converter) => giftNeed(converter) === need && canRun(converter, stoppedParts)),
+    converters,
     makers,
+    sources,
+    others: sources.length === 0 ? converters : converters.filter((converter) => !isSource(converter)),
+    open: [...new Set([...sources, ...[...makers.values()].flat().filter(isSource)])],
   };
 }
 
@@ -172,15 +171,26 @@ function mostRuns(left: ReadonlyMap<string, number>, makers: Makers, converter: 
  * It changes `left`, and it gives the amount that it could not take.
  */
 function takeResource(left: Map<string, number>, makers: Makers, resource: string, amount: number, path: ReadonlySet<string>): number {
+  let rest = amount;
+  const ways = path.has(resource) ? undefined : makers.get(resource);
+  let next: ReadonlySet<string> | undefined;
+  // A source gives first: its runs of a day are lost when no draw uses them (M2-solar).
+  if (ways !== undefined && ways.some(isSource)) {
+    next = new Set(path).add(resource);
+    for (const maker of ways) {
+      if (rest <= 0) break;
+      if (isSource(maker)) rest -= run(left, makers, maker, rest / maker.gives.amount, next) * maker.gives.amount;
+    }
+  }
   const has = left.get(resource) ?? 0;
-  const got = Math.min(amount, has);
+  const got = Math.min(Math.max(0, rest), has);
   left.set(resource, has - got);
-  let rest = amount - got;
-  if (rest <= 0 || path.has(resource)) return Math.max(0, rest);
-  const next = new Set(path).add(resource);
-  for (const maker of makers.get(resource) ?? []) {
+  rest -= got;
+  if (rest <= 0 || ways === undefined) return Math.max(0, rest);
+  next ??= new Set(path).add(resource);
+  for (const maker of ways) {
     if (rest <= 0) break;
-    rest -= run(left, makers, maker, rest / maker.gives.amount, next) * maker.gives.amount;
+    if (!isSource(maker)) rest -= run(left, makers, maker, rest / maker.gives.amount, next) * maker.gives.amount;
   }
   return Math.max(0, rest);
 }
@@ -225,12 +235,17 @@ function run(left: Map<string, number>, makers: Makers, converter: Converter, wa
  */
 function take(left: Map<string, number>, ways: Ways, amount: number): number {
   let rest = amount;
+  // A source gives first: its runs of a day are lost when no draw uses them (M2-solar).
+  for (const converter of ways.sources) {
+    if (rest <= 0) break;
+    rest -= run(left, ways.makers, converter, rest / converter.gives.amount, NO_PATH) * converter.gives.amount;
+  }
   for (const use of ways.direct) {
     if (rest <= 0) break;
     const wanted = rest / use.amount;
     rest -= (wanted - takeResource(left, ways.makers, use.resource, wanted, NO_PATH)) * use.amount;
   }
-  for (const converter of ways.converters) {
+  for (const converter of ways.others) {
     if (rest <= 0) break;
     rest -= run(left, ways.makers, converter, rest / converter.gives.amount, NO_PATH) * converter.gives.amount;
   }
@@ -358,25 +373,6 @@ function sowings(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, stock
   return { harvests: out, lots };
 }
 
-/** A lot of a harvest that the draws can take: its resource, its day, its spoil day (Infinity for none) and its amount. */
-export interface HarvestLot {
-  readonly resource: string;
-  readonly day: number;
-  readonly spoils: number;
-  readonly amount: number;
-}
-
-/** The supply of a case with a season: the stocks after the sowings, the sowings, and the lots of the harvests before the horizon. */
-export interface SeasonSupply {
-  /** The stock of each resource of the stores at `at`, less the inputs of the sowings. */
-  readonly stock: Map<string, number>;
-  readonly harvests: Harvest[];
-  /** The rest of each harvest after the later sowings, in the order of its day. Each lot has a day before the horizon and an amount more than 0. */
-  readonly lots: readonly HarvestLot[];
-  /** The horizon in days (`horizon` of the options, default `SEASON_HORIZON_DAYS`). */
-  readonly horizon: number;
-}
-
 /**
  * This function gives the supply of a case with a season (M2-grow-share). `enduranceOf`, `bestEndurance` and `jointDays`
  * use it, so they read the same sowings. It throws a `RangeError` for a horizon that is not more than 0, or a date that is not `YYYY-MM-DD`.
@@ -384,18 +380,23 @@ export interface SeasonSupply {
 export function seasonSupply(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, options: CaseOptions): SeasonSupply {
   const stock = storeAmounts(layer, options.at, stoppedParts);
   const horizon = seasonHorizon(options.horizon);
-  const sown = sowings(layer, stoppedParts, stock, makersOf(layer, stoppedParts), options.start ?? options.at, horizon);
+  const start = options.start ?? options.at;
+  const sown = sowings(layer, stoppedParts, stock, makersOf(layer, stoppedParts), start, horizon);
   // Two crops with different delays give their harvests in a different order from their sowings.
   const lots = sown.lots
     .filter((lot) => lot.day < horizon && lot.left > 0)
     .sort((a, b) => a.day - b.day)
     .map((lot) => ({ resource: lot.resource, day: lot.day, spoils: lot.spoils, amount: lot.left }));
-  return { stock, harvests: sown.harvests, lots, horizon };
+  return { stock, harvests: sown.harvests, lots, horizon, start };
 }
 
-/** This function tells if a layer has a converter with a season that can run in a case. */
+/**
+ * This function tells if a layer has a converter with a season, with shares `monthly` or a source (M2-solar) that can run
+ * in a case. Such a layer needs the queries in segments of days to a horizon. A harvest, a spoil day and the start of a
+ * month end a segment. A source can feed a draw with no end, thus the horizon is the upper limit of its days.
+ */
 export function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>): boolean {
-  return (layer.converters ?? []).some((converter) => converter.season !== undefined && canRun(converter, stoppedParts));
+  return (layer.converters ?? []).some((converter) => (converter.season !== undefined || converter.monthly !== undefined || isSource(converter)) && canRun(converter, stoppedParts));
 }
 
 /**
@@ -426,6 +427,12 @@ export function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<strin
  *   A lower draw gets the stocks that the higher draws leave, the earliest stocks first taken. This is the safe side.
  * - A draw with a shared device and a season gets the programs of `bestEndurance` for itself alone (M2-grow-share-sweep). Its stocks,
  *   its harvest lots and its device-days are those that the higher draws leave. It has no field `spoiled`.
+ * - A source (M2-solar) takes nothing and has a limit `perDay`. A take uses it first: its runs of a day are lost when no
+ *   draw uses them. With shares `monthly`, the device-days of a day are the devices times the share of its month. Each
+ *   span also ends at the start of a month, and a draw can hold again from the start of a month.
+ * - A store with a capacity that a source charges (M2-solar-charge-sweep) takes a charge. Each draw that can take it gets the
+ *   programs of `bestEndurance` for itself alone, in the order of the levels. Thus one draw gets the days of `bestEndurance`.
+ *   A lower draw takes only the level that the higher draws leave. It charges the store only with the device-days that they leave.
  *
  * The function is pure, but for an internal count of the tries of its fits for the tests. It throws a `RangeError` for a date that is not `YYYY-MM-DD`. The gate `checkEndurance` examines the layer before.
  *
@@ -444,6 +451,12 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
   const limited = (layer.converters ?? []).filter((converter) => converter.perDay !== undefined && canRun(converter, stoppedParts));
   // The count of devices of each key (`deviceKey`). The gate refuses two counts for one device.
   const devices = new Map(limited.map((converter) => [deviceKey(converter), converter.devices ?? 1]));
+  // The share of the device-days of each key in the month of a day (M2-solar). With no shares, each share is 1.
+  const monthShares = monthlyShares(limited);
+  const begin = options.start ?? options.at;
+  const shareAt = (key: string, at: number): number => (monthShares.size === 0 ? 1 : shareOf(monthShares, key, monthOf(begin, at)));
+  const months = monthShares.size === 0 || supply === undefined ? [] : monthEdges(begin, supply.horizon);
+  const nextMonth = (at: number): number => months.find((day) => day > at) ?? Infinity;
   // The device-days of each day that the higher draws use, by the key of the device. A higher draw keeps back its
   // device-days of each day for all the days of a lower draw, also after its own days end. This is the safe side.
   const used = new Map<string, number>();
@@ -455,6 +468,10 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
   const harvests = supply?.harvests ?? [];
   // The rest of each harvest after the sowings, in the order of its day (`seasonSupply`).
   const later = (supply?.lots ?? []).map((lot) => ({ ...lot }));
+  // The stores with a capacity that a source charges (M2-solar-charge-sweep), and the rest of each that the higher draws leave.
+  const capacities = storeCapacities(layer, stoppedParts);
+  const chargedResources = new Set([...capacities.keys()].filter((resource) => (makers.get(resource) ?? []).some(isSource)));
+  const rests = new Map<string, readonly ChargeRest[]>();
   const needs: Record<string, DrawEndurance> = {};
   for (const draw of caseDraws(layer, caseCuts, stoppedParts)) {
     const ways = waysOf(layer, draw.need, stoppedParts, makers);
@@ -464,28 +481,31 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
     const closure = inputClosure(ways);
     // The converters that the draw can use: the converters that give its need, and the makers of its inputs through each chain.
     const reach = new Set([...ways.converters, ...[...closure].flatMap((resource) => makers.get(resource) ?? [])]);
-    // The take of `days` days of the need from `stock`, with the device-days of those days.
-    const after = (stock: ReadonlyMap<string, number>, days: number): { left: Map<string, number>; short: number } => {
+    // The take of `days` days of the need from `stock`, with the device-days of those days from the day `at`.
+    const after = (stock: ReadonlyMap<string, number>, days: number, at = 0): { left: Map<string, number>; short: number } => {
       const tried = new Map(stock);
-      for (const [key, free] of room) tried.set(RUNS + key, free * days);
+      for (const [key, free] of room) tried.set(RUNS + key, free * shareAt(key, at) * days);
       return { left: tried, short: take(tried, ways, days * demand) };
     };
     // The days of one span from `stock`, `limit` days or less. `bound` is an upper limit of the need that the stock gives.
-    const span = (stock: ReadonlyMap<string, number>, limit: number, bound: number): { days: number; left: Map<string, number> } => {
+    const span = (stock: ReadonlyMap<string, number>, limit: number, bound: number, at = 0): { days: number; left: Map<string, number> } => {
       const fit = largestFit(Math.min(limit, bound / demand), (days) => {
-        const tried = after(stock, days);
+        const tried = after(stock, days, at);
         return { short: tried.short, need: days * demand, value: tried.left };
       });
-      return { days: fit.x, left: fit.value ?? after(stock, fit.x).left };
+      return { days: fit.x, left: fit.value ?? after(stock, fit.x, at).left };
     };
     // With two limited converters of one device, the shortfall of the take order can decrease when the days increase.
     // For such a draw, a linear program gives the best share of the device-days and of the stocks.
     const shares = sharesDevice(reach);
-    if (shares && seasonal) {
+    // A draw that can take a store with a charge gets the same programs, with the rest that the higher draws leave (M2-solar-charge-sweep).
+    const charging = [...closure].some((resource) => chargedResources.has(resource));
+    if ((shares || charging) && seasonal) {
       const lots = later.map((lot) => ({ resource: lot.resource, day: lot.day, spoils: lot.spoils, amount: lot.amount }));
-      const held = seasonDraw(layer, stoppedParts, caseCuts, draw, resourcesOnly(before), lots, horizon, room);
+      const held = seasonDraw(layer, stoppedParts, caseCuts, draw, resourcesOnly(before), lots, horizon, room, begin, capacities, rests);
       needs[draw.need] = held.need;
       for (const [key, each] of held.perDay) used.set(key, (used.get(key) ?? 0) + each);
+      for (const [resource, rest] of held.rests) rests.set(resource, rest);
       before = held.stock;
       for (const [index, amount] of held.lots.entries()) (later[index] as { amount: number }).amount = amount;
       continue;
@@ -503,16 +523,21 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
     const arrived: { readonly lot: Lot; readonly harvest: (typeof later)[number] }[] = [];
     const again: { from: number; to: number }[] = [];
     let atHorizon = false;
-    // The device-days of each day that the draw uses, the most of each span, by the key of the device.
+    // The device-days of each day that the draw uses, the most of each span, by the key of the device. With shares
+    // `monthly`, a span gives `free` times its share, and the use counts as its part of that share (M2-solar). Thus a
+    // draw that uses all the device-days of a dark month keeps all the device-days of each month. This is the safe side.
     const perDay = new Map<string, number>();
-    const count = (spanLeft: ReadonlyMap<string, number>, days: number): void => {
+    const count = (spanLeft: ReadonlyMap<string, number>, days: number, at = 0): void => {
       if (days > 0) for (const [key, free] of room) {
-        const each = (free * days - (spanLeft.get(RUNS + key) ?? 0)) / days;
+        const share = shareAt(key, at);
+        if (!(share > 0)) continue;
+        const each = (free * share * days - (spanLeft.get(RUNS + key) ?? 0)) / days / share;
         perDay.set(key, perDay.has(key) ? Math.max(perDay.get(key)!, each) : each);
       }
     };
-    // The length of the span of the first stop, for the limits of the runs.
+    // The length and the first day of the span of the first stop, for the limits of the runs.
     let spanDays: number;
+    let spanAt = 0;
     if (share !== undefined) {
       low = share.days;
       spanDays = low;
@@ -534,7 +559,7 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
       let stock: Map<string, number> = new Map(before);
       let next = 0;
       let at = 0;
-      let first: { days: number; left: Map<string, number>; spanDays: number } | undefined;
+      let first: { days: number; left: Map<string, number>; spanDays: number; spanAt: number } | undefined;
       let resumed = 0;
       // The harvests arrive on their days, and then the rest of each lot spoils on its spoil day. During a stop, the
       // draw takes nothing, thus a lot that arrives and spoils in the stop is lost in full.
@@ -559,18 +584,20 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
       advance();
       for (;;) {
         const spoil = Math.min(...pool.filter((lot) => lot.left > 0).map((lot) => lot.spoils));
-        const end = Math.min(next < later.length ? later[next]!.day : Infinity, spoil, horizon);
-        const part = span(stock, end - at, capacity(stock, ways));
-        count(part.left, part.days);
+        const end = Math.min(next < later.length ? later[next]!.day : Infinity, spoil, horizon, nextMonth(at));
+        const part = span(stock, end - at, capacity(stock, ways, shareAt, at), at);
+        count(part.left, part.days, at);
         const rest = resourcesOnly(part.left);
         useLots(pool, stock, rest);
         stock = rest;
         const stop = at + part.days;
         if (part.days < end - at) {
-          if (first === undefined) first = { days: stop, left: part.left, spanDays: part.days };
+          if (first === undefined) first = { days: stop, left: part.left, spanDays: part.days, spanAt: at };
           else if (stop > resumed) again.push({ from: resumed, to: stop });
-          if (next >= later.length) break;
-          at = later[next]!.day;
+          // After a stop, the draw holds again from the next harvest, or from the start of the next month (M2-solar).
+          const resume = Math.min(next < later.length ? later[next]!.day : Infinity, nextMonth(at));
+          if (!(resume < horizon)) break;
+          at = resume;
           resumed = at;
         } else {
           at = end;
@@ -585,6 +612,7 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
       low = first?.days ?? horizon;
       left = first?.left ?? stock;
       spanDays = first?.spanDays ?? horizon;
+      spanAt = first?.spanAt ?? 0;
       final = stock;
     }
     // The binding resources are of the stores only: a used-up limit of runs is in `capped`, not here.
@@ -604,7 +632,7 @@ export function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
     // A limit stops the draw when its limit gives the converter no runs left, and its inputs give more runs.
     // The runs left are the device-days left times `perDay`. Thus a limit of 0 stops the draw, also with its device-days left.
     const runsLeft = (converter: Converter): number => (daysLeft(left, converter) ?? 0) * (converter.perDay ?? 0);
-    const runsGiven = (converter: Converter): number => (devices.get(deviceKey(converter)) ?? 1) * (converter.perDay ?? 0) * spanDays;
+    const runsGiven = (converter: Converter): number => (devices.get(deviceKey(converter)) ?? 1) * shareAt(deviceKey(converter), spanAt) * (converter.perDay ?? 0) * spanDays;
     const capped = atHorizon
       ? []
       : limited
@@ -657,10 +685,11 @@ function sharesDevice(reach: ReadonlySet<Converter>): boolean {
 }
 
 /**
- * This function gives an upper limit of a need that the stores give with no other draw, through each chain.
- * A converter that takes nothing gives nothing: the gate refuses it.
+ * This function gives an upper limit of a need that the stores give with no other draw, through each chain. A source
+ * (M2-solar) with a share more than 0 gives no upper limit, thus the limit is Infinity. The span of the sweep is finite.
  */
-function capacity(start: ReadonlyMap<string, number>, ways: Ways): number {
+function capacity(start: ReadonlyMap<string, number>, ways: Ways, shareAt?: (key: string, at: number) => number, at = 0): number {
+  for (const converter of ways.open) if ((shareAt === undefined ? 1 : shareAt(deviceKey(converter), at)) > 0) return Infinity;
   let total = 0;
   for (const use of ways.direct) total += mostResource(start, ways.makers, use.resource, NO_PATH) * use.amount;
   for (const converter of ways.converters) total += mostRuns(start, ways.makers, converter, NO_PATH) * converter.gives.amount;

@@ -35,6 +35,44 @@ export interface CitedRate {
   readonly fact: string;
 }
 
+/**
+ * A range with its fact: `low` to `high` of `unit` in `per`, for example 10 to 20 lb in 10 ft of a row. A source
+ * that gives one value has `low` equal to `high`.
+ */
+export interface CitedRange {
+  readonly low: number;
+  readonly high: number;
+  readonly unit: string;
+  readonly per: { readonly amount: number; readonly unit: string };
+  /** The `id` of the fact that gives the range. */
+  readonly fact: string;
+}
+
+/** A span with its fact: `low` to `high` of `unit`, for example 24 to 42 in. */
+export interface CitedSpan {
+  readonly low: number;
+  readonly high: number;
+  readonly unit: string;
+  /** The `id` of the fact that gives the span. */
+  readonly fact: string;
+}
+
+/** The unit of a seed that is a count of plants, for example slips or transplants. */
+export const PLANT_UNIT = "plant";
+
+/**
+ * The rows of a crop in a home garden, from a guide for home gardens (M2-grow-home). The guide gives each value for a
+ * length of a row, so the area of a row is its length times the space between rows.
+ */
+export interface HomeRows {
+  /** The space between two rows, for example 24 to 42 in. */
+  readonly spacing: CitedSpan;
+  /** The harvest for a length of a row, as a mass, for example 10 to 20 lb in 10 ft. */
+  readonly harvest: CitedRange;
+  /** The seed for a length of a row: a mass, or a count of plants in the unit `plant` (slips and transplants). */
+  readonly seed: CitedRange | NoRead;
+}
+
 /** The handbooks of the usual dates. Each one has its own text form and its own parser. */
 export const DATE_HANDBOOKS = ["nass-uph-2010", "nass-ah507-2007"] as const;
 
@@ -62,8 +100,10 @@ export interface CropYield {
   readonly harvest: CitedRate;
   /** The crops of the rows of the usual dates of this crop, as the handbook names them, for example `Potatoes, fall`. */
   readonly dates: { readonly source: DateHandbook; readonly crops: readonly string[] };
-  /** The seed for each area. No source of the catalog gives it for a home garden, so it is a no read. A user gives it as input. */
+  /** The seed for each area of a field. No source of the catalog gives it, so it is a no read. `home` gives the seed of a home garden. */
   readonly seed: CitedRate | NoRead;
+  /** Since 0.0.2, the rows of the crop in a home garden, with the harvest and the seed of each row, or a no read. */
+  readonly home?: HomeRows | NoRead | undefined;
 }
 
 /** A catalog of yields: the sources, the cited facts, the crops and the rows of the usual dates. */
@@ -75,7 +115,13 @@ export interface YieldCatalog {
   readonly dates: readonly DatedRow[];
 }
 
-/** The sources of the reference catalog. Each one is a work of USDA, in the public domain. */
+/**
+ * The terms of the publications of Virginia Cooperative Extension. Each one is available for public use, reprint or
+ * citation with no further permission. The use gives a credit to the authors and to Virginia Cooperative Extension.
+ */
+const VCE_TERMS = "https://www.pubs.ext.vt.edu/426/426-331/426-331.html";
+
+/** The sources of the reference catalog. The NASS sources are works of USDA, in the public domain. */
 export const YIELD_SOURCES: readonly Source[] = [
   {
     id: "nass-pots-2024",
@@ -132,6 +178,18 @@ export const YIELD_SOURCES: readonly Source[] = [
     terms: USDA_TERMS,
     sha256: "3b6e0c13c9077def21f188c2520b56da021c435676c89602127d666760d9c2e8",
   },
+  {
+    id: "vce-426-331",
+    title: "Virginia's Home Garden Vegetable Planting Guide: Recommended Planting Dates and Amounts to Plant",
+    url: "https://www.pubs.ext.vt.edu/426/426-331/426-331.html",
+    license: "reuse-with-credit",
+    checked: "2026-11-30",
+    updated: "2025-05-30",
+    by: "Shawn Jadrnicek and Alex Hessler, Virginia Cooperative Extension, Virginia Tech and Virginia State University",
+    note: "Publication 426-331. The grant of the publisher (read 2026-11-30): \"available for public use, reprint, or citation without further permission\", with a credit to the authors and to Virginia Cooperative Extension.",
+    terms: VCE_TERMS,
+    sha256: "52fda56c97eca81aa63955bcc5d4dfdf8dbac4c29921a82eb35f154c0cd85720",
+  },
 ];
 
 /** The cited facts of the reference catalog: the harvest of each crop, and the rule of the usual dates. */
@@ -185,11 +243,46 @@ export const YIELD_FACTS: readonly CitedUnit[] = [
     source: "nass-ah507-2007",
     locator: "Definitions",
   },
+  {
+    id: "vce.potato-rows",
+    use: "fact",
+    text: "For potatoes in a home garden, the guide gives rows 24 to 42 in apart, 1 lb of seed for each 10-ft row, and a harvest of approximately 10 to 20 lb for each 10-ft row.",
+    source: "vce-426-331",
+    locator: "Table 5, row Potatoes",
+  },
+  {
+    id: "vce.sweet-potato-rows",
+    use: "fact",
+    text: "For sweet potatoes in a home garden, the guide gives rows 30 to 48 in apart, 15 slips for each 10-ft row, and a harvest of approximately 8 to 12 lb for each 10-ft row.",
+    source: "vce-426-331",
+    locator: "Table 5, row Sweet potato",
+  },
+  {
+    id: "vce.cabbage-rows",
+    use: "fact",
+    text: "For cabbage in a home garden, the guide gives rows 18 to 36 in apart, 10 transplants for each 10-ft row, and a harvest of approximately 10 to 25 lb for each 10-ft row.",
+    source: "vce-426-331",
+    locator: "Table 5, row Cabbage",
+  },
+  {
+    id: "vce.carrot-rows",
+    use: "fact",
+    text: "For carrots in a home garden, the guide gives rows 6 to 12 in apart, 1/20 oz (0.05 oz) of seed for each 10-ft row, and a harvest of approximately 7 to 10 lb for each 10-ft row.",
+    source: "vce-426-331",
+    locator: "Table 5, row Carrots",
+  },
 ];
+
+/** The rows of a crop of the guide of Virginia Cooperative Extension, each value for a 10-ft row. */
+const vceRows = (fact: string, spacing: readonly [number, number], harvest: readonly [number, number], seed: readonly [number, string]): HomeRows => ({
+  spacing: { low: spacing[0], high: spacing[1], unit: "in", fact },
+  harvest: { low: harvest[0], high: harvest[1], unit: "lb", per: { amount: 10, unit: "ft" }, fact },
+  seed: { low: seed[0], high: seed[0], unit: seed[1], per: { amount: 10, unit: "ft" }, fact },
+});
 
 const noSeed = (crop: string): NoRead => ({
   read: false,
-  why: `The sources of the catalog give no seed for each area of ${crop} in a home garden. Give the seed of the bed as input.`,
+  why: `The sources of the catalog give no seed for each area of a field of ${crop}. The home rows give the seed of a home garden.`,
 });
 
 /** The crops of the reference catalog. The rows of their usual dates are in `USUAL_DATES`. */
@@ -201,6 +294,7 @@ export const YIELD_CROPS: readonly CropYield[] = [
     harvest: { amount: 454, unit: "cwt", per: { amount: 1, unit: "acre" }, fact: "nass.potato-yield-2024" },
     dates: { source: "nass-uph-2010", crops: ["Potatoes, all", "Potatoes, fall", "Potatoes, summer", "Potatoes, spring"] },
     seed: noSeed("potatoes"),
+    home: vceRows("vce.potato-rows", [24, 42], [10, 20], [1, "lb"]),
   },
   {
     id: "sweet-potato",
@@ -209,6 +303,7 @@ export const YIELD_CROPS: readonly CropYield[] = [
     harvest: { amount: 166.5, unit: "cwt", per: { amount: 1, unit: "acre" }, fact: "nass.sweet-potato-yield-2024" },
     dates: { source: "nass-uph-2010", crops: ["Sweet potatoes"] },
     seed: noSeed("sweet potatoes"),
+    home: vceRows("vce.sweet-potato-rows", [30, 48], [8, 12], [15, PLANT_UNIT]),
   },
   {
     id: "pinto-bean",
@@ -217,6 +312,10 @@ export const YIELD_CROPS: readonly CropYield[] = [
     harvest: { amount: 1957, unit: "lb", per: { amount: 1, unit: "acre" }, fact: "nass.pinto-yield-2024" },
     dates: { source: "nass-uph-2010", crops: ["Beans, dry edible"] },
     seed: noSeed("pinto beans"),
+    home: {
+      read: false,
+      why: "The guide for home gardens gives bush, lima and pole beans for a fresh harvest. It gives no dry beans.",
+    },
   },
   {
     id: "cabbage",
@@ -225,6 +324,7 @@ export const YIELD_CROPS: readonly CropYield[] = [
     harvest: { amount: 406.5, unit: "cwt", per: { amount: 1, unit: "acre" }, fact: "nass.cabbage-yield-2024" },
     dates: { source: "nass-ah507-2007", crops: ["Cabbage for Fresh Market"] },
     seed: noSeed("cabbage"),
+    home: vceRows("vce.cabbage-rows", [18, 36], [10, 25], [10, PLANT_UNIT]),
   },
   {
     id: "carrot",
@@ -233,5 +333,6 @@ export const YIELD_CROPS: readonly CropYield[] = [
     harvest: { amount: 396.2, unit: "cwt", per: { amount: 1, unit: "acre" }, fact: "nass.carrot-yield-2024" },
     dates: { source: "nass-ah507-2007", crops: ["Carrots for Fresh Market"] },
     seed: noSeed("carrots"),
+    home: vceRows("vce.carrot-rows", [6, 12], [7, 10], [0.05, "oz"]),
   },
 ];

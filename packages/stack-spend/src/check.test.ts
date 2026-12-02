@@ -238,6 +238,57 @@ describe("checkSpend: the end of a plan", () => {
   });
 });
 
+describe("checkSpend: the keys", () => {
+  // A key of each shape: through a secret, through a key with an account, of a provider with no account, and with no provider.
+  const keyed: Stack = {
+    schema: STACK_SCHEMA,
+    parts: [
+      { id: "provider-cloud", kind: "provider" },
+      { id: "provider-new", kind: "provider" },
+      { id: "provider-git", kind: "provider" },
+      { id: "cloud-account", kind: "account", needs: ["provider-cloud"] },
+      { id: "git-account", kind: "account", needs: ["provider-git", "provider-new"] },
+      { id: "key-cloud", kind: "key", needs: ["provider-cloud"] },
+      { id: "key-new", kind: "key", needs: [{ any: ["provider-new", "provider-cloud"] }] },
+      { id: "key-local", kind: "key" },
+      { id: "key-git", kind: "key", needs: ["git-account"] },
+      { id: "secret-cloud", kind: "secret", needs: ["key-cloud"] },
+      { id: "secret-loop", kind: "secret", needs: ["secret-loop-2"] },
+      { id: "secret-loop-2", kind: "secret", needs: ["secret-loop", "provider-new"] },
+    ],
+  };
+  const keys = { kinds: ["key", "secret"], providers: ["provider"] };
+  const keyLayer = (...services: Service[]): SpendLayer => ({ schema: SPEND_SCHEMA, currency: "USD", kinds: ["account"], keys, proofDays: 90, services });
+  const found = (value: SpendLayer): string[] => checkSpend(value, keyed, { today }).map((fault) => `${fault.code} ${fault.at} ${fault.other ?? ""}`);
+
+  it("passes when each provider of a key has an account with a cost record", () => {
+    const value = keyLayer({ part: "cloud-account", billing: "free", proof }, { part: "git-account", billing: "free", proof });
+    expect(found(value)).toEqual([]);
+  });
+
+  it("finds each key that uses a provider with no account record, through secrets and alternatives too", () => {
+    const value = keyLayer({ part: "cloud-account", billing: "free", proof }, { part: "git-account", billing: "free", proof });
+    const before = { ...value, services: value.services.filter((service) => service.part === "cloud-account") };
+    expect(found(before)).toEqual(["part-no-service git-account ", "key-provider key-new provider-new", "key-provider secret-loop provider-new", "key-provider secret-loop-2 provider-new"]);
+    const fault = checkSpend(before, keyed, { today }).find((item) => item.code === "key-provider");
+    expect(fault).toEqual({
+      level: "error",
+      code: "key-provider",
+      at: "key-new",
+      other: "provider-new",
+      message: 'The part "key-new" uses the provider "provider-new", and no part with a cost record needs "provider-new". A new key can thus start a cost with no limit.',
+    });
+  });
+
+  it("does not walk past a billed part, and does not examine the keys of a layer with no keys", () => {
+    const value = keyLayer({ part: "cloud-account", billing: "free", proof });
+    // key-git needs git-account, which has its own fault, so key-git gives no fault of its provider.
+    expect(found(value).filter((text) => text.startsWith("key-provider key-git"))).toEqual([]);
+    const { keys: _keys, ...none } = value;
+    expect(found(none)).toEqual(["part-no-service git-account "]);
+  });
+});
+
 describe("checkSpend: the sample", () => {
   it("finds the two faults of the sample, in the sequence of the records", () => {
     const faults = checkSpend(SAMPLE_SPEND, SAMPLE_STACK, { today: SAMPLE_TODAY });
@@ -258,5 +309,30 @@ describe("checkSpend: the sample", () => {
     const before = JSON.stringify([SAMPLE_SPEND, SAMPLE_STACK]);
     checkSpend(SAMPLE_SPEND, SAMPLE_STACK, { today: SAMPLE_TODAY });
     expect(JSON.stringify([SAMPLE_SPEND, SAMPLE_STACK])).toBe(before);
+  });
+});
+
+describe("checkSpend: the purchases", () => {
+  it("passes a purchase with an amount and a date before the check", () => {
+    expect(codes(layer({ part: "a", billing: "fixed", price: 0, purchases: [{ amount: 120, date: "2026-11-01", what: "A device" }], proof }))).toEqual([]);
+  });
+
+  it("finds an amount less than 0, a date that is not a date and a date after the check", () => {
+    const value = layer({
+      part: "a",
+      billing: "free",
+      purchases: [
+        { amount: -1, date: "2026-11-01" },
+        { amount: 1, date: "2026-11-31", what: "A sensor" },
+        { amount: 1, date: "2026-11-17" },
+      ],
+      proof,
+    });
+    expect(checkSpend(value, stack, { today }).map((fault) => fault.message)).toEqual([
+      'The amount -1 of a purchase of "a" is less than 0 or not finite.',
+      'The date "2026-11-31" of the purchase "A sensor" of "a" is not a date of the form YYYY-MM-DD.',
+      'The date 2026-11-17 of a purchase of "a" is after the date of the check, 2026-11-16.',
+    ]);
+    expect(codes(value)).toEqual(["amount a", "purchase-date a", "purchase-date a"]);
   });
 });

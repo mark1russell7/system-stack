@@ -23,6 +23,13 @@ describe("parseSpend", () => {
     expect(parseSpend(JSON.parse(JSON.stringify(SAMPLE_ENDS)))).toEqual({ ok: true, layer: SAMPLE_ENDS });
   });
 
+  it("reads the kinds of the keys and of the providers, and refuses a keys record of another form", () => {
+    expect(parseSpend({ ...sample(), keys: { kinds: ["key", "secret"], providers: ["provider"] } })).toMatchObject({ ok: true, layer: { keys: { kinds: ["key", "secret"], providers: ["provider"] } } });
+    expect(parseSpend({ ...sample(), keys: { kinds: ["key"] } }).ok).toBe(false);
+    expect(parseSpend({ ...sample(), keys: { kinds: ["key"], providers: [""] } }).ok).toBe(false);
+    expect(parseSpend({ ...sample(), keys: { kinds: [], providers: [], more: 1 } }).ok).toBe(false);
+  });
+
   it("reads the end of a plan, with a plan after the end or with none, and the days of warning", () => {
     expect(parseSpend(service({ ends: { date: "2026-12-01" } })).ok).toBe(true);
     expect(parseSpend(service({ ends: { date: "2026-12-01", next: { plan: "Paid", billing: "metered", price: 1, limits: [{ kind: "provider", amount: 5 }] } } })).ok).toBe(true);
@@ -54,6 +61,15 @@ describe("parseSpend", () => {
   it("refuses days of warning that are less than 0 or no number", () => {
     expect(parseSpend({ ...sample(), endDays: -1 }).ok).toBe(false);
     expect(parseSpend({ ...sample(), endDays: "30" }).ok).toBe(false);
+  });
+
+  it("reads the purchases of a service, and refuses a purchase with no date or with a different field", () => {
+    const purchases = [{ amount: 150.5, date: "2026-11-20", what: "Disks" }, { amount: 40, date: "2026-11-02" }];
+    expect(parseSpend(service({ purchases }))).toMatchObject({ ok: true, layer: { services: [{ purchases }] } });
+    expect(parseSpend(service({ purchases: [] })).ok).toBe(true);
+    expect(parseSpend(service({ purchases: [{ amount: 40 }] })).ok).toBe(false);
+    expect(parseSpend(service({ purchases: [{ amount: "40", date: "2026-11-02" }] })).ok).toBe(false);
+    expect(parseSpend(service({ purchases: [{ amount: 40, date: "2026-11-02", shop: "A" }] })).ok).toBe(false);
   });
 
   it("reads a layer with no service", () => {

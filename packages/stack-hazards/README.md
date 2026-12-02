@@ -10,7 +10,7 @@ Each function is a plain function with no clock, no network and no file.
 
 | Record | What it tells |
 | --- | --- |
-| `SUPPLY_PARTS` | The reference parts: the public supplies that a case can stop, for example `power.grid` and `water.main`. Each one is a failure domain of many stacks. |
+| `SUPPLY_PARTS` | The reference parts: the public supplies that a case can stop, for example `power.grid` and `water.main`. Each one is a failure domain of many stacks. Since 0.7.20, the list also has the payments, the freight, the law and order, the broadcast and the income. |
 | `HazardSource` | A public page or dataset. It is the `Source` record of [`@mark1russell7/guidebook`](https://github.com/mark1russell7/guidebook), with the regions of the source. |
 | `Claim` | The reason for a cut: a source that tells that the case can stop the part, or the definition of the case. The text is in own words, not a quote. A claim of a source has a basis. |
 | `ClaimBasis` | The basis of a claim of a source. `told`: what the event does when it happens. `assessed`: a judgment about the threat itself. |
@@ -100,6 +100,10 @@ The source of the cut is the source of the cause curve, and then the sources of 
 
 The gate gives `hazards-follows` for a cause that is not a cut of the case, or a chain that comes back to the cut. It gives the same code for a cut with `follows` and a law of its own. It gives the same code for a span with wrong ends, no text, no claim, or a claim of the definition. It also gives it for a unit that is not in `SPAN_UNITS` or a basis that is not in `SPAN_BASES`.
 
+Since 0.7.19, a cut can have the field `share` (`CitedShare`). It is the share of the part that the cut stops in the case, with the claims of its sources. `hazardCase` gives it to each mapped part as the `share` of the core. The gate gives `hazards-share` for a share with wrong ends, no text, no claim, or a claim of the definition.
+
+The phone cut of a hurricane has `HURRICANE_CELL_SHARE`, from the communications status reports of the FCC. Its low end is 10.9%, the least share of the most hit state in the reports read. No report read excludes a full cut, so its high end is 1.
+
 Three cases have a stop of the grid: a power outage, a physical attack and a long collapse of the grid. In each case, the other cuts of the stop follow the grid cut. No public source gives the time of the storage of water or of the backup fuel, so no cut has an onset.
 
 | Cut | Onset | Recovery | Bound |
@@ -128,6 +132,27 @@ if (outage !== undefined) {
 }
 ```
 
+## The profile of a case
+
+Since 0.7.20, `caseProfile(list, hazard, starts, options)` gives the state of each reference part at the start of each horizon. A case is then a point in the space of the parts: one vector over the parts at each start. The starts are days after the start of the case, for example 0, 5 minutes, 5 hours and 5 days.
+
+| State | Meaning |
+| --- | --- |
+| `no-cut` | No source that the dataset read tells that the case can stop the part. It is no read, not a pass. |
+| `no-law` | The case can stop the part, but no curve gives the duration. The field `reason` tells why. |
+| `cut` | The chance that the case stops the part at each start, as an interval (`StopChance`). |
+
+The chance is the share of the cut times the chance that the cut still holds (`survivalAt` of the core). A cut with no share has the share 1. The band of the law gives the two ends. A dependent cut with an upper curve has the low end 0. A dependent cut whose curve is no bound is `no-law`.
+
+```ts
+const outage = hazardOf(HAZARD_LIST, "infra.power.outage");
+if (outage !== undefined) {
+  const day = 1;
+  const profile = caseProfile(HAZARD_LIST, outage, [0, day], { region: { scheme: "us-state-fips", code: "48" } });
+  console.log(profile.parts[0]?.state); // "cut"
+}
+```
+
 ## Told effects and assessed risks
 
 A told claim and an assessed claim are not equal. The axis is the object of the claim: the effect of the event, or the threat.
@@ -152,7 +177,7 @@ if (war !== undefined) {
 
 With no option, or with `assessed: "keep"`, the output is the same as before the option.
 
-Only three sources have assessed claims: the DHS framework for AI, the CISA page on the electromagnetic pulse and the advisory AA24-038A. The CISA page tells only a potential of damage from an attack. Each other claim of a source is told.
+Only four sources have assessed claims. They are the two DHS documents for AI, the CISA page on the electromagnetic pulse and the advisory AA24-038A. The CISA page tells only a potential of damage from an attack. Each other claim of a source is told.
 
 ## The sources
 
@@ -188,7 +213,7 @@ Since 0.1.1, the list also has 12 catastrophic cases. The claims of these cases 
 
 | Code | Case | The sources of its cuts |
 | --- | --- | --- |
-| `civic.ai-collapse` | Collapse driven by AI | The DHS framework for AI in critical infrastructure (2024) |
+| `civic.ai-collapse` | Collapse driven by AI | The DHS framework for AI in critical infrastructure (2024), and the DHS guidelines for AI (2024) for the freight. Since 0.7.21, the freight is a cut. The payments, the law and order, the broadcast and the income are no read. |
 | `security.nuclear-war` | Nuclear war | The CISA page on the electromagnetic pulse, the Ready.gov page on radiation emergencies |
 | `cbrne.nuclear-detonation` | Nuclear detonation | The Ready.gov page on radiation emergencies |
 | `health.outbreak.pandemic` | Severe pandemic | No cut: 3 sources read, none names a cut |
@@ -226,16 +251,22 @@ These functions make a law of a duration from the records of a source of outages
 | `outageCurves(events, region)` | It gives the Kaplan-Meier curve of the durations of each region, with its counts and its median. |
 | `survivalOf(curve)` | It gives a Kaplan-Meier curve in the form of the core, read at the days of `LAW_DAYS`, from 15 minutes to 90 days. |
 | `bandOf(curve, options, z)` | It gives the pointwise 95% band of a Kaplan-Meier curve on the log-log scale (`survivalBand`), at the days of `survivalOf`. A law keeps it in `bands`, and `hazardCase` gives it to each cut as `band`. Since 0.7.10. |
+| `countsOf(curve)` | It gives the Kaplan-Meier table of a curve: for each day with an event, the count at risk and the count of events, and the last observed day (`DurationCounts` of the core). `outageCurves` gives it to each region as `counts`. A law keeps it in `counts`, and `hazardCase` gives it to each cut with a law of its own as `counts`. A dependent cut gets no counts. stack-endurance reads the interval of a change of the chance from it. Since 0.7.14. |
+| `sumsOf(curve, options)` | It gives the Greenwood sum of a Kaplan-Meier curve at each day of `survivalOf` (`DurationSums` of the core). This is one number for each point, so it is the short form of `countsOf`. `outageCurves` gives it to each region as `sums`. A law keeps it in `sums`, and `hazardCase` gives it to each cut with a law of its own as `sums`. A dependent cut gets no sums. Since 0.7.17. |
 
 - An event is a run of the times of an area with a count at or above the threshold of the area. The threshold is a share of the customers of the area.
 - A gap of the collection, or the end of the data, censors an event. A run that starts at the start of the data or after a gap is not an event.
 - A line of an area with no count stops the observation of that area. It censors an open event, and a run at the next time of the area is not an event.
 - The order of the areas is free. A file in the order of the counties and a file in the order of the times give the same events.
 - An open tail is a curve that does not get to 0. Its last chance falls to 0 at two times the largest observed time.
+- The module of the EAGLE-I laws keeps no counts, because a table of each state is large. It keeps the Greenwood sums of each state and each storm case. So each of its cuts has an interval of a change of the chance. Since 0.7.17.
+- The fit of 2026-02-25 has no sums. So the script gives them from the bands: `bandSums` inverts the log-log band of `survivalBand`. A test makes each band again from the curve and the sums. Each end agrees to 2e-15.
 
 EAGLE-I is the dataset of the outages of each county of the United States from Oak Ridge National Laboratory. Its license is CC BY 4.0. A curve from it is a derived work, and it keeps the attribution of the source. The dataset does not reliably have outages of less than 15 minutes.
 
-The workflow `hazards-fit` of the repository makes the curves of EAGLE-I in CI. The script `scripts/eaglei-fit.ts` reads each file in range requests through `polite-crawler` and examines its MD5. The output is the artifact `eaglei-laws`. Then the script `scripts/eaglei-law.ts` makes the module `src/eaglei-law.ts` from the artifact. A state with fewer than 30 events gets no curve. The package on npm does not have the scripts.
+The workflow `hazards-fit` of the repository makes the curves of EAGLE-I in CI. The script `scripts/eaglei-fit.ts` reads each file in range requests through `polite-crawler` and examines its MD5. The output is the artifact `eaglei-laws`. Then the script `scripts/eaglei-law.ts` makes the module `src/eaglei-law.ts` from the artifact.
+
+With the flag `--sums-from-bands`, the script makes the module again from its own values, and adds the sums from the bands. A state with fewer than 30 events gets no curve. The package on npm does not have the scripts.
 
 The fit job also reads the details files of NOAA Storm Events and the zone-county file of the National Weather Service. Each is in the public domain. An outage is in a case when a storm event of the case covers its county at its start. The window starts 1 hour before the event and ends 3 hours after it. The table `STORM_CLASSES` gives the event types of each case. The match is in time and place only, so it does not prove the cause of an outage.
 
