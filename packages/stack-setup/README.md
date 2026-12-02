@@ -200,6 +200,17 @@ const answer = installAnswer(layer, "host-a", { ROOT_HASH: process.env.ROOT_HASH
 - Check `answer.toml` with `proxmox-auto-install-assistant validate-answer` before the install.
 - The gate examines the form of each record. `installAnswer` does not start the gate: start `checkSetup` first.
 
+### The install image of Proxmox VE
+
+The workflow `install-image` prepares the ISO of Proxmox VE for an install with no question. The image holds no answer file and no secret, so one image serves each host. The installer reads `answer.toml` from a FAT32 partition with the label `PROXMOX-AIS`.
+
+1. Start the workflow with `gh workflow run install-image.yml`.
+2. Wait for the job `boot`. It installs the image in a virtual machine with a test answer, and it fails if the disk has no system.
+3. Download the artifact `install-image`. Compare the SHA-256 sum of the ISO with its file `.sha256`.
+4. Write the ISO to a USB stick in DD mode, for example with Rufus.
+5. Format a second USB stick as FAT32 with the label `PROXMOX-AIS`. Copy `answer.toml` to its root folder.
+6. Put the two sticks in the host, and start the host from the first stick. The installer erases the disks that the answer file names.
+
 ## The test on a host
 
 A unit test cannot tell if a shell operates the script correctly. The test `e2e/setup.e2e.ts` starts a script on a CI runner, which is a new machine for each job.

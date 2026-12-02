@@ -1,0 +1,250 @@
+# The install image of Proxmox VE that reads its answer file from a second USB stick. A person starts it:
+#   gh workflow run install-image.yml
+# Each pull request starts it. The job changes runs the gate only when the pull request changes the workflow or the writer of the answer files (CI.md, "A gate with paths").
+# The image holds no answer and no secret. The installer reads answer.toml from a FAT32 partition labeled PROXMOX-AIS.
+# The job "prepare" downloads the newest ISO of the major version, checks its SHA-256 sum and prepares it.
+# The job "boot" installs the image in a virtual machine with a test answer, and fails if the disk has no system.
+# The artifact install-image holds the prepared ISO and its SHA-256 sum.
+name: install-image
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso:
+        description: The ISO file name, for example proxmox-ve_9.1-1.iso (empty for the newest ISO of the major version)
+        type: string
+        default: ""
+      boot:
+        description: Install the image in a virtual machine with a test answer
+        type: boolean
+        default: true
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-image-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The major version of Proxmox VE, and the Debian release that it uses
+  MAJOR: "9"
+  SUITE: trixie
+  ISO_BASE: https://enterprise.proxmox.com/iso
+  # The SHA-256 sum of the archive key ring of the suite, from the Proxmox VE wiki "Package Repositories"
+  KEYRING_SHA256: 136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          paths: |
+            .github/workflows/install-image.yml
+            packages/stack-setup/e2e/vm-answer.ts
+            packages/stack-setup/src/install.ts
+
+  prepare:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.match == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: debian:trixie
+    outputs:
+      iso: ${{ steps.pick.outputs.iso }}
+    steps:
+      - name: Install the tools
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends --yes ca-certificates curl
+          curl -fsSL -o /usr/share/keyrings/proxmox-archive-keyring.gpg "https://enterprise.proxmox.com/debian/proxmox-archive-keyring-$SUITE.gpg"
+          echo "$KEYRING_SHA256  /usr/share/keyrings/proxmox-archive-keyring.gpg" | sha256sum --check
+          echo "deb [signed-by=/usr/share/keyrings/proxmox-archive-keyring.gpg] http://download.proxmox.com/debian/pve $SUITE pve-no-subscription" > /etc/apt/sources.list.d/pve.list
+          apt-get update
+          # prepare-iso writes the new ISO with xorriso.
+          apt-get install --no-install-recommends --yes proxmox-auto-install-assistant xorriso
+          proxmox-auto-install-assistant --version
+      - name: Pick the ISO
+        id: pick
+        env:
+          ISO: ${{ inputs.iso }}
+        run: |
+          mkdir -p out
+          curl -fsSL -o out/SHA256SUMS "$ISO_BASE/SHA256SUMS"
+          if [ -z "$ISO" ]; then
+            ISO=$(awk '{print $2}' out/SHA256SUMS | grep -E "^proxmox-ve_${MAJOR}\.[0-9]+-[0-9]+\.iso$" | sort -V | tail -n 1)
+          fi
+          if ! printf '%s' "$ISO" | grep -Eq '^proxmox-ve_[0-9]+\.[0-9]+-[0-9]+\.iso$'; then
+            echo "::error::The ISO name \"$ISO\" does not have the form proxmox-ve_<major>.<minor>-<n>.iso"
+            exit 1
+          fi
+          grep -q "  $ISO\$" out/SHA256SUMS || { echo "::error::SHA256SUMS has no line for $ISO"; exit 1; }
+          echo "iso=$ISO" >> "$GITHUB_OUTPUT"
+          echo "The ISO: $ISO"
+      - name: Download and check the ISO
+        env:
+          ISO: ${{ steps.pick.outputs.iso }}
+        run: |
+          cd out
+          curl -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
+          grep "  $ISO\$" SHA256SUMS | sha256sum --check
+      - name: Prepare the ISO
+        env:
+          ISO: ${{ steps.pick.outputs.iso }}
+        run: |
+          cd out
+          proxmox-auto-install-assistant prepare-iso "$ISO" --fetch-from partition --output "auto-$ISO"
+          rm "$ISO"
+          sha256sum "auto-$ISO" > "auto-$ISO.sha256"
+          cat "auto-$ISO.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: install-image
+          path: |
+            out/auto-*.iso
+            out/auto-*.iso.sha256
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  answer:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.match == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The pnpm version comes from "packageManager" in package.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Write the test answer
+        run: |
+          # A new password for each run: the virtual machine is discarded at the end of the job.
+          ROOT_HASH=$(openssl rand -hex 16 | openssl passwd -6 -stdin)
+          export ROOT_HASH
+          node packages/stack-setup/e2e/vm-answer.ts out/answer.toml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-answer
+          path: out/answer.toml
+          retention-days: 1
+          if-no-files-found: error
+
+  validate:
+    needs: answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: debian:trixie
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-answer
+          path: out
+      - name: Validate the answer with the tool of Proxmox
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends --yes ca-certificates curl
+          curl -fsSL -o /usr/share/keyrings/proxmox-archive-keyring.gpg "https://enterprise.proxmox.com/debian/proxmox-archive-keyring-$SUITE.gpg"
+          echo "$KEYRING_SHA256  /usr/share/keyrings/proxmox-archive-keyring.gpg" | sha256sum --check
+          echo "deb [signed-by=/usr/share/keyrings/proxmox-archive-keyring.gpg] http://download.proxmox.com/debian/pve $SUITE pve-no-subscription" > /etc/apt/sources.list.d/pve.list
+          apt-get update
+          apt-get install --no-install-recommends --yes proxmox-auto-install-assistant
+          proxmox-auto-install-assistant validate-answer out/answer.toml
+
+  boot:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.boot }}
+    needs: [prepare, validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: install-image
+          path: image
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-answer
+          path: answer
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes qemu-system-x86 qemu-utils dosfstools mtools socat imagemagick
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Make the disks
+        run: |
+          truncate -s 32G target.raw
+          truncate -s 64M stick.raw
+          mkfs.vfat -n PROXMOX-AIS stick.raw
+          mcopy -i stick.raw answer/answer.toml ::answer.toml
+      - name: Install in a virtual machine
+        env:
+          ISO: image/auto-${{ needs.prepare.outputs.iso }}
+        run: |
+          # The installer restarts the machine at the end. With -no-reboot, QEMU stops then.
+          qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 -no-reboot -display none \
+            -monitor unix:monitor.sock,server,nowait -pidfile qemu.pid -daemonize \
+            -boot d -cdrom "$ISO" \
+            -drive file=target.raw,format=raw,if=virtio \
+            -device qemu-xhci -drive if=none,id=stick,file=stick.raw,format=raw -device usb-storage,drive=stick,removable=on
+          pid=$(cat qemu.pid)
+          deadline=$((SECONDS + 2400))
+          while kill -0 "$pid" 2>/dev/null; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "screendump screen.ppm" | socat - unix-connect:monitor.sock || true
+              sleep 2
+              convert screen.ppm screen.png || true
+              kill "$pid"
+              echo "::error::The install did not end in 40 minutes. The artifact boot-screen has the last screen."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "The machine stopped after $SECONDS seconds."
+      - name: Check the disk
+        run: |
+          sfdisk --list target.raw
+          parts=$(sfdisk --dump target.raw | grep -c '^target.raw')
+          if [ "$parts" -lt 3 ]; then
+            echo "::error::The disk has $parts partitions. An install of Proxmox VE makes 3."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: boot-screen
+          path: screen.png
+          retention-days: 14
+          if-no-files-found: ignore
+
+  summary:
+    name: Install image OK
+    if: ${{ !cancelled() }}
+    needs: [changes, prepare, answer, validate, boot]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - uses: mark1russell7/template/.github/actions/gate-summary@4605cac4db7763867688c1461973008a85002fa6 # main
+        with:
+          needs: ${{ toJSON(needs) }}
