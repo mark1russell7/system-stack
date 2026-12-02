@@ -425,7 +425,7 @@ function expandedChances(
     const chances = curves.map((curve) => Float64Array.from(times, (days) => survivalAt(curve, days)));
     const result = pathSetReliability(sets, chances, vectorRing(times.length), { maxSteps });
     // Each call has the same sets, so the first call tells if the expansion is in the budget.
-    if (result.kind === "budget") return undefined;
+    if (result.kind !== "exact") return undefined;
     steps = result.steps;
     for (const chance of result.value) out.push(Math.min(1, Math.max(0, chance)));
   }
