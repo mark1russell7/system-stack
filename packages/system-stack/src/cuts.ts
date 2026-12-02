@@ -337,3 +337,33 @@ export function survivalAt(curve: Survival, days: number): number {
   }
   return 0;
 }
+
+/** A backup with a run time: a store that keeps a part up through a cut that ends before the run time. Since 0.1.22. */
+export interface CutHold {
+  /** The run time of the backup, in hours, with 0 <= `low` <= `high`. Example: the battery hours of a cell site. */
+  readonly hours: { readonly low: number; readonly high: number };
+  /** The source of the run time. */
+  readonly source: string;
+}
+
+/**
+ * This function gives the share of a part with a backup (`CutHold`) that a cut stops: the chance that the cut outlasts the run time. Since 0.1.22.
+ * It is `undefined` for a cut with no curve, or for a run time that is not two numbers with 0 <= `low` <= `high`.
+ *
+ * - The long run time gives the low end, and the short run time gives the high end.
+ * - The bound of the curve (`cutBound`) keeps only the ends that it holds. An `upper` curve gives the low end 0, a `lower` curve gives the high end 1, and a `none` curve gives 0 to 1.
+ * - A cut with a share (`CutShare`) stops the part only when it reaches the part and outlasts the run time. These two events can depend on each other, so the ends are the Fréchet bounds of the two.
+ *
+ * The function is pure.
+ */
+export function holdShare(cut: Cut, hold: CutHold): CutShare | undefined {
+  const bound = cutBound(cut);
+  const { low: short, high: long } = hold.hours;
+  if (cut.duration === undefined || bound === undefined) return undefined;
+  if (!(Number.isFinite(short) && Number.isFinite(long) && short >= 0 && short <= long)) return undefined;
+  const low = bound === "law" || bound === "lower" ? survivalAt(cut.duration, long / 24) : 0;
+  const high = bound === "law" || bound === "upper" ? survivalAt(cut.duration, short / 24) : 1;
+  const source = `${hold.source} ${cut.source}`.trim();
+  if (cut.share === undefined) return { low, high, source };
+  return { low: Math.max(0, cut.share.low + low - 1), high: Math.min(cut.share.high, high), source: `${source} ${cut.share.source}`.trim() };
+}

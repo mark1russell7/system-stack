@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandFault, countsFault, CUT_BOUNDS, curveFault, cutBound, intervalFault, isCutBound, sumsFault, survivalAt, weakestBound, type CaseCuts, type Cut, type DurationCounts } from "./cuts.ts";
+import { bandFault, countsFault, CUT_BOUNDS, curveFault, cutBound, holdShare, intervalFault, isCutBound, shareFault, sumsFault, survivalAt, weakestBound, type CaseCuts, type Cut, type DurationCounts } from "./cuts.ts";
 
 describe("the bound of a cut", () => {
   const curve = [
@@ -46,6 +46,53 @@ describe("survivalAt", () => {
       const chance = survivalAt(road, days);
       expect(chance).toBeLessThanOrEqual(last);
       last = chance;
+    }
+  });
+});
+
+describe("holdShare", () => {
+  // TEST DATA: a made-up curve of the days of a power cut, with the license `invented`.
+  const curve = [
+    [0, 1],
+    [0.25, 0.5],
+    [1, 0],
+  ] as const;
+  const cut: Cut = { part: "cells", title: "Power outage", duration: curve, source: "law" };
+  const hold = { hours: { low: 3, high: 6 }, source: "battery" };
+
+  it("gives the chance that the cut outlasts the run time: the long run time gives the low end", () => {
+    expect(holdShare(cut, hold)).toEqual({ low: survivalAt(curve, 6 / 24), high: survivalAt(curve, 3 / 24), source: "battery law" });
+    expect(holdShare(cut, { hours: { low: 0, high: 0 }, source: "none" })).toEqual({ low: 1, high: 1, source: "none law" });
+    expect(holdShare(cut, { hours: { low: 48, high: 48 }, source: "big" })).toEqual({ low: 0, high: 0, source: "big law" });
+  });
+
+  it("keeps only the ends that the bound of the curve holds", () => {
+    const share = holdShare(cut, hold)!;
+    expect(holdShare({ ...cut, bound: "upper" }, hold)).toEqual({ ...share, low: 0 });
+    expect(holdShare({ ...cut, bound: "lower" }, hold)).toEqual({ ...share, high: 1 });
+    expect(holdShare({ ...cut, bound: "none" }, hold)).toEqual({ ...share, low: 0, high: 1 });
+  });
+
+  it("gives the Fréchet bounds with the share of the cut", () => {
+    const held = holdShare(cut, hold)!;
+    const share = { low: 0.6, high: 0.9, source: "reports" };
+    expect(holdShare({ ...cut, share }, hold)).toEqual({ low: Math.max(0, 0.6 + held.low - 1), high: Math.min(0.9, held.high), source: "battery law reports" });
+    expect(holdShare({ ...cut, share: { low: 0, high: 1, source: "s" } }, hold)).toEqual({ low: 0, high: held.high, source: "battery law s" });
+  });
+
+  it("gives no share for a cut with no curve or a run time that is not two ordered numbers of 0 or more", () => {
+    expect(holdShare({ part: "cells", title: "Power outage", source: "law" }, hold)).toBeUndefined();
+    for (const hours of [{ low: 6, high: 3 }, { low: -1, high: 3 }, { low: 0, high: Number.NaN }, { low: 0, high: Number.POSITIVE_INFINITY }]) {
+      expect(holdShare(cut, { hours, source: "bad" })).toBeUndefined();
+    }
+  });
+
+  it("gives a share that passes shareFault, with low <= high", () => {
+    for (const bound of CUT_BOUNDS) {
+      for (const share of [undefined, { low: 0.2, high: 0.7, source: "s" }]) {
+        const result = holdShare({ ...cut, bound, ...(share === undefined ? {} : { share }) }, hold)!;
+        expect(shareFault(result)).toBeUndefined();
+      }
     }
   });
 });

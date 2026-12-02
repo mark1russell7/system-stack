@@ -14,6 +14,7 @@ CaseCuts: build/index.d.ts#CaseCuts
 Cut: build/index.d.ts#Cut
 CutBound: build/index.d.ts#CutBound
 CutFollows: build/index.d.ts#CutFollows
+CutHold: build/index.d.ts#CutHold
 CutShare: build/index.d.ts#CutShare
 DEFAULT_MAX_SETS: build/index.d.ts#DEFAULT_MAX_SETS
 DurationBand: build/index.d.ts#DurationBand
@@ -78,6 +79,7 @@ cutBound: build/index.d.ts#cutBound
 dateOfDay: build/index.d.ts#dateOfDay
 dayNumber: build/index.d.ts#dayNumber
 holdKnown: build/known.chunk.d.ts#holdKnown
+holdShare: build/index.d.ts#holdShare
 intervalFault: build/index.d.ts#intervalFault
 isAllOf: build/reach.chunk.d.ts#isAllOf
 isCutBound: build/index.d.ts#isCutBound
@@ -176,6 +178,15 @@ export interface CutFollows {
   readonly onset: FollowTerm;
   readonly recovery: FollowTerm;
   readonly bound: "upper" | "none";
+}
+
+### build/index.d.ts#CutHold
+export interface CutHold {
+  readonly hours: {
+    readonly low: number;
+    readonly high: number;
+  };
+  readonly source: string;
 }
 
 ### build/index.d.ts#CutShare
@@ -320,6 +331,9 @@ export declare function dateOfDay(day: number): string;
 
 ### build/index.d.ts#dayNumber
 export declare function dayNumber(date: string): number | undefined;
+
+### build/index.d.ts#holdShare
+export declare function holdShare(cut: Cut, hold: CutHold): CutShare | undefined;
 
 ### build/index.d.ts#intervalFault
 export declare function intervalFault(interval: RateInterval): string | undefined;
