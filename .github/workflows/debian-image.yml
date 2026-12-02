@@ -328,23 +328,61 @@ jobs:
           # QEMU with -daemonize works in the folder /, so a screen capture needs an absolute path.
           mkdir -p screens
           shot() { echo "screendump $PWD/screens/$1.ppm" | socat - unix-connect:monitor.sock > /dev/null || true; }
+          # The probe of a stuck install types a command on the console of VT2 with the keys of the monitor.
+          # The screen probe-console shows the disks, the USB and FAT modules and the log lines of the loader. The screen probe-log shows VT4.
+          key() { echo "sendkey $1" | socat - unix-connect:monitor.sock > /dev/null || true; sleep 0.2; }
+          type_text() {
+            local text=$1 i c
+            for ((i = 0; i < ${#text}; i++)); do
+              c=${text:i:1}
+              case "$c" in
+                " ") key spc ;;
+                "-") key minus ;;
+                "/") key slash ;;
+                ".") key dot ;;
+                ";") key semicolon ;;
+                "|") key shift-backslash ;;
+                "*") key asterisk ;;
+                *) key "$c" ;;
+              esac
+            done
+          }
+          probe() {
+            key alt-f2; sleep 2; key ret; sleep 2
+            type_text "ls /dev/sd* ; lsmod | grep -e usb -e fat -e xhci ; grep -e preseed -e stick /var/log/syslog | tail -n 30"
+            key ret; sleep 5
+            shot probe-console
+            key alt-f4; sleep 2
+            shot probe-log
+            key alt-f1
+          }
+          stop() {
+            shot last
+            probe
+            sleep 2
+            kill "$pid"
+            for file in screens/*.ppm; do
+              if [ -f "$file" ]; then convert "$file" "${file%.ppm}.png" || true; fi
+            done
+            echo "::error::$1 The artifact boot-screen-$FIRMWARE has a screen each 5 minutes and the screens of the probe."
+            exit 1
+          }
           deadline=$((SECONDS + 2400))
           next=$((SECONDS + 300))
+          previous=""
+          same=0
           while kill -0 "$pid" 2>/dev/null; do
             if [ "$SECONDS" -ge "$next" ]; then
-              shot "$(printf '%04d' "$SECONDS")"
+              name=$(printf '%04d' "$SECONDS")
+              shot "$name"
+              sleep 1
+              # A screen that does not change in 10 minutes is a question with no answer. The job stops then, not at 40 minutes.
+              if [ -n "$previous" ] && cmp -s "screens/$previous.ppm" "screens/$name.ppm"; then same=$((same + 1)); else same=0; fi
+              if [ "$same" -ge 2 ]; then stop "The screen of the installer did not change in 10 minutes."; fi
+              previous=$name
               next=$((SECONDS + 300))
             fi
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              shot last
-              sleep 2
-              kill "$pid"
-              for file in screens/*.ppm; do
-                if [ -f "$file" ]; then convert "$file" "${file%.ppm}.png" || true; fi
-              done
-              echo "::error::The install did not end in 40 minutes. The artifact boot-screen-$FIRMWARE has a screen each 5 minutes."
-              exit 1
-            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then stop "The install did not end in 40 minutes."; fi
             sleep 10
           done
           echo "The machine stopped after $SECONDS seconds."
