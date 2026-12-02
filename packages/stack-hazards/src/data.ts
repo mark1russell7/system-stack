@@ -222,7 +222,7 @@ export const HURRICANE_CELL_SHARE: CitedShare = {
 };
 
 /**
- * The share of the cell sites that a stop of the grid stops, from a communications status report of the FCC. Since 0.7.23.
+ * The share of the cell sites that a stop of the grid stops, from a communications status report of the FCC. Since 0.7.24.
  * The report gives the cell sites out of service on one day, by county, with the count that is out for a loss of power.
  * The share of the most hit county, for a loss of power only, is a low bound of the peak of its event.
  */
@@ -266,7 +266,7 @@ const GRID = "power.grid";
  *
  * Since 0.7.0, each cut follows the grid cut of its case, so `hazardCase` gives it the curve of the grid cut.
  * Only the water main has a cited recovery: the boil order after the stop. Each other cut has no onset and no recovery.
- * Since 0.7.23, the phone cut has the cited share `POWER_CELL_SHARE`.
+ * Since 0.7.24, the phone cut has the cited share `POWER_CELL_SHARE`.
  */
 const outageEffects = (duration: NoLaw): HazardCut[] => [
   { part: "phone.network", title: "No telephone service", claims: [told("ready.power-outages", "The page tells that a power outage can stop communications.")], duration, follows: { part: GRID }, share: POWER_CELL_SHARE },
