@@ -61,6 +61,7 @@ Service: build/layer.chunk.d.ts#Service
 ServiceState: build/index.d.ts#ServiceState
 SpendCode: build/check.chunk.d.ts#SpendCode
 SpendFault: build/check.chunk.d.ts#SpendFault
+SpendKeys: build/layer.chunk.d.ts#SpendKeys
 SpendLayer: build/layer.chunk.d.ts#SpendLayer
 SpendOptions: build/check.chunk.d.ts#SpendOptions
 USED: build/index.d.ts#USED
@@ -277,7 +278,7 @@ export declare function optionCosts(option: SpendOption, currency?: string): Opt
 export declare function optionProblems(option: SpendOption, currency: string): string[];
 
 ### build/check.chunk.d.ts#SPEND_CODES
-declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old"];
+declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old", "key-provider"];
 
 ### build/check.chunk.d.ts#SpendCode
 type SpendCode = (typeof SPEND_CODES)[number];
@@ -738,11 +739,18 @@ interface Service {
   readonly steps?: readonly string[] | undefined;
 }
 
+### build/layer.chunk.d.ts#SpendKeys
+interface SpendKeys {
+  readonly kinds: readonly string[];
+  readonly providers: readonly string[];
+}
+
 ### build/layer.chunk.d.ts#SpendLayer
 interface SpendLayer {
   readonly schema: typeof SPEND_SCHEMA;
   readonly currency: string;
   readonly kinds: readonly string[];
+  readonly keys?: SpendKeys | undefined;
   readonly proofDays: number;
   readonly endDays?: number | undefined;
   readonly services: readonly Service[];

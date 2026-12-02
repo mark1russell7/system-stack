@@ -11,6 +11,7 @@ import { SPEND_SCHEMA, type SpendLayer } from "./layer.ts";
  * - The layer has one currency and one largest age of a proof. A fragment with a different value is a fault.
  * - The count of days of warning before the end of a plan is one value too. A fragment with no value takes the value of the others.
  * - The kinds are the kinds of each fragment, one time each, in the order of the fragments.
+ * - The kinds of the keys and of the providers are joined in the same way. With no fragment that has keys, the layer has no keys.
  *
  * The kinds of the joined layer hold for each part of the joined stack. Thus a kind of one fragment needs a cost
  * record also for the parts of that kind in the other fragments. The function is pure, and it changes no layer.
@@ -33,12 +34,18 @@ export function joinSpend(pieces: readonly LayerPiece<SpendLayer>[]): LayerParse
   const errors = [...currency.errors, ...proofDays.errors, ...endDays.errors, ...services.errors];
   if (errors.length > 0) return { ok: false, errors };
   const kinds = [...new Set(pieces.flatMap((piece) => piece.layer.kinds))];
+  const withKeys = pieces.flatMap((piece) => (piece.layer.keys === undefined ? [] : [piece.layer.keys]));
+  const keys =
+    withKeys.length === 0
+      ? undefined
+      : { kinds: [...new Set(withKeys.flatMap((item) => item.kinds))], providers: [...new Set(withKeys.flatMap((item) => item.providers))] };
   return {
     ok: true,
     layer: {
       schema: SPEND_SCHEMA,
       currency: currency.value,
       kinds,
+      ...(keys === undefined ? {} : { keys }),
       proofDays: proofDays.value,
       ...(endDays.value === undefined ? {} : { endDays: endDays.value }),
       services: services.items,

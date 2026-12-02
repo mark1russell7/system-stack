@@ -119,6 +119,17 @@ export interface Service {
 /** The default count of days before the end of a plan from which the gate gives a warning. */
 export const END_DAYS = 30;
 
+/**
+ * The keys of a spend layer: the kinds of the parts that use a provider, and the kinds of the provider parts.
+ * A key or a secret can start a cost at its provider. Thus each provider that a key needs must have an account with a cost record.
+ */
+export interface SpendKeys {
+  /** The kinds of the parts that use a provider, for example `key` and `secret`. */
+  readonly kinds: readonly string[];
+  /** The kinds of the provider parts, for example `provider`. */
+  readonly providers: readonly string[];
+}
+
 /** A spend layer: the cost records of the parts of a stack. */
 export interface SpendLayer {
   readonly schema: typeof SPEND_SCHEMA;
@@ -126,6 +137,8 @@ export interface SpendLayer {
   readonly currency: string;
   /** The kinds of the parts that can have a cost. Each part of one of these kinds must have a record. */
   readonly kinds: readonly string[];
+  /** The kinds of the key parts and of the provider parts. With no value, the gate does not examine the keys. */
+  readonly keys?: SpendKeys | undefined;
   /** The largest age of a proof, in days. */
   readonly proofDays: number;
   /** The count of days before the end of a plan from which the gate gives a warning. The default is `END_DAYS`. */

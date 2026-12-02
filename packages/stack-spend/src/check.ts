@@ -1,5 +1,5 @@
-import { dayNumber, partsById, type Fault, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
-import { END_DAYS, type Limit, type SpendLayer } from "./layer.ts";
+import { dayNumber, partNeeds, partsById, type Fault, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
+import { END_DAYS, type Limit, type SpendKeys, type SpendLayer } from "./layer.ts";
 import { serviceStates } from "./states.ts";
 
 // The gate of the spend layer. A gate that passes tells that the cost of each part has a hard limit, with a fresh proof.
@@ -23,6 +23,7 @@ export const SPEND_CODES: readonly [
   "proof-none",
   "proof-date",
   "proof-old",
+  "key-provider",
 ] = [
   "service-part",
   "service-duplicate",
@@ -41,6 +42,7 @@ export const SPEND_CODES: readonly [
   "proof-none",
   "proof-date",
   "proof-old",
+  "key-provider",
 ];
 
 /** A code of a fault of a spend layer. */
@@ -100,8 +102,12 @@ function inDays(days: number): string {
  * - `proof-date`: the date of a proof is not a date, or it is after `today`.
  * - `proof-old`: a proof is older than `proofDays`.
  *
+ * The keys, when the layer has `keys`:
+ * - `key-provider`: a key part needs a provider part, directly or through other parts, and no part with a cost record needs that provider.
+ *   Thus a new key of a new provider fails the gate until the account of the provider has its record. The field `other` is the provider.
+ *
  * The faults `price`, `amount` and `limit-stop` examine the plan after an end too.
- * The faults are in the sequence of the records, then of the parts with no record. The function is pure.
+ * The faults are in the sequence of the records, then of the parts with no record, then of the keys. The function is pure.
  *
  * @throws RangeError when `today` is not a date `YYYY-MM-DD`
  */
@@ -188,5 +194,44 @@ export function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOption
   for (const part of stack.parts) {
     if (kinds.has(part.kind) && !seen.has(part.id)) add("part-no-service", part.id, `The part "${part.id}" has the kind "${part.kind}", and it has no cost record.`);
   }
+  if (layer.keys !== undefined) {
+    for (const [key, provider] of keyProviders(layer, stack, seen, layer.keys)) {
+      add("key-provider", key, `The part "${key}" uses the provider "${provider}", and no part with a cost record needs "${provider}". A new key can thus start a cost with no limit.`, provider);
+    }
+  }
   return faults;
+}
+
+/**
+ * This function gives each pair of a key part and a provider part that no cost record covers.
+ * The walk starts at each part of a kind of `keys.kinds` and follows the needs. It stops at a part of a kind of `kinds`, because that part has its own record.
+ * A provider part is covered when a part with a cost record needs it directly.
+ */
+function keyProviders(layer: SpendLayer, stack: Stack, recorded: ReadonlySet<string>, keys: SpendKeys): [string, string][] {
+  const parts = partsById(stack);
+  const billed = new Set(layer.kinds);
+  const providers = new Set(keys.providers);
+  const covered = new Set<string>();
+  for (const [id, part] of parts) if (recorded.has(id)) for (const need of partNeeds(part)) covered.add(need);
+  const pairs: [string, string][] = [];
+  const keyKinds = new Set(keys.kinds);
+  for (const [id, part] of parts) {
+    if (!keyKinds.has(part.kind)) continue;
+    const seen = new Set<string>([id]);
+    const next = partNeeds(part);
+    const found = new Set<string>();
+    for (let item = next.pop(); item !== undefined; item = next.pop()) {
+      if (seen.has(item)) continue;
+      seen.add(item);
+      const needed = parts.get(item);
+      if (needed === undefined || billed.has(needed.kind)) continue;
+      if (providers.has(needed.kind)) {
+        if (!covered.has(item)) found.add(item);
+        continue;
+      }
+      next.push(...partNeeds(needed));
+    }
+    for (const provider of [...found].sort()) pairs.push([id, provider]);
+  }
+  return pairs;
 }
