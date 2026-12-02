@@ -59,7 +59,8 @@ jobs:
           echo "$KEYRING_SHA256  /usr/share/keyrings/proxmox-archive-keyring.gpg" | sha256sum --check
           echo "deb [signed-by=/usr/share/keyrings/proxmox-archive-keyring.gpg] http://download.proxmox.com/debian/pve $SUITE pve-no-subscription" > /etc/apt/sources.list.d/pve.list
           apt-get update
-          apt-get install --no-install-recommends --yes proxmox-auto-install-assistant
+          # prepare-iso writes the new ISO with xorriso.
+          apt-get install --no-install-recommends --yes proxmox-auto-install-assistant xorriso
           proxmox-auto-install-assistant --version
       - name: Pick the ISO
         id: pick
