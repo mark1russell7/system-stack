@@ -1,5 +1,6 @@
 # The install image of Proxmox VE that reads its answer file from a second USB stick. A person starts it:
 #   gh workflow run install-image.yml
+# A pull request that changes the workflow or the writer of the answer files starts it too.
 # The image holds no answer and no secret. The installer reads answer.toml from a FAT32 partition labeled PROXMOX-AIS.
 # The job "prepare" downloads the newest ISO of the major version, checks its SHA-256 sum and prepares it.
 # The job "boot" installs the image in a virtual machine with a test answer, and fails if the disk has no system.
@@ -17,12 +18,17 @@ on:
         description: Install the image in a virtual machine with a test answer
         type: boolean
         default: true
+  pull_request:
+    paths:
+      - .github/workflows/install-image.yml
+      - packages/stack-setup/e2e/vm-answer.ts
+      - packages/stack-setup/src/install.ts
 
 permissions:
   contents: read
 
 concurrency:
-  group: install-image
+  group: install-image-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -147,7 +153,7 @@ jobs:
           proxmox-auto-install-assistant validate-answer out/answer.toml
 
   boot:
-    if: ${{ inputs.boot }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.boot }}
     needs: [prepare, validate]
     runs-on: ubuntu-latest
     timeout-minutes: 60
