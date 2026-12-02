@@ -66,7 +66,7 @@ jobs:
       - name: Install the tools
         run: |
           apt-get update
-          apt-get install --no-install-recommends --yes ca-certificates curl gnupg dirmngr xorriso cpio gzip
+          apt-get install --no-install-recommends --yes ca-certificates curl gnupg dirmngr xorriso cpio gzip kmod
       - name: Pick the ISO and check the signature of its sums
         id: pick
         env:
@@ -104,8 +104,46 @@ jobs:
           ISO: ${{ steps.pick.outputs.iso }}
         run: |
           mkdir -p work/initrd
-          xorriso -osirrox on -indev "out/$ISO" -extract /install.amd/initrd.gz work/initrd.gz -extract /md5sum.txt work/md5sum.txt
-          chmod u+w work/initrd.gz work/md5sum.txt
+          xorriso -osirrox on -indev "out/$ISO" -extract /install.amd/initrd.gz work/initrd.gz -extract /md5sum.txt work/md5sum.txt \
+            -extract /pool/main/l work/pool
+          chmod -R u+w work
+
+          # The pipes of this step do not use grep -q or head: with pipefail, an early end of a pipe fails the step.
+          # Unpack the initrd, so that the step can add modules and run depmod.
+          (cd work/initrd && zcat ../initrd.gz | cpio --quiet -idm --no-absolute-filenames)
+          kver=$(ls work/initrd/lib/modules)
+          echo "The kernel of the installer: $kver"
+
+          # The installer loads the modules of USB storage and FAT from udebs after the early command.
+          # The loader needs them before, so the step adds them and their dependencies from the udebs of the ISO.
+          has() { [ -n "$(find "work/initrd/lib/modules/$kver" -name "$1.ko*" -print -quit)" ] || grep -q "/$1.ko" "work/initrd/lib/modules/$kver/modules.builtin" 2>/dev/null; }
+          find work/pool -name "*-modules-$kver-di_*.udeb" | sort > work/udebs.txt
+          wanted="xhci-pci ehci-pci usb-storage uas sd_mod vfat nls_cp437 nls_ascii nls_utf8"
+          for round in 1 2 3 4 5 6; do
+            missing=""
+            for module in $wanted; do has "$module" || missing="$missing $module"; done
+            if [ -z "$missing" ]; then break; fi
+            for module in $missing; do
+              udeb=""
+              while read -r file; do
+                if dpkg-deb -c "$file" | grep "/$module\.ko" > /dev/null; then udeb="$file"; break; fi
+              done < work/udebs.txt
+              if [ -n "$udeb" ]; then
+                echo "Round $round: $module comes from $(basename "$udeb")."
+                dpkg-deb -x "$udeb" work/initrd
+              fi
+            done
+            # Add the dependencies of each wanted module to the list.
+            for module in $wanted; do
+              file=$(find "work/initrd/lib/modules/$kver" -name "$module.ko*" -print -quit)
+              if [ -n "$file" ]; then wanted="$wanted $(modinfo -F depends "$file" | tr ',' ' ')"; fi
+            done
+            wanted=$(printf '%s\n' $wanted | sort -u | tr '\n' ' ')
+          done
+          depmod -b work/initrd "$kver"
+          for module in usb-storage sd_mod vfat; do
+            has "$module" || { echo "::error::The initrd has no module $module after the udebs of the ISO."; exit 1; }
+          done
 
           # The installer reads /preseed.cfg of the initrd first. Its early command runs before the first question.
           cat > work/initrd/preseed.cfg <<'EOF'
@@ -116,7 +154,7 @@ jobs:
           # It removes the carriage returns of a file from Windows. With no stick in 60 seconds, it fails and the installer asks each question.
           cat > work/initrd/preseed-stick.sh <<'EOF'
           #!/bin/sh
-          for module in usb-storage uas sd_mod vfat nls_cp437 nls_ascii nls_utf8; do
+          for module in xhci-pci ehci-pci usb-storage uas sd_mod vfat nls_cp437 nls_ascii nls_utf8; do
             modprobe "$module" 2>/dev/null || true
           done
           mkdir -p /stick
@@ -142,8 +180,8 @@ jobs:
           exit 1
           EOF
 
-          # The kernel reads each compressed cpio archive of an initrd in turn.
-          (cd work/initrd && printf 'preseed.cfg\npreseed-stick.sh\n' | cpio --quiet -o -H newc -R 0:0 | gzip -9) >> work/initrd.gz
+          # Pack the initrd again, with the modules and the loader.
+          (cd work/initrd && find . | LC_ALL=C sort | cpio --quiet -o -H newc -R 0:0 | gzip -9) > work/initrd.gz
 
           # The boot menus of UEFI (GRUB) and BIOS (ISOLINUX) start the text installer after 5 seconds.
           cat > work/grub.cfg <<'EOF'
@@ -287,14 +325,24 @@ jobs:
             -nic user,model=virtio-net-pci \
             -device qemu-xhci -drive if=none,id=stick,file=stick.raw,format=raw -device usb-storage,drive=stick,removable=on
           pid=$(cat qemu.pid)
+          # QEMU with -daemonize works in the folder /, so a screen capture needs an absolute path.
+          mkdir -p screens
+          shot() { echo "screendump $PWD/screens/$1.ppm" | socat - unix-connect:monitor.sock > /dev/null || true; }
           deadline=$((SECONDS + 2400))
+          next=$((SECONDS + 300))
           while kill -0 "$pid" 2>/dev/null; do
+            if [ "$SECONDS" -ge "$next" ]; then
+              shot "$(printf '%04d' "$SECONDS")"
+              next=$((SECONDS + 300))
+            fi
             if [ "$SECONDS" -ge "$deadline" ]; then
-              echo "screendump screen.ppm" | socat - unix-connect:monitor.sock || true
+              shot last
               sleep 2
-              convert screen.ppm screen.png || true
               kill "$pid"
-              echo "::error::The install did not end in 40 minutes. The artifact boot-screen-$FIRMWARE has the last screen."
+              for file in screens/*.ppm; do
+                if [ -f "$file" ]; then convert "$file" "${file%.ppm}.png" || true; fi
+              done
+              echo "::error::The install did not end in 40 minutes. The artifact boot-screen-$FIRMWARE has a screen each 5 minutes."
               exit 1
             fi
             sleep 10
@@ -326,7 +374,7 @@ jobs:
         if: ${{ failure() }}
         with:
           name: boot-screen-${{ matrix.firmware }}
-          path: screen.png
+          path: screens/*.png
           retention-days: 14
           if-no-files-found: ignore
 
