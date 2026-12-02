@@ -211,7 +211,8 @@ jobs:
           deadline=$((SECONDS + 2400))
           while kill -0 "$pid" 2>/dev/null; do
             if [ "$SECONDS" -ge "$deadline" ]; then
-              echo "screendump screen.ppm" | socat - unix-connect:monitor.sock || true
+              # QEMU with -daemonize works in the folder /, so a screen capture needs an absolute path.
+              echo "screendump $PWD/screen.ppm" | socat - unix-connect:monitor.sock || true
               sleep 2
               convert screen.ppm screen.png || true
               kill "$pid"

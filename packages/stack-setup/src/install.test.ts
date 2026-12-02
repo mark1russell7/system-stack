@@ -104,6 +104,8 @@ describe("installAnswer", () => {
     expect(answer.file).toBe("preseed.cfg");
     const lines = answer.text.split("\n");
     for (const line of [
+      "d-i debian-installer/language string en",
+      "d-i localechooser/languagelist select en",
       "d-i debian-installer/locale string en_US.UTF-8",
       "d-i netcfg/get_ipaddress string 192.0.2.10",
       "d-i netcfg/get_netmask string 255.255.255.0",

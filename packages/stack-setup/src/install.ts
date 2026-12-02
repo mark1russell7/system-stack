@@ -217,7 +217,11 @@ function proxmoxAnswer(install: ProxmoxInstall, hash: string): string {
 function debianPreseed(install: DebianInstall, hash: string): string {
   const network = install.network;
   const keys = install.keys ?? [];
+  // The first question of the installer is the language. The locale alone does not answer it: a test install showed the question with a preseeded locale.
+  const language = install.locale.split("_")[0] ?? install.locale;
   const lines = [
+    `d-i debian-installer/language string ${language}`,
+    `d-i localechooser/languagelist select ${language}`,
     `d-i debian-installer/locale string ${install.locale}`,
     `d-i debian-installer/country string ${install.country.toUpperCase()}`,
     `d-i keyboard-configuration/xkb-keymap select ${install.keyboard}`,
