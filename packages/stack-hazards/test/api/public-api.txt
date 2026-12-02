@@ -113,6 +113,7 @@ OutageReader: build/index.d.ts#OutageReader
 OutageRuns: build/index.d.ts#OutageRuns
 OutageTally: build/index.d.ts#OutageTally
 PLUME_ZONE_MILES: build/index.d.ts#PLUME_ZONE_MILES
+POWER_CELL_SHARE: build/index.d.ts#POWER_CELL_SHARE
 PRIOR_LEVEL: build/index.d.ts#PRIOR_LEVEL
 PRIOR_LIMIT: build/index.d.ts#PRIOR_LIMIT
 PartProfile: build/index.d.ts#PartProfile
@@ -895,6 +896,9 @@ export interface OutageTally {
 
 ### build/index.d.ts#PLUME_ZONE_MILES
 export declare const PLUME_ZONE_MILES = 10;
+
+### build/index.d.ts#POWER_CELL_SHARE
+export declare const POWER_CELL_SHARE: CitedShare;
 
 ### build/index.d.ts#PRIOR_LEVEL
 export declare const PRIOR_LEVEL = .95;

@@ -104,6 +104,8 @@ Since 0.7.19, a cut can have the field `share` (`CitedShare`). It is the share o
 
 The phone cut of a hurricane has `HURRICANE_CELL_SHARE`, from the communications status reports of the FCC. Its low end is 10.9%, the least share of the most hit state in the reports read. No report read excludes a full cut, so its high end is 1.
 
+Since 0.7.23, the phone cut of a stop of the grid has `POWER_CELL_SHARE`. It comes from a communications status report of the FCC on the power shutoffs in California in 2019. Its low end is 38.8%: 105 of 270 cell sites in the most hit county were out for a loss of power. A short stop can stop fewer sites, because a cell site has batteries. Its high end is 1.
+
 Three cases have a stop of the grid: a power outage, a physical attack and a long collapse of the grid. In each case, the other cuts of the stop follow the grid cut. No public source gives the time of the storage of water or of the backup fuel, so no cut has an onset.
 
 | Cut | Onset | Recovery | Bound |

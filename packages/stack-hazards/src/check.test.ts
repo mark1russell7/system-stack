@@ -405,7 +405,7 @@ describe("the gate of the cuts and the sources", () => {
   });
 
   it("passes the list of the package at a date after each of its checks", () => {
-    const faults = checkHazards(HAZARD_LIST, undefined, { at: "2026-12-01" });
+    const faults = checkHazards(HAZARD_LIST, undefined, { at: "2026-12-02" });
     expect(faults.filter((fault) => fault.level === "error")).toEqual([]);
     expect(faults.filter((fault) => fault.code === "hazards-source")).toEqual([]);
   });

@@ -15,6 +15,7 @@ const NWS_TERMS = "https://www.weather.gov/disclaimer";
 const READ = "2026-11-21";
 const READ_CASES = "2026-11-22";
 const READ_SHARES = "2026-12-01";
+const READ_POWER_SHARE = "2026-12-02";
 
 /** The fields of a federal source that the table of the sources does not give: its id, its license and the page of its terms. */
 type Federal = Omit<HazardSource, "id" | "license" | "terms">;
@@ -29,9 +30,12 @@ const dhs = (id: string, title: string, path: string, updated?: string): HazardS
 const doe = (id: string, title: string, path: string, updated: IsoDate): HazardSource =>
   federal(id, { title, url: `https://www.energy.gov/sites/${path}`, by: "U.S. Department of Energy", updated, checked: READ_CASES });
 const cisa = (id: string, title: string, path: string): HazardSource => federal(id, { title, url: `https://www.cisa.gov/${path}`, by: "CISA", checked: READ_CASES });
-/** This function gives the record of a communications status report of the FCC, from the reports of the operators to DIRS. */
-const dirs = (id: string, title: string, doc: string, updated: IsoDate): HazardSource =>
-  federal(id, { title, url: `https://docs.fcc.gov/public/attachments/${doc}.txt`, by: "Federal Communications Commission (DIRS)", updated, checked: READ_SHARES });
+/**
+ * This function gives the record of a communications status report of the FCC, from the reports of the operators to DIRS.
+ * The FCC gives no text file of some reports, so the file type of the URL is a parameter.
+ */
+const dirs = (id: string, title: string, doc: string, updated: IsoDate, file: "txt" | "pdf" = "txt", checked: string = READ_SHARES): HazardSource =>
+  federal(id, { title, url: `https://docs.fcc.gov/public/attachments/${doc}.${file}`, by: "Federal Communications Commission (DIRS)", updated, checked });
 const nws = (id: string, title: string, path: string): HazardSource =>
   federal(id, { title, url: `https://www.weather.gov/safety/${path}`, by: "National Weather Service", checked: READ }, NWS_TERMS);
 
@@ -71,6 +75,14 @@ export const HAZARD_SOURCES: Readonly<Record<string, HazardSource>> = byId([
   dirs("fcc.dirs-ian-2022-09-29", "Communications status report for areas impacted by Hurricane Ian, September 29, 2022", "DOC-387727A1", "2022-09-29"),
   dirs("fcc.dirs-fiona-2022-09-21", "Communications status report for areas impacted by Hurricane Fiona, September 21, 2022", "DOC-387449A1", "2022-09-21"),
   dirs("fcc.dirs-irma-2017-09-16", "Communications status report for areas impacted by Hurricane Irma, September 16, 2017", "DOC-346759A1", "2017-09-16"),
+  dirs(
+    "fcc.dirs-psps-2019-10-27",
+    "Communications status report for areas impacted by California Public Safety Power Shutoffs, October 27, 2019",
+    "DOC-360454A1",
+    "2019-10-27",
+    "pdf",
+    READ_POWER_SHARE,
+  ),
   federal("cdc.community-mitigation", {
     title: "Community mitigation guidelines to prevent pandemic influenza, United States, 2017",
     url: "https://www.cdc.gov/mmwr/volumes/66/rr/rr6601a1.htm",
@@ -210,6 +222,22 @@ export const HURRICANE_CELL_SHARE: CitedShare = {
 };
 
 /**
+ * The share of the cell sites that a stop of the grid stops, from a communications status report of the FCC. Since 0.7.23.
+ * The report gives the cell sites out of service on one day, by county, with the count that is out for a loss of power.
+ * The share of the most hit county, for a loss of power only, is a low bound of the peak of its event.
+ */
+export const POWER_CELL_SHARE: CitedShare = {
+  low: 0.388,
+  high: 1,
+  says:
+    "The low end is the share out for a loss of power in the most hit county of the report read: 105 of 270 cell sites in Marin County, in a power shutoff of some days. The report gives one day, so the share is a low bound of the peak of its event. A short stop can stop fewer sites, because a cell site has batteries. The report does not exclude a full cut, so the high end is 1.",
+  claims: [
+    told("fcc.dirs-psps-2019-10-27", "The report tells that 134 of 270 cell sites in Marin County are out of service, 105 of them for a loss of power."),
+    told("fcc.dirs-psps-2019-10-27", "The report tells that 630 of 25,893 cell sites in the counties of the shutoffs are out of service, 401 of them for a loss of power."),
+  ],
+};
+
+/**
  * The time from the end of a stop of the grid to the end of the boil order of the water main. Since 0.7.0.
  * It is a rule minimum.
  * The rules give the samples that end the order, and the method table gives the time of the incubation. It is not a measured time.
@@ -238,9 +266,10 @@ const GRID = "power.grid";
  *
  * Since 0.7.0, each cut follows the grid cut of its case, so `hazardCase` gives it the curve of the grid cut.
  * Only the water main has a cited recovery: the boil order after the stop. Each other cut has no onset and no recovery.
+ * Since 0.7.23, the phone cut has the cited share `POWER_CELL_SHARE`.
  */
 const outageEffects = (duration: NoLaw): HazardCut[] => [
-  { part: "phone.network", title: "No telephone service", claims: [told("ready.power-outages", "The page tells that a power outage can stop communications.")], duration, follows: { part: GRID } },
+  { part: "phone.network", title: "No telephone service", claims: [told("ready.power-outages", "The page tells that a power outage can stop communications.")], duration, follows: { part: GRID }, share: POWER_CELL_SHARE },
   { part: "water.main", title: "No water from the main", claims: [told("ready.power-outages", "The page tells that a power outage can stop the water supply.")], duration, follows: { part: GRID, recovery: WATER_RECOVERY } },
   { part: "road.local", title: "No transport", claims: [told("ready.power-outages", "The page tells that a power outage can stop transportation.")], duration, follows: { part: GRID } },
   { part: "food.retail", title: "The food shops are closed", claims: [told("ready.power-outages", "The page tells that a power outage can close the grocery stores.")], duration, follows: { part: GRID } },
