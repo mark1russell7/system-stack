@@ -99,6 +99,8 @@ Since 0.8.40, `riskNow(layer, place, { at, days, live })` gives the risk at one 
 - The expected count of the events of a case in the window is `perYear * reach * days / 365`, from the prior of the case at the place. The chance of one or more events is `1 - exp(-count)`. The interval of the prior gives the range.
 - A live chance (`LiveChance`) is the chance that an event reaches the place in the window, as a band from `low` to `high`. An open alert that covers the place can give it. It raises the chance and the count of the case to the band at each end. The point value of a band is its middle.
 - The reports of one event are not independent. Thus two live chances of one case do not add: the query takes the largest.
+- Since 0.8.41, the band of a live chance is the chance of an event in the area of its source (`areaKm2`). One event reaches only a part of that area. With the footprint of the case (the option `footprints`, in square kilometres), the band at the place is the band times the share `min(1, footprint / areaKm2)`. Each item of `live` of a case gives its `share`.
+- A live chance with no share (no footprint or no area) raises only the high end. Its share can be 0, so the low end and the point value stay those of the prior. An alert in a circle of 25 km thus does not give its band to each home in the circle.
 - The endurance and the shortfall are those of one event that starts at `at` (`yearShortfall` with one start date).
 - The cases come in the order of their upper user-days at the first level, then at the next level.
 - A case with no prior and no live chance is in `unread`. A live chance of a case that is not in the layer is in `unknown`. They are no read, not a risk of 0.

@@ -128,8 +128,10 @@ PriorIntervals: build/hazard.chunk.d.ts#PriorIntervals
 PriorTable: build/hazard.chunk.d.ts#PriorTable
 ProfileOptions: build/index.d.ts#ProfileOptions
 REACTOR_LAYER: build/index.d.ts#REACTOR_LAYER
+REGION_AREAS: build/index.d.ts#REGION_AREAS
 ReachScore: build/hazard.chunk.d.ts#ReachScore
 Reactor: build/index.d.ts#Reactor
+RegionAreas: build/index.d.ts#RegionAreas
 RegionCurve: build/index.d.ts#RegionCurve
 Regions: build/hazard.chunk.d.ts#Regions
 SPAN_BASES: build/hazard.chunk.d.ts#SPAN_BASES
@@ -149,6 +151,8 @@ StormRow: build/index.d.ts#StormRow
 SupplyState: build/index.d.ts#SupplyState
 SurvivalOptions: build/index.d.ts#SurvivalOptions
 TermSide: build/index.d.ts#TermSide
+US_NATION_LAND_AREAS: build/index.d.ts#US_NATION_LAND_AREAS
+US_STATE_LAND_AREAS: build/index.d.ts#US_STATE_LAND_AREAS
 WATER_RECOVERY: build/index.d.ts#WATER_RECOVERY
 WILDFIRE_CLASSES: build/index.d.ts#WILDFIRE_CLASSES
 WILDFIRE_LAYER: build/index.d.ts#WILDFIRE_LAYER
@@ -171,6 +175,7 @@ eagleRegion: build/index.d.ts#eagleRegion
 followCurve: build/index.d.ts#followCurve
 hasHazardError: build/index.d.ts#hasHazardError
 hazardCase: build/index.d.ts#hazardCase
+hazardFootprints: build/index.d.ts#hazardFootprints
 hazardOf: build/index.d.ts#hazardOf
 hazardPriors: build/index.d.ts#hazardPriors
 hazardRegions: build/index.d.ts#hazardRegions
@@ -947,6 +952,9 @@ export interface ProfileOptions extends BasisOptions {
 ### build/index.d.ts#REACTOR_LAYER
 export declare const REACTOR_LAYER: ExposureLayer;
 
+### build/index.d.ts#REGION_AREAS
+export declare const REGION_AREAS: readonly RegionAreas[];
+
 ### build/index.d.ts#Reactor
 export interface Reactor {
   readonly plant: string;
@@ -954,6 +962,16 @@ export interface Reactor {
   readonly lat: number;
   readonly lon: number;
   readonly reported: boolean;
+}
+
+### build/index.d.ts#RegionAreas
+export interface RegionAreas {
+  readonly scheme: string;
+  readonly source: string;
+  readonly license: string;
+  readonly asOf: string;
+  readonly method: string;
+  readonly km2: Readonly<Record<string, number>>;
 }
 
 ### build/index.d.ts#RegionCurve
@@ -1030,6 +1048,12 @@ export interface SurvivalOptions {
 ### build/index.d.ts#TermSide
 export type TermSide = FollowSide;
 
+### build/index.d.ts#US_NATION_LAND_AREAS
+export declare const US_NATION_LAND_AREAS: RegionAreas;
+
+### build/index.d.ts#US_STATE_LAND_AREAS
+export declare const US_STATE_LAND_AREAS: RegionAreas;
+
 ### build/index.d.ts#WATER_RECOVERY
 export declare const WATER_RECOVERY: CitedSpan;
 
@@ -1101,6 +1125,9 @@ export declare function hasHazardError(faults: readonly HazardFault[]): boolean;
 
 ### build/index.d.ts#hazardCase
 export declare function hazardCase(list: HazardList, hazard: Hazard, options?: HazardCaseOptions): HazardCaseCuts;
+
+### build/index.d.ts#hazardFootprints
+export declare function hazardFootprints(priors: readonly HazardPrior[], areas?: readonly RegionAreas[]): Record<string, number>;
 
 ### build/index.d.ts#hazardOf
 export declare function hazardOf(list: HazardList, code: string): Hazard | undefined;

@@ -15,6 +15,20 @@ export interface LiveChance {
   readonly high: number;
   /** The live source of the chance, for example the id of an incident. */
   readonly source: string;
+  /**
+   * The area of the live source in square kilometres, more than 0. The band is the chance of an event in this area.
+   * With a footprint of the case (`RiskNowOptions.footprints`), `riskNow` scales the band to the place. Since 0.8.41.
+   */
+  readonly areaKm2?: number | undefined;
+}
+
+/** A live chance of `RiskCase.live`, with the share of its area that one event of the case reaches. Since 0.8.41. */
+export interface ScaledChance extends LiveChance {
+  /**
+   * The share of the area of the live source that one event reaches: `min(1, footprint / areaKm2)`.
+   * It is `undefined` when the case has no footprint or the live chance has no area. That is no read of the share.
+   */
+  readonly share: number | undefined;
 }
 
 /** The options of `riskNow`: the options of `yearShortfall` with no start dates, the window and the live chances. Since 0.8.40. */
@@ -23,6 +37,11 @@ export interface RiskNowOptions extends Omit<YearShortfallOptions, "starts"> {
   readonly days: number;
   /** The live chances of the cases. A case can have more than one. */
   readonly live?: readonly LiveChance[] | undefined;
+  /**
+   * The footprint of one event of each case at the place, in square kilometres, by the code of the case. Since 0.8.41.
+   * Example: the reach of a prior times the area of the region of the prior (`hazardFootprints` of stack-hazards).
+   */
+  readonly footprints?: Readonly<Record<string, number>> | undefined;
 }
 
 /** A value with the two ends of its range. */
@@ -48,8 +67,8 @@ export interface RiskCase {
   readonly events: Ranged;
   /** The chance of one or more events in the window: `1 - exp(-events)` for the prior, at least the live chance. */
   readonly chance: Ranged;
-  /** The live chances of the case, in the order of the input. */
-  readonly live: readonly LiveChance[];
+  /** The live chances of the case, in the order of the input, each with its share. */
+  readonly live: readonly ScaledChance[];
   /** The prior of the case at the place, or `undefined` for a case with only live chances. */
   readonly prior: Prior | undefined;
   /** The endurance of one event that starts at `at`. */
@@ -92,7 +111,11 @@ const NO_PRIOR = "riskNow: no prior at the place";
  * - A live chance of a case (for example from an open alert that covers the place) raises its chance. The chance is the
  *   largest of the prior and its live chances at each end. The reports of one event are not independent, so two live
  *   chances of one case do not add.
- * - The point value of a live chance is the middle of its band.
+ * - The band of a live chance is the chance of an event in the area of its source. One event reaches only a part of
+ *   that area. Thus the band at the place is the band times the share `min(1, footprint / areaKm2)`.
+ * - A live chance with no share (no footprint of the case or no area) raises only the high end. The share can be 0,
+ *   so the low end and the point value stay those of the prior.
+ * - The point value of a live chance with a share is the middle of its scaled band.
  * - The endurance and the shortfall are those of one event that starts at `at` (`yearShortfall` with one start date).
  * - A case with no prior and no live chance is in `unread`.
  * - A live chance of a case that is not in the layer is in `unknown`.
@@ -110,6 +133,13 @@ export function riskNow(layer: EnduranceLayer, place: string, options: RiskNowOp
     if (!(item.low >= 0 && item.low <= item.high && item.high <= 1)) {
       throw new RangeError(`The live chance of the case ${item.case} from ${item.source} is ${String(item.low)} to ${String(item.high)}: it is not a band in [0, 1].`);
     }
+    if (item.areaKm2 !== undefined && !(Number.isFinite(item.areaKm2) && item.areaKm2 > 0)) {
+      throw new RangeError(`The area of the live chance of the case ${item.case} from ${item.source} is ${String(item.areaKm2)}: it is not a finite number more than 0.`);
+    }
+  }
+  const footprints = options.footprints ?? {};
+  for (const [id, area] of Object.entries(footprints)) {
+    if (!(Number.isFinite(area) && area >= 0)) throw new RangeError(`The footprint of the case ${id} is ${String(area)}: it is not a finite number of 0 or more.`);
   }
   const cases = layer.cases ?? [];
   const caseIds = new Set(cases.map((item) => item.case));
@@ -117,7 +147,7 @@ export function riskNow(layer: EnduranceLayer, place: string, options: RiskNowOp
   // A case with only live chances gets a prior of rate 0, so yearShortfall gives its endurance and its shortfall.
   const liveOnly = cases.filter((item) => priorOf(item.case) === undefined && live.some((chance) => chance.case === item.case));
   const zero = liveOnly.map((item): Prior => ({ case: item.case, place, perYear: 0, reach: 1, source: NO_PRIOR, asOf: options.at }));
-  const { live: _live, days: _days, ...rest } = options;
+  const { live: _live, days: _days, footprints: _footprints, ...rest } = options;
   const year = yearShortfall({ ...layer, priors: [...(layer.priors ?? []), ...zero] }, place, { ...rest, starts: 1 });
   const share = days / 365;
   const out: RiskCase[] = [];
@@ -125,11 +155,14 @@ export function riskNow(layer: EnduranceLayer, place: string, options: RiskNowOp
     const caseCuts = cases.find((item) => item.case === yearCase.case);
     if (caseCuts === undefined) continue;
     const prior = priorOf(yearCase.case);
-    const chances = live.filter((item) => item.case === yearCase.case);
+    const footprint = footprints[yearCase.case];
+    const chances = live.filter((item) => item.case === yearCase.case).map((item): ScaledChance => ({ ...item, share: shareOf(footprint, item.areaKm2) }));
     const base = { value: yearCase.rate * share, low: (yearCase.rateInterval?.[0] ?? yearCase.rate) * share, high: (yearCase.rateInterval?.[1] ?? yearCase.rate) * share };
-    const liveLow = Math.max(0, ...chances.map((item) => item.low));
-    const liveHigh = Math.max(0, ...chances.map((item) => item.high));
-    const liveValue = Math.max(0, ...chances.map((item) => (item.low + item.high) / 2));
+    // A chance with no share raises only the high end: its share can be 0, and it can be 1.
+    const read = chances.filter((item) => item.share !== undefined);
+    const liveLow = Math.max(0, ...read.map((item) => item.low * (item.share ?? 0)));
+    const liveHigh = Math.max(0, ...chances.map((item) => item.high * (item.share ?? 1)));
+    const liveValue = Math.max(0, ...read.map((item) => ((item.low + item.high) / 2) * (item.share ?? 0)));
     const events = { value: Math.max(base.value, liveValue), low: Math.max(base.low, liveLow), high: Math.max(base.high, liveHigh) };
     const poisson = (count: number): number => 1 - Math.exp(-count);
     const chance = { value: Math.max(poisson(base.value), liveValue), low: Math.max(poisson(base.low), liveLow), high: Math.max(poisson(base.high), liveHigh) };
@@ -162,6 +195,12 @@ export function riskNow(layer: EnduranceLayer, place: string, options: RiskNowOp
     unknown: live.filter((item) => !caseIds.has(item.case)),
     bound,
   };
+}
+
+/** This function gives the share of an area that one event reaches, `min(1, footprint / area)`, or `undefined` with no read. */
+function shareOf(footprint: number | undefined, area: number | undefined): number | undefined {
+  if (footprint === undefined || area === undefined) return undefined;
+  return Math.min(1, footprint / area);
 }
 
 /** This function gives the user-days of a shortfall times a count of events. */

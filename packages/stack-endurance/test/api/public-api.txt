@@ -56,6 +56,7 @@ SEASON_HORIZON_DAYS: build/index.d.ts#SEASON_HORIZON_DAYS
 SENSITIVITY_RUNS: build/index.d.ts#SENSITIVITY_RUNS
 SENSITIVITY_STEP: build/index.d.ts#SENSITIVITY_STEP
 SHARES: build/index.d.ts#SHARES
+ScaledChance: build/index.d.ts#ScaledChance
 Season: build/layer.chunk.d.ts#Season
 type SeasonSupply: build/index.d.ts#SeasonSupply
 Sensitivity: build/index.d.ts#Sensitivity
@@ -274,6 +275,7 @@ export interface LiveChance {
   readonly low: number;
   readonly high: number;
   readonly source: string;
+  readonly areaKm2?: number | undefined;
 }
 
 ### build/index.d.ts#MINIMAL_STOP_CUTS
@@ -322,7 +324,7 @@ export interface RiskCase {
   readonly basis: "prior" | "live";
   readonly events: Ranged;
   readonly chance: Ranged;
-  readonly live: readonly LiveChance[];
+  readonly live: readonly ScaledChance[];
   readonly prior: Prior | undefined;
   readonly endurance: Endurance;
   readonly shortfall: Shortfall;
@@ -351,6 +353,7 @@ export interface RiskNow {
 export interface RiskNowOptions extends Omit<YearShortfallOptions, "starts"> {
   readonly days: number;
   readonly live?: readonly LiveChance[] | undefined;
+  readonly footprints?: Readonly<Record<string, number>> | undefined;
 }
 
 ### build/index.d.ts#SAMPLE_ENDURANCE
@@ -370,6 +373,11 @@ export declare const SENSITIVITY_STEP = 1;
 
 ### build/index.d.ts#SHARES
 export declare const SHARES: readonly Share[];
+
+### build/index.d.ts#ScaledChance
+export interface ScaledChance extends LiveChance {
+  readonly share: number | undefined;
+}
 
 ### build/index.d.ts#SeasonSupply
 interface SeasonSupply {
