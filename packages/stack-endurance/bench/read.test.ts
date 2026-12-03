@@ -556,11 +556,40 @@ describe("the entry rule of a group limit from the runs of 2 jobs or more (M1-gr
     expect(today.least).toBeCloseTo(1.62 / 1.02 - 1, 3);
   });
 
+  it("builds the group limit of a model that meets the rule from its runs of 2 jobs or more, so a lone slow job does not widen it", () => {
+    const limits = freezeLimits(records([...pairs, ["lone", [1.3]]]).map(jobRead), STAMP);
+    expect(groupEntry(limits).models).toEqual(["cpu-a"]);
+    const entered = limits.groups["m12"]?.["cpu-a"];
+    const before = groupTables(limits.jobs, limits.cases)["m12"]?.["cpu-a"];
+    expect(entered?.minJobs).toBe(2);
+    expect(entered?.runs).toEqual(pairs.map(([run]) => run));
+    expect(before?.minJobs).toBeUndefined();
+    expect(before?.runs).toContain("lone");
+    // The lone job at 1.3 widens the limit of each run. The limit of the runs of 2 jobs or more is under it.
+    expect(entered?.limit ?? Infinity).toBeLessThan(before?.limit ?? 0);
+    expect(limitFaults(limits)).toEqual([]);
+  });
+
+  it("shows a group limit of an entered model that takes each run as a fault", () => {
+    const limits = freezeLimits(records([...pairs, ["lone", [1.3]]]).map(jobRead), STAMP);
+    const faults = limitFaults({ ...limits, groups: groupTables(limits.jobs, limits.cases) });
+    expect(faults).toEqual(IDS.map((id) => `The group limit of ${id} on cpu-a is not runLimit of the lowest value of each run with 2 jobs or more of its jobs.`));
+  });
+
+  it("keeps each run in the group limit of a model with no read", () => {
+    const limits = freezeLimits(records([...pairs.slice(0, 5), ["lone", [1.3]]]).map(jobRead), STAMP);
+    expect(groupEntry(limits).models).toEqual([]);
+    expect(limits.groups["m12"]?.["cpu-a"]?.minJobs).toBeUndefined();
+    expect(limits.groups["m12"]?.["cpu-a"]?.runs).toContain("lone");
+  });
+
   it("is not met by bench/limits.json: with one run out, the least margin of the runs of 2 jobs or more is under 1.0%", () => {
     const limits = JSON.parse(readFileSync(new URL("./limits.json", import.meta.url), "utf8")) as FrozenLimits;
     const { entry, today, multi } = groupEntry(limits);
     expect(GROUP_ENTRY_MARGIN).toBe(0.01);
     expect(entry).toBe(false);
+    // No model enters, so each group limit of the file takes each run of its model.
+    expect(groupEntry(limits).models).toEqual([]);
     // Only the EPYC 7763 has 6 runs of 2 jobs or more. The least margin is 0.28%, at m14 with run 46471564861 out.
     expect(Object.keys(multi.models)).toEqual(["AMD EPYC 7763 64-Core Processor"]);
     expect(multi.least).toBeGreaterThan(0);

@@ -139,7 +139,11 @@ export interface FrozenLimits {
 }
 
 /** The group limit of one case on one CPU model: `runLimit` of the lowest value of each run, with the run of each value. */
-export type GroupLimit = RunLimit & { readonly runs: readonly string[] };
+export type GroupLimit = RunLimit & {
+  readonly runs: readonly string[];
+  /** It is 2 when the model meets the entry rule (`groupEntry`). Then the limit takes only the runs with 2 jobs or more of the model. With no field, each run of the model is in the limit. */
+  readonly minJobs?: 2;
+};
 
 /**
  * A noise cap: the limit of the A/A spread of a job, on a log scale, with its values.
@@ -228,7 +232,7 @@ export function freezeLimits(all: readonly JobRead[], stamp: FreezeStamp): Froze
     noiseRule: NOISE_RULE,
     // Each job stays: a freeze keeps the worst job, and a noisy job widens a cap only in this file, which a review reads.
     noiseCaps: noiseCapTable(jobs, spreads),
-    groups: groupTables(jobs, cases),
+    groups: groupTables(jobs, cases, groupEntry({ jobs, cases }).models),
     ...(code === undefined ? {} : { stamp: code }),
   };
   // A freeze never gives a file that the gate refuses: the read of the file would fail only later, in CI.
@@ -285,11 +289,12 @@ export function limitFaults(file: FrozenLimits): string[] {
   faults.push(...windowFaults(file));
   faults.push(...noiseCapFaults(file));
   // Each group limit must be the limit that the jobs and the values of the file give. Thus a review of the jobs is also a review of the group limits.
-  const again = groupTables(file.jobs, file.cases);
+  const entered = groupEntry(file).models;
+  const again = groupTables(file.jobs, file.cases, entered);
   const stored: FrozenLimits["groups"] = typeof file.groups === "object" && file.groups !== null ? file.groups : {};
   for (const id of new Set([...Object.keys(again), ...Object.keys(stored)])) {
     for (const cpu of new Set([...Object.keys(again[id] ?? {}), ...Object.keys(stored[id] ?? {})])) {
-      if (JSON.stringify(stored[id]?.[cpu]) !== JSON.stringify(again[id]?.[cpu])) faults.push(`The group limit of ${id} on ${cpu} is not runLimit of the lowest value of each run of its jobs.`);
+      if (JSON.stringify(stored[id]?.[cpu]) !== JSON.stringify(again[id]?.[cpu])) faults.push(`The group limit of ${id} on ${cpu} is not runLimit of the lowest value of each run${entered.includes(cpu) ? " with 2 jobs or more" : ""} of its jobs.`);
     }
   }
   return faults;
@@ -393,15 +398,24 @@ function runValues(jobs: FrozenLimits["jobs"], values: readonly number[]): RunVa
  * - One slow machine in a run of 2 jobs or more does not widen the group limit. The other jobs of its run give the lowest value.
  * - A lone slow job in a run of the freeze widens the group limit by 2 times its excess. Its value is the lowest value of its run.
  * - The group limit is at most the limit of one job. The lowest values are at most the values, and their spread is at most the spread of the values.
+ * - A model in `entered` takes only its runs with 2 jobs or more (`minJobs` 2). Thus a lone slow job does not widen its limit. `groupEntry` gives these models.
+ *
+ * @param jobs - The jobs of the freeze
+ * @param cases - The limit of each case, with the value of each job
+ * @param entered - The CPU models that meet the entry rule of a group limit from the runs of 2 jobs or more
+ * @returns The group limit of each case on each model
  */
-export function groupTables(jobs: FrozenLimits["jobs"], cases: Readonly<Record<string, RunLimit>>): Record<string, Record<string, GroupLimit>> {
+export function groupTables(jobs: FrozenLimits["jobs"], cases: Readonly<Record<string, RunLimit>>, entered: readonly string[] = []): Record<string, Record<string, GroupLimit>> {
   const tables: Record<string, Record<string, GroupLimit>> = {};
+  const counts = new Map<string, number>();
+  for (const job of jobs) counts.set(`${job.cpu} ${job.run}`, (counts.get(`${job.cpu} ${job.run}`) ?? 0) + 1);
+  const takes = (model: string, run: string): boolean => !entered.includes(model) || (counts.get(`${model} ${run}`) ?? 0) >= 2;
   for (const [id, pooled] of Object.entries(cases)) {
-    const values = runValues(jobs, pooled.values);
+    const values = runValues(jobs, pooled.values).filter((value) => takes(value.model, value.run));
     // modelRuns gives the runs of a model in the order of their first value. So the runs of the jobs of the model, in that order, name each group.
     const models = [...modelRuns(values, { minimumRuns: MIN_RUNS })].map(([cpu, runs]) => {
       const names = [...new Set(values.filter((value) => value.model === cpu).map((value) => value.run))];
-      return [cpu, { ...runLimit(runs.map((run) => Math.min(...run))), runs: names }] as const;
+      return [cpu, { ...runLimit(runs.map((run) => Math.min(...run))), runs: names, ...(entered.includes(cpu) ? { minJobs: 2 as const } : {}) }] as const;
     });
     tables[id] = Object.fromEntries(models);
   }
@@ -468,14 +482,16 @@ export function groupBacktest(file: Pick<FrozenLimits, "jobs" | "cases">, minJob
  * - A lone slow job in a run of the freeze widens the group limit of today by 2 times its excess. A limit from the runs of 2 jobs or more does not take it.
  * - That limit is lower, so it holds more of a gain. It also has less room for the noise of a later run.
  * - The rule is met when its least margin with one run out is `GROUP_ENTRY_MARGIN` or more. With no read, the rule is not met.
+ * - The rule is also read for each CPU model. A model with a least margin of `GROUP_ENTRY_MARGIN` or more enters (`models`). The freeze builds its group limit from its runs of 2 jobs or more.
  *
  * @param file - The jobs and the values of a freeze
- * @returns The read of the rule of today, the read of the runs of 2 jobs or more, and the entry
+ * @returns The two reads (`today` and `multi`), the entry of the freeze and the models that enter
  */
-export function groupEntry(file: Pick<FrozenLimits, "jobs" | "cases">): { readonly entry: boolean; readonly today: GroupBacktest; readonly multi: GroupBacktest } {
+export function groupEntry(file: Pick<FrozenLimits, "jobs" | "cases">): { readonly entry: boolean; readonly models: readonly string[]; readonly today: GroupBacktest; readonly multi: GroupBacktest } {
   const today = groupBacktest(file, 1);
   const multi = groupBacktest(file, 2);
-  return { entry: multi.least !== undefined && multi.least >= GROUP_ENTRY_MARGIN, today, multi };
+  const models = Object.entries(multi.models).filter(([, least]) => least >= GROUP_ENTRY_MARGIN).map(([model]) => model).sort();
+  return { entry: multi.least !== undefined && multi.least >= GROUP_ENTRY_MARGIN, models, today, multi };
 }
 
 /**
@@ -838,7 +854,7 @@ export function readReport(reads: readonly JobRead[], gates: readonly JobGate[],
       const pct = (value: number | undefined): string => (value === undefined ? "no read" : `${(value * 100).toFixed(2)}%`);
       lines.push(
         "",
-        `The entry rule of a group limit from the runs of 2 jobs or more: with one run out, the least margin is ${pct(GROUP_ENTRY_MARGIN)} or more. ${entry.entry ? "It is met." : "It is not met."}`,
+        `The entry rule of a group limit from the runs of 2 jobs or more: with one run out, the least margin is ${pct(GROUP_ENTRY_MARGIN)} or more. ${entry.entry ? "It is met." : "It is not met."} ${entry.models.length === 0 ? "No model meets it, so each group limit takes each run of its model." : `The group limits of ${entry.models.join(", ")} take only their runs of 2 jobs or more.`}`,
         "",
         "| Rule | Reads | Least margin |",
         "| --- | --- | --- |",
