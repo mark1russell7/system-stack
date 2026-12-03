@@ -75,5 +75,6 @@ Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each p
 - A slowdown of 2% blocks 11 of the 13 runs. With only the limits of one job, it blocked 1 run. The 2 other runs have only groups of 1 job on the EPYC 7763 and the 6975P-C.
 - A group limit from the runs of 2 jobs or more of a model does not take a lone slow job. It is lower, so it holds more of a gain, but it has less room for noise. `groupEntry` reads its entry rule with one run out of the freeze at a time.
 - The entry rule needs a least margin of +1.0% or more (`GROUP_ENTRY_MARGIN`). The report of a candidate freeze gives the least margin of each rule, and tells if the entry rule is met.
+- The freeze reads the entry rule for each CPU model. A model with a least margin of +1.0% or more gets a group limit from its runs of 2 jobs or more (`minJobs` 2 in `limits.json`). The other models keep a group limit from each of their runs. `limitFaults` reads the rule again and checks each group limit.
 - In the freeze of 60 jobs, the rule is not met. Only the EPYC 7763 has 5 runs of 2 jobs or more after one run is out. Its least margin is +0.28%, at m14. The rule of the gate has a least margin of +0.14%, on the EPYC 9V74.
 - Timed runs give valid values only in CI. On a local computer, start only the tests of this folder.
