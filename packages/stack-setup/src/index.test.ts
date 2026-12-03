@@ -6,10 +6,13 @@ import * as schema from "./schema.ts";
 describe("the root entry", () => {
   it("has the format, the order, the gate, the join, the generator and the sample", () => {
     expect(entry.SETUP_SCHEMA).toBe("setup/1");
-    for (const name of ["stepAddress", "isVariableRead", "textParts", "textVariables", "stepTexts", "stepPaths", "unitPath", "setupHosts", "hostProfiles", "profilesBefore", "profileOrder", "checkSetup", "hasSetupError", "joinSetup", "shellWord", "setupScript", "installAnswer", "installFormFaults", "installAddress", "installFqdn"] as const) {
+    for (const name of ["stepAddress", "isVariableRead", "textParts", "textVariables", "stepTexts", "stepPaths", "unitPath", "uciPath", "hostSystem", "setupHosts", "hostProfiles", "profilesBefore", "profileOrder", "checkSetup", "hasSetupError", "joinSetup", "shellWord", "setupScript", "installAnswer", "installFormFaults", "installAddress", "installFqdn"] as const) {
       expect(entry[name], name).toBeTypeOf("function");
     }
-    expect(entry.STEP_KINDS).toEqual(["package", "user", "file", "download", "archive", "swap", "service", "command"]);
+    expect(entry.STEP_KINDS).toEqual(["package", "user", "file", "download", "archive", "swap", "service", "command", "uci"]);
+    expect(entry.HOST_SYSTEMS).toEqual(["debian", "openwrt"]);
+    expect(entry.SETUP_CODES).toContain("setup-uci");
+    expect(entry.SETUP_CODES).toContain("setup-system");
     expect(entry.SETUP_CODES).toContain("setup-archive");
     expect(entry.SETUP_CODES).toContain("setup-secret-exposed");
     expect(entry.SETUP_CODES).toContain("setup-install");

@@ -1,6 +1,6 @@
 import { formErrors } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
-import { SETUP_SCHEMA, type SetupLayer } from "./layer.ts";
+import { HOST_SYSTEMS, SETUP_SCHEMA, type SetupLayer } from "./layer.ts";
 
 // The zod schema of a setup layer and the read of its JSON. This module is the entry `/schema` of the package.
 // The root entry has no zod, so a host that only generates a script gets no schema library.
@@ -94,7 +94,23 @@ const commandStep = z.strictObject({
   input: text.optional(),
 });
 
-const step = z.discriminatedUnion("kind", [packageStep, userStep, fileStep, downloadStep, archiveStep, swapStep, serviceStep, commandStep]);
+const uciSection = z.strictObject({
+  name: id,
+  type: id,
+  options: z.record(z.string(), text).optional(),
+  lists: z.record(z.string(), z.array(text).readonly()).optional(),
+});
+
+const uciStep = z.strictObject({
+  kind: z.literal("uci"),
+  id,
+  description,
+  config: id,
+  sections: z.array(uciSection).readonly(),
+  reload: z.array(id).readonly().optional(),
+});
+
+const step = z.discriminatedUnion("kind", [packageStep, userStep, fileStep, downloadStep, archiveStep, swapStep, serviceStep, commandStep, uciStep]);
 
 const profile = z.strictObject({
   name: id,
@@ -142,6 +158,8 @@ const debianInstall = z.strictObject({
 
 const install = z.discriminatedUnion("system", [proxmoxInstall, debianInstall]);
 
+const systemRecord = z.strictObject({ host: id, system: z.enum(HOST_SYSTEMS) });
+
 /**
  * The schema of a setup layer. It examines the form of the record: the fields and their types.
  * It refuses a field that the format does not have. `checkSetup` examines the meaning of a layer with a correct form.
@@ -151,6 +169,7 @@ export const setupSchema: z.ZodType<SetupLayer> = z.strictObject({
   variables: z.array(variable).readonly().optional(),
   profiles: z.array(profile).readonly(),
   installs: z.array(install).readonly().optional(),
+  systems: z.array(systemRecord).readonly().optional(),
 });
 
 /** The result of the read of a setup layer: the layer, or the faults of its form. */

@@ -8,6 +8,7 @@ import {
   stepTexts,
   textParts,
   textVariables,
+  uciPath,
   unitPath,
   SETUP_SCHEMA,
   type ArchiveStep,
@@ -20,6 +21,8 @@ import {
   type SetupText,
   type Step,
   type SwapStep,
+  type UciSection,
+  type UciStep,
   type UserStep,
 } from "./layer.ts";
 import { profileOrder } from "./order.ts";
@@ -38,7 +41,7 @@ export const SETUP_MODES: readonly ["apply", "check"] = ["apply", "check"];
 export type SetupScript = { readonly ok: true; readonly script: string } | { readonly ok: false; readonly faults: readonly SetupFault[] };
 
 /** The shell functions that the steps use. The script has only the functions that its steps use. */
-type Helper = "installed" | "apt_install" | "in_group" | "login_shell" | "user_home" | "file_is" | "swap_on" | "in_fstab" | "root_folder";
+type Helper = "installed" | "apt_install" | "in_group" | "login_shell" | "user_home" | "file_is" | "swap_on" | "in_fstab" | "root_folder" | "uci_word" | "file_mode";
 
 const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
   [
@@ -99,6 +102,31 @@ const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
       "# This function tells if only root can change the folder $1: root owns it, it is not a link, and its group and other users cannot write in it.",
       "root_folder() {",
       '  [ -d "$1" ] && [ ! -L "$1" ] && [ -z "$(find "$1" -maxdepth 0 \\( ! -user root -o -perm /022 \\) -print)" ]',
+      "}",
+    ],
+  ],
+  [
+    "uci_word",
+    [
+      "# This function gives the text $1 in the quotes of uci, with each ' as '\\''. This is the form of the values of uci show and the input of uci batch.",
+      "# It fails for a text with a line break, because uci batch reads one command on each line. printf is a builtin, so the text is in no argument of a process.",
+      "uci_word() {",
+      `  if [ "$(printf '%s' "$1" | wc -l)" -ne 0 ]; then`,
+      '    echo "setup: a text of uci has a line break" >&2',
+      "    return 1",
+      "  fi",
+      String.raw`  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"`,
+      "}",
+    ],
+  ],
+  [
+    "file_mode",
+    [
+      "# This function gives the mode of the file $1 as ls -l writes it, for example -rw-------. The BusyBox of OpenWrt has no stat.",
+      "file_mode() {",
+      "  # The path of each step has only safe characters, so ls gives it with no change.",
+      "  # shellcheck disable=SC2012",
+      '  ls -ln "$1" | cut -c1-10',
       "}",
     ],
   ],
@@ -385,6 +413,79 @@ function commandCode(step: CommandStep): StepCode {
   return { helpers: [], check: [line(step.check)], apply: [`${run} || return 1`], tmp: false };
 }
 
+/** This function gives the conditions of one UCI section: its type, the count of its lines in `uci show`, and each option and list. */
+function uciConditions(key: string, section: UciSection): string[] {
+  const options = Object.entries(section.options ?? {});
+  const lists = Object.entries(section.lists ?? {});
+  // `uci show` gives one line for the section and one line for each option or list.
+  const conditions = [`[ "$(uci -q get ${key})" = ${q(section.type)} ]`, `[ "$(uci -q show ${key} | grep -c '')" = ${String(1 + options.length + lists.length)} ]`];
+  // A key and a name have only the characters [A-Za-z0-9_.-], so they need no quotes in a double-quoted word.
+  for (const [name, text] of options) conditions.push(`[ "$(uci -q show ${key}.${name})" = "${key}.${name}=$(uci_word ${shellWord(text)})" ]`);
+  for (const [name, items] of lists) {
+    const words = items.map((item) => `$(uci_word ${shellWord(item)})`).join(" ");
+    conditions.push(`[ "$(uci -q show ${key}.${name})" = "${key}.${name}=${words}" ]`);
+  }
+  return conditions;
+}
+
+/** This function gives the lines that add the commands of one UCI section to the temporary file, for `uci batch`. */
+function uciWrites(key: string, section: UciSection): string[] {
+  const lines = [`printf '%s\\n' ${q(`set ${key}=${section.type}`)} >>"$tmp" || return 1`];
+  const write = (command: string, name: string, text: SetupText): void => {
+    lines.push(`word=$(uci_word ${shellWord(text)}) || return 1`, `printf ${q(`${command} ${key}.${name}=%s\\n`)} "$word" >>"$tmp" || return 1`);
+  };
+  for (const [name, text] of Object.entries(section.options ?? {})) write("set", name, text);
+  for (const [name, items] of Object.entries(section.lists ?? {})) for (const item of items) write("add_list", name, item);
+  return lines;
+}
+
+/**
+ * The code of a UCI step. The check reads the type, the count of the lines and each value of each section.
+ * A step that reads a sensitive variable keeps the file of the config at the mode 600.
+ *
+ * The change refuses a config with changes that are not committed, because `uci commit` commits them too.
+ * It writes the commands for each section that is different to the temporary file: it removes the section and writes it again.
+ * Then one `uci batch` reads the file, so no value is in the arguments of a process, and a value that fails changes nothing.
+ * If the batch fails, the change reverts the config. Then it commits the config and reloads each service.
+ */
+function uciCode(step: UciStep, secret: boolean): StepCode {
+  const file = q(uciPath(step.config));
+  const config = q(step.config);
+  const check = [`[ -f ${file} ]`];
+  const apply = [
+    `if [ ! -f ${file} ]; then`,
+    `  : >${file} || return 1`,
+    "fi",
+    `if [ -n "$(uci -q changes ${config})" ]; then`,
+    `  echo ${q(`setup: the config ${step.config} has changes that are not committed`)} >&2`,
+    "  return 1",
+    "fi",
+  ];
+  const mode = `chmod 600 ${file} || return 1`;
+  if (secret) apply.push(mode);
+  apply.push(': >"$tmp" || return 1');
+  for (const section of step.sections) {
+    const key = `${step.config}.${section.name}`;
+    const conditions = uciConditions(key, section);
+    check.push(...conditions);
+    apply.push(
+      `if ! { ${conditions.join(" && ")}; }; then`,
+      `  if uci -q get ${key} >/dev/null; then`,
+      `    printf '%s\\n' ${q(`delete ${key}`)} >>"$tmp" || return 1`,
+      "  fi",
+      ...uciWrites(key, section).map((line) => `  ${line}`),
+      "fi",
+    );
+  }
+  apply.push(`if ! uci batch <"$tmp" >/dev/null; then`, `  uci revert ${config}`, "  return 1", "fi", `uci commit ${config} || return 1`);
+  if (secret) {
+    check.push(`[ "$(file_mode ${file})" = '-rw-------' ]`);
+    apply.push(mode);
+  }
+  for (const name of step.reload ?? []) apply.push(`${q(`/etc/init.d/${name}`)} reload || return 1`);
+  return { helpers: secret ? ["uci_word", "file_mode"] : ["uci_word"], check, apply, tmp: true };
+}
+
 /**
  * This function gives the texts that the check of a step reads. The `run` and the `input` of a command step are parts
  * of the change, not of the check. Thus the mode `check` needs no value for a variable of them only.
@@ -393,8 +494,8 @@ function checkTexts(step: Step): readonly SetupText[] {
   return step.kind === "command" ? step.check : stepTexts(step);
 }
 
-/** This function gives the code of a step. */
-function stepCode(step: Step): StepCode {
+/** This function gives the code of a step. `secret` tells if a text of the step reads a sensitive variable. */
+function stepCode(step: Step, secret: boolean): StepCode {
   switch (step.kind) {
     case "package":
       return packageCode(step);
@@ -412,6 +513,8 @@ function stepCode(step: Step): StepCode {
       return serviceCode(step);
     case "command":
       return commandCode(step);
+    case "uci":
+      return uciCode(step, secret);
   }
 }
 
@@ -454,7 +557,8 @@ function stepLines(number: number, address: string, code: StepCode, aptSource: b
  * This function gives the setup script of one host. The gate `checkSetup` comes first: a layer with an error gives no script.
  *
  * The script:
- * - It is POSIX `sh`, and it passes `shellcheck -s sh`. It needs root, `apt`, `systemd` and the GNU tools of Debian or Ubuntu.
+ * - It is POSIX `sh`, and it passes `shellcheck -s sh`. It needs root and the tools of the system of the host (`hostSystem`).
+ *   On `debian`, they are `apt`, `systemd` and the GNU tools. On `openwrt`, they are `uci` and the tools of BusyBox.
  * - Its first argument is the mode. `apply` makes each change. `check` makes no change, and it exits with 2 when a step has a change.
  * - It exits with 64 for a usage fault. A usage fault is a mode that is not known, a start that is not root, or a variable with no value.
  * - Each step starts its check first. Only a step with a failing check makes its change, and then its check must pass.
@@ -476,7 +580,9 @@ export function setupScript(layer: SetupLayer, stack: Stack, host: string): Setu
   if (profiles.length === 0) {
     return { ok: false, faults: [...faults, { level: "error", code: "setup-host", at: host, message: `No profile of the layer names the host "${host}".`, host }] };
   }
-  const steps = profiles.flatMap((profile) => profile.steps.map((step) => ({ address: stepAddress(profile, step), step, code: stepCode(step) })));
+  const sensitive = new Set((layer.variables ?? []).filter((variable) => variable.sensitive === true).map((variable) => variable.name));
+  const secret = (step: Step): boolean => stepTexts(step).some((text) => textVariables(text).some((name) => sensitive.has(name)));
+  const steps = profiles.flatMap((profile) => profile.steps.map((step) => ({ address: stepAddress(profile, step), step, code: stepCode(step, secret(step)) })));
   const variables: string[] = [];
   for (const { step } of steps) for (const text of stepTexts(step)) for (const name of textVariables(text)) if (!variables.includes(name)) variables.push(name);
   const checked = new Set(steps.flatMap(({ step }) => checkTexts(step).flatMap((text) => textVariables(text))));

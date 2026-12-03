@@ -14,9 +14,26 @@ import {
   PROGRAM_FORM,
   SHA256_FORM,
   SWAP_MIB_LIMIT,
+  UCI_NAME_FORM,
+  UCI_TYPE_FORM,
 } from "./forms.ts";
 import { installAddress, installFormFaults } from "./install.ts";
-import { stepAddress, stepPaths, stepTexts, textParts, type Install, type Profile, type SetupLayer, type SetupText, type Step, type Variable } from "./layer.ts";
+import {
+  hostSystem,
+  stepAddress,
+  stepPaths,
+  stepTexts,
+  textParts,
+  uciPath,
+  STEP_SYSTEMS,
+  type Install,
+  type Profile,
+  type SetupLayer,
+  type SetupText,
+  type Step,
+  type UciStep,
+  type Variable,
+} from "./layer.ts";
 import { profileOrder, setupHosts } from "./order.ts";
 
 // The gate of the setup layer. A gate with no error tells that the script of each host is safe to write:
@@ -47,6 +64,10 @@ export const SETUP_CODES: readonly [
   "setup-cycle",
   "setup-install",
   "setup-install-twice",
+  "setup-system",
+  "setup-system-twice",
+  "setup-uci",
+  "setup-uci-twice",
 ] = [
   "setup-name",
   "setup-variable-twice",
@@ -71,6 +92,10 @@ export const SETUP_CODES: readonly [
   "setup-cycle",
   "setup-install",
   "setup-install-twice",
+  "setup-system",
+  "setup-system-twice",
+  "setup-uci",
+  "setup-uci-twice",
 ];
 
 /** A code of a fault of a setup layer. */
@@ -146,6 +171,29 @@ export function isArchiveFolder(path: string): boolean {
   return false;
 }
 
+/** This function examines the names of a UCI step, its sections and the line breaks of its literal texts. */
+function checkUci(faults: Faults, at: string, step: UciStep): void {
+  if (!UCI_TYPE_FORM.test(step.config)) faults.error("setup-uci", at, `The name of the config "${step.config}" does not have its form: letters, digits, "_" and "-".`);
+  if (step.sections.length === 0) faults.add("warning", "setup-empty", at, "The step names no section.");
+  const sections = new Set<string>();
+  for (const section of step.sections) {
+    if (!UCI_NAME_FORM.test(section.name)) faults.error("setup-uci", at, `The name of the section "${section.name}" does not have its form: letters, digits and "_".`);
+    if (sections.has(section.name)) faults.error("setup-uci", at, `The step has two sections with the name "${section.name}".`);
+    sections.add(section.name);
+    if (!UCI_TYPE_FORM.test(section.type)) faults.error("setup-uci", at, `The type "${section.type}" of the section "${section.name}" does not have its form: letters, digits, "_" and "-".`);
+    const options = Object.keys(section.options ?? {});
+    for (const [name, items] of [...options.map((name) => [name, undefined] as const), ...Object.entries(section.lists ?? {})]) {
+      if (!UCI_NAME_FORM.test(name)) faults.error("setup-uci", at, `The name of the option "${name}" of the section "${section.name}" does not have its form: letters, digits and "_".`);
+      if (items === undefined) continue;
+      if (options.includes(name)) faults.error("setup-uci", at, `The section "${section.name}" has "${name}" as an option and as a list.`);
+      if (items.length === 0) faults.error("setup-uci", at, `The list "${name}" of the section "${section.name}" has no item. Remove the list, and the step removes the option.`);
+    }
+  }
+  for (const name of step.reload ?? []) if (!isServiceName(name)) faults.error("setup-name", at, `The name "${name}" does not have the form of the name of a service in /etc/init.d.`);
+  const lineBreak = stepTexts(step).some((text) => textParts(text).some((part) => typeof part === "string" && /[\r\n]/.test(part)));
+  if (lineBreak) faults.error("setup-uci", at, "A text of the step has a line break. The input of `uci batch` has one command on each line.");
+}
+
 /** This function examines the fields of one step that are not texts. */
 function checkStep(faults: Faults, at: string, step: Step): void {
   const mode = (value: string | undefined): void => {
@@ -207,6 +255,9 @@ function checkStep(faults: Faults, at: string, step: Step): void {
       checkProgram(faults, at, "check", step.check);
       user(step.as, "user");
       return;
+    case "uci":
+      checkUci(faults, at, step);
+      return;
   }
 }
 
@@ -224,6 +275,9 @@ function secretPlace(step: Step, input: boolean): string | undefined {
       return "each user can read the unit of a service";
     case "command":
       return input ? undefined : "each user can read the arguments of a process";
+    case "uci":
+      // The script writes each value through a file that only root can read, and it keeps the config at the mode 600.
+      return undefined;
     default:
       return "the step has no place for a secret";
   }
@@ -254,11 +308,14 @@ function checkTexts(faults: Faults, at: string, step: Step, variables: ReadonlyM
   if (nul) faults.error("setup-text", at, "A text of the step has the character NUL. An argument of the shell cannot hold it.");
 }
 
-/** This function examines the steps of each host together: the paths, the users and the order of the profiles. */
+/** This function examines the steps of each host together: the system, the paths, the users, the UCI sections and the order of the profiles. */
 function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
   for (const host of setupHosts(layer)) {
+    const system = hostSystem(layer, host);
     const writers = new Map<string, string>();
     const users = new Map<string, string>();
+    const sections = new Map<string, string>();
+    const configs = new Map<string, string>();
     let swap: string | undefined;
     let fstab: string | undefined;
     const archives: (readonly [folder: string, at: string])[] = [];
@@ -266,6 +323,21 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
       if (!profile.hosts.includes(host)) continue;
       for (const step of profile.steps) {
         const at = stepAddress(profile, step);
+        if (!STEP_SYSTEMS[step.kind].includes(system)) {
+          faults.error("setup-system", at, `A step of the kind "${step.kind}" cannot run on the host "${host}" with the system "${system}".`, { host });
+        }
+        if (step.kind === "command" && system === "openwrt" && step.as !== undefined && step.as !== "root") {
+          faults.error("setup-system", at, `The command runs as "${step.as}", and the system "openwrt" of the host "${host}" has no runuser.`, { host });
+        }
+        if (step.kind === "uci") {
+          configs.set(uciPath(step.config), at);
+          for (const section of step.sections) {
+            const key = `${step.config}.${section.name}`;
+            const first = sections.get(key);
+            if (first === undefined) sections.set(key, at);
+            else if (first !== at) faults.error("setup-uci-twice", at, `The steps "${first}" and "${at}" both set the section "${key}" on the host "${host}".`, { other: first, host });
+          }
+        }
         for (const path of stepPaths(step)) {
           const first = writers.get(path);
           if (first === undefined) writers.set(path, at);
@@ -290,6 +362,11 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
           host,
         });
       }
+    }
+    // A step that writes the whole file of a config removes the sections of each UCI step of that config.
+    for (const [path, uci] of configs) {
+      const at = writers.get(path);
+      if (at !== undefined) faults.error("setup-path-twice", at, `The step writes "${path}", and the UCI step "${uci}" sets sections of it on the host "${host}".`, { other: uci, host });
     }
     if (swap !== undefined && fstab !== undefined) {
       faults.error("setup-path-twice", fstab, `The step writes "/etc/fstab", and the swap step "${swap}" adds a line to it on the host "${host}".`, { other: swap, host });
@@ -335,6 +412,22 @@ function checkInstalls(faults: Faults, installs: readonly Install[], parts: Read
   }
 }
 
+/** This function examines the system records: the host, a second record of one host, and the install record of the host. */
+function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<string, unknown>): void {
+  const hosts = new Set<string>();
+  for (const record of layer.systems ?? []) {
+    const at = `system.${record.host}`;
+    if (hosts.has(record.host)) faults.error("setup-system-twice", at, `The layer has two system records for the host "${record.host}".`, { host: record.host });
+    hosts.add(record.host);
+    if (!parts.has(record.host)) faults.error("setup-host", at, `The host "${record.host}" of the system record is not a part of the stack.`, { host: record.host });
+    const install = layer.installs?.find((item) => item.host === record.host);
+    // Each installer of an install record gives a system like Debian.
+    if (install !== undefined && record.system !== "debian") {
+      faults.error("setup-system", at, `The host "${record.host}" has an install record of "${install.system}", and its system record is "${record.system}".`, { host: record.host });
+    }
+  }
+}
+
 /**
  * This function gives each fault of a setup layer for a stack. A list with no error tells that the gate passes.
  *
@@ -355,10 +448,14 @@ function checkInstalls(faults: Faults, installs: readonly Install[], parts: Read
  * - `setup-cycle`: the needs of the parts of the profiles of one host make a cycle.
  * - `setup-install`: a field of an install record does not have its form.
  * - `setup-install-twice`: the layer has two install records for one host.
+ * - `setup-system`: a step cannot operate on the system of its host, or the system record of a host does not agree with its install record.
+ * - `setup-system-twice`: the layer has two system records for one host.
+ * - `setup-uci`: a name of a UCI step does not have its form, a list has no item, or a literal text has a line break.
+ * - `setup-uci-twice`: two UCI steps of one host set one section.
  *
  * The warnings:
  * - `setup-variable-unused`: no step reads a variable.
- * - `setup-empty`: a profile has no step, or a package step names no package.
+ * - `setup-empty`: a profile has no step, a package step names no package, or a UCI step names no section.
  *
  * @param layer - The setup layer.
  * @param stack - The stack. Its parts and their needs give the hosts and the order.
@@ -382,6 +479,7 @@ export function checkSetup(layer: SetupLayer, stack: Stack): SetupFault[] {
     checkProfile(faults, profile, parts, variables, used);
   }
   checkInstalls(faults, layer.installs ?? [], parts, variables, used);
+  checkSystems(faults, layer, parts);
   for (const variable of variables.values()) {
     if (!used.has(variable.name)) faults.add("warning", "setup-variable-unused", `var.${variable.name}`, `No step reads the variable "${variable.name}".`);
   }
