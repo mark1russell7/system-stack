@@ -194,7 +194,41 @@ describe("the script of a UCI step", () => {
   });
 });
 
+describe("a whole UCI step", () => {
+  it("compares the names of all the sections, and removes each other section before it writes", () => {
+    const zones = [
+      { name: "zone_wan", type: "zone", options: { name: "wan" } },
+      { name: "defaults", type: "defaults", options: { input: "REJECT" } },
+    ];
+    const script = routerScript([uci({ id: "fw", config: "firewall", sections: zones, reload: [], whole: true })]);
+    expect(script).toContain("uci_sections() {");
+    expect(script).toContain("  [ \"$(uci_sections firewall)\" = 'defaults zone_wan ' ] || return");
+    expect(script).toContain(["  keep=' defaults zone_wan '", "  for name in $(uci_sections firewall); do", "    case \"$keep\" in", '      *" $name "*) ;;'].join("\n"));
+    expect(script).toContain(`      *) printf '%s\\n' "delete firewall.$name" >>"$tmp" || return 1 ;;`);
+    // The deletes come before the writes of the sections, in one batch.
+    expect(script.indexOf("uci_sections firewall); do")).toBeLessThan(script.indexOf("set firewall.zone_wan=zone"));
+  });
+
+  it("has no names check and no helper with no whole step", () => {
+    const script = routerScript([uci({ reload: [] })]);
+    expect(script).not.toContain("uci_sections");
+  });
+
+  it("refuses another UCI step of the config of a whole step on one host", () => {
+    const other = uci({ id: "wan", sections: [{ name: "wan", type: "interface", options: { proto: "dhcp" } }] });
+    expect(codes(routerLayer([uci({ whole: true }), other]))).toEqual(["setup-uci-twice"]);
+    expect(codes(routerLayer([uci({ whole: true }), { ...other, config: "dhcp" }]))).toEqual([]);
+    expect(codes(routerLayer([uci(), other]))).toEqual([]);
+  });
+});
+
 describe("the schema of a UCI step and of a system record", () => {
+  it("reads a UCI step with whole", () => {
+    const layer = routerLayer([uci({ whole: true })]);
+    expect(parseSetup(JSON.parse(JSON.stringify(layer)))).toEqual({ ok: true, layer });
+    expect(parseSetup(routerLayer([{ ...uci(), whole: "yes" } as unknown as Step])).ok).toBe(false);
+  });
+
   it("reads a UCI step and a system record", () => {
     const layer = routerLayer([uci({ sections: [{ name: "w", type: "wifi-iface", options: { key: { $var: "K" } }, lists: { a: ["x", ["y", { $var: "K" }]] } }] })]);
     expect(parseSetup(JSON.parse(JSON.stringify(layer)))).toEqual({ ok: true, layer });

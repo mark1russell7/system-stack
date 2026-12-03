@@ -13,6 +13,7 @@ CommandStep: build/layer.chunk.d.ts#CommandStep
 DebianInstall: build/layer.chunk.d.ts#DebianInstall
 DownloadStep: build/layer.chunk.d.ts#DownloadStep
 FileStep: build/layer.chunk.d.ts#FileStep
+FirewallTarget: build/index.d.ts#FirewallTarget
 HOST_SYSTEMS: build/layer.chunk.d.ts#HOST_SYSTEMS
 HostSystem: build/layer.chunk.d.ts#HostSystem
 INSTALL_SYSTEMS: build/layer.chunk.d.ts#INSTALL_SYSTEMS
@@ -26,6 +27,18 @@ PackageStep: build/layer.chunk.d.ts#PackageStep
 Profile: build/layer.chunk.d.ts#Profile
 ProfileOrder: build/index.d.ts#ProfileOrder
 ProxmoxInstall: build/layer.chunk.d.ts#ProxmoxInstall
+ROUTER_CODES: build/index.d.ts#ROUTER_CODES
+RouterBridge: build/index.d.ts#RouterBridge
+RouterCode: build/index.d.ts#RouterCode
+RouterDhcp: build/index.d.ts#RouterDhcp
+RouterFault: build/index.d.ts#RouterFault
+RouterForwarding: build/index.d.ts#RouterForwarding
+RouterInterface: build/index.d.ts#RouterInterface
+RouterNetwork: build/index.d.ts#RouterNetwork
+RouterRadio: build/index.d.ts#RouterRadio
+RouterStepOptions: build/index.d.ts#RouterStepOptions
+RouterWifi: build/index.d.ts#RouterWifi
+RouterZone: build/index.d.ts#RouterZone
 SAMPLE_SETUP: build/index.d.ts#SAMPLE_SETUP
 SETUP_CODES: build/index.d.ts#SETUP_CODES
 SETUP_EXIT: build/index.d.ts#SETUP_EXIT
@@ -62,6 +75,8 @@ isVariableRead: build/layer.chunk.d.ts#isVariableRead
 joinSetup: build/index.d.ts#joinSetup
 profileOrder: build/index.d.ts#profileOrder
 profilesBefore: build/index.d.ts#profilesBefore
+routerFaults: build/index.d.ts#routerFaults
+routerSteps: build/index.d.ts#routerSteps
 setupHosts: build/index.d.ts#setupHosts
 setupScript: build/index.d.ts#setupScript
 shellWord: build/index.d.ts#shellWord
@@ -88,6 +103,9 @@ setupAddOn: build/add-on.d.ts#setupAddOn
 ### build/add-on.d.ts#setupAddOn
 export declare function setupAddOn(): StackJoiner<SetupLayer>;
 
+### build/index.d.ts#FirewallTarget
+export type FirewallTarget = "ACCEPT" | "REJECT" | "DROP";
+
 ### build/index.d.ts#InstallAnswer
 export type InstallAnswer = {
   readonly ok: true;
@@ -105,6 +123,100 @@ export declare const PROXMOX_KEYBOARDS: Readonly<Record<string, string>>;
 export interface ProfileOrder {
   readonly profiles: readonly Profile[];
   readonly cycles: readonly (readonly string[])[];
+}
+
+### build/index.d.ts#ROUTER_CODES
+export declare const ROUTER_CODES: readonly ["router-name", "router-twice", "router-reference", "router-address", "router-zone", "router-key"];
+
+### build/index.d.ts#RouterBridge
+export interface RouterBridge {
+  readonly name: string;
+  readonly ports: readonly string[];
+}
+
+### build/index.d.ts#RouterCode
+export type RouterCode = (typeof ROUTER_CODES)[number];
+
+### build/index.d.ts#RouterDhcp
+export interface RouterDhcp {
+  readonly network: string;
+  readonly start: number;
+  readonly limit: number;
+  readonly leasetime?: string | undefined;
+}
+
+### build/index.d.ts#RouterFault
+export interface RouterFault {
+  readonly level: FaultLevel;
+  readonly code: RouterCode;
+  readonly at: string;
+  readonly message: string;
+}
+
+### build/index.d.ts#RouterForwarding
+export interface RouterForwarding {
+  readonly from: string;
+  readonly to: string;
+}
+
+### build/index.d.ts#RouterInterface
+export interface RouterInterface {
+  readonly name: string;
+  readonly device: string;
+  readonly proto: "static" | "dhcp" | "dhcpv6" | "none";
+  readonly ipaddr?: string | undefined;
+  readonly netmask?: string | undefined;
+  readonly ip6assign?: number | undefined;
+}
+
+### build/index.d.ts#RouterNetwork
+export interface RouterNetwork {
+  readonly bridges?: readonly RouterBridge[] | undefined;
+  readonly interfaces: readonly RouterInterface[];
+  readonly dhcp?: readonly RouterDhcp[] | undefined;
+  readonly domain?: string | undefined;
+  readonly upstream?: readonly string[] | undefined;
+  readonly ulaPrefix?: string | undefined;
+  readonly zones: readonly RouterZone[];
+  readonly forwardings?: readonly RouterForwarding[] | undefined;
+  readonly radios?: readonly RouterRadio[] | undefined;
+  readonly wifi?: readonly RouterWifi[] | undefined;
+}
+
+### build/index.d.ts#RouterRadio
+export interface RouterRadio {
+  readonly name: string;
+  readonly band: "2g" | "5g" | "6g";
+  readonly channel: number | "auto";
+  readonly country: string;
+  readonly path?: string | undefined;
+  readonly htmode?: string | undefined;
+}
+
+### build/index.d.ts#RouterStepOptions
+export interface RouterStepOptions {
+  readonly prefix?: string | undefined;
+}
+
+### build/index.d.ts#RouterWifi
+export interface RouterWifi {
+  readonly name: string;
+  readonly radio: string;
+  readonly network: string;
+  readonly ssid: SetupText;
+  readonly encryption: "sae" | "sae-mixed" | "psk2" | "owe" | "none";
+  readonly key?: SetupText | undefined;
+  readonly hidden?: boolean | undefined;
+}
+
+### build/index.d.ts#RouterZone
+export interface RouterZone {
+  readonly name: string;
+  readonly networks: readonly string[];
+  readonly input: FirewallTarget;
+  readonly output: FirewallTarget;
+  readonly forward: FirewallTarget;
+  readonly masquerade?: boolean | undefined;
 }
 
 ### build/index.d.ts#SAMPLE_SETUP
@@ -174,6 +286,12 @@ export declare function profileOrder(layer: SetupLayer, stack: Stack, host: stri
 
 ### build/index.d.ts#profilesBefore
 export declare function profilesBefore(profiles: readonly Profile[], stack: Stack): number[][];
+
+### build/index.d.ts#routerFaults
+export declare function routerFaults(router: RouterNetwork): RouterFault[];
+
+### build/index.d.ts#routerSteps
+export declare function routerSteps(router: RouterNetwork, options?: RouterStepOptions): UciStep[];
 
 ### build/index.d.ts#setupHosts
 export declare function setupHosts(layer: SetupLayer): string[];
@@ -360,6 +478,7 @@ interface UciStep extends StepBase {
   readonly config: string;
   readonly sections: readonly UciSection[];
   readonly reload?: readonly string[] | undefined;
+  readonly whole?: boolean | undefined;
 }
 
 ### build/layer.chunk.d.ts#UserStep

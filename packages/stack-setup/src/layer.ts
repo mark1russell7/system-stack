@@ -189,6 +189,11 @@ export interface UciStep extends StepBase {
   readonly sections: readonly UciSection[];
   /** The services in `/etc/init.d` that the step reloads after a change, for example `network`. */
   readonly reload?: readonly string[] | undefined;
+  /**
+   * When it is `true`, the config has only the sections of the step. The step removes each other section, also a section with no name.
+   * Thus the step replaces the sections of the image, for example the zones of the firewall. The default is `false`.
+   */
+  readonly whole?: boolean | undefined;
 }
 
 /** A step of the setup. */
