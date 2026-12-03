@@ -20,8 +20,8 @@ A search that passes its limit gives no result. The gate then fails, because no 
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-risk` | The records of a layer, the states of the goals, the chance, the gate and a sample. |
-| `@mark1russell7/stack-risk/schema` | `riskSchema`, the zod schema of a layer, and `parseRisk`. |
+| `@mark1russell7/stack-risk` | The records of a layer, the states of the goals, the chance, the gate, the measured chances and a sample. |
+| `@mark1russell7/stack-risk/schema` | `riskSchema`, the zod schema of a layer, and `parseRisk`. `chancesReadSchema` and `parseChancesRead` for a read of measured chances. |
 | `@mark1russell7/stack-risk/add-on` | `riskAddOn`, the add-on in the form of the layer contract of the core. |
 
 The root entry has no schema library. Thus a page that only shows the states gets no zod.
@@ -91,6 +91,25 @@ A kind record gives the chance of each part of one kind with no chance record of
 | `stop` | The parts of one set, in any sequence. Their failure together stops the part. |
 | `reason` | The reason of the owner. |
 | `until` | The last date of the acceptance. An acceptance without it has no end. |
+
+## Measured chances
+
+A program that keeps records of trials can measure the chance of a part. Examples are the health checks of a copy, the calls of a channel and the fetches of a source. Its read has the format `chances-read/1`: a date, the name of the reader and one measured chance for each part.
+
+| Field of a measured chance | What it is |
+| --- | --- |
+| `part` | The `id` of the part. |
+| `successes`, `trials` | The counts of the window. A trial is an `hour`, a `call`, a `fetch` or a `test` (`unit`). |
+| `works` | The low end of the 95% Wilson interval of `successes` in `trials`. |
+| `mean` | `successes / trials`. |
+| `from`, `to` | The window, as ISO times. |
+| `method` | `status-page`, `fetch-gaps`, `channel-calls`, `check-flips`, `outage-list` or `weekly-test`. |
+| `source` | The source in plain words or a public URL, with no private value. |
+
+- `parseChancesRead(value)` of the entry `/schema` reads the JSON. It refuses more successes than trials, a window that does not end after its start, and two chances of one part.
+- `measuredFaults(read, today)` gives the faults `chance-interval`, `chance-read-old` (older than 14 days, the option `maxDays`) and `chance-read-date`.
+- `measuredChance(chance)` gives the chance record of a measure, with the Wilson interval as `low` and `high`.
+- `withMeasured(chances, read)` joins a read into the chance records of a layer. The lower chance of a part wins, and the source of a replaced record names the old chance.
 
 ## The gate
 

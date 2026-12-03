@@ -1,6 +1,7 @@
 import { formErrors } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
 import { RISK_SCHEMA, type RiskLayer } from "./layer.ts";
+import { CHANCE_METHODS, CHANCE_UNITS, CHANCES_READ_SCHEMA, type ChancesRead } from "./measured.ts";
 
 // The zod schema of a risk layer, and the read of its JSON. This module is the entry `/schema` of the package.
 // The root entry has no zod, so a page that only runs the queries gets no schema library.
@@ -72,4 +73,49 @@ export function parseRisk(value: unknown): RiskParse {
   const read = riskSchema.safeParse(value);
   if (read.success) return { ok: true, layer: read.data };
   return { ok: false, errors: formErrors(RISK_SCHEMA, read.error.issues) };
+}
+
+const measured = z.strictObject({
+  part: id,
+  works: z.number().min(0).max(1),
+  mean: z.number().min(0).max(1),
+  successes: z.number().int().min(0),
+  trials: z.number().int().min(1),
+  unit: z.enum(CHANCE_UNITS),
+  from: z.iso.datetime({ offset: true }),
+  to: z.iso.datetime({ offset: true }),
+  method: z.enum(CHANCE_METHODS),
+  source: z.string().min(1),
+});
+
+/**
+ * The schema of a read of measured chances (`chances-read/1`). It examines the form of each chance and `successes` of 0
+ * to `trials`. It also examines a window with `from` before `to`, and one chance or none for each part. `measuredFaults` examines the
+ * interval of each chance and the age of the read.
+ */
+export const chancesReadSchema: z.ZodType<ChancesRead> = z
+  .strictObject({
+    schema: z.literal(CHANCES_READ_SCHEMA),
+    date: z.iso.date(),
+    reader: z.string().min(1),
+    chances: z.array(measured).readonly(),
+  })
+  .superRefine((read, context) => {
+    const seen = new Set<string>();
+    read.chances.forEach((chance, index) => {
+      if (chance.successes > chance.trials) context.addIssue({ code: "custom", path: ["chances", index, "successes"], message: `The part ${chance.part} has more successes than trials.` });
+      if (!(Date.parse(chance.from) < Date.parse(chance.to))) context.addIssue({ code: "custom", path: ["chances", index, "to"], message: `The window of the part ${chance.part} does not end after its start.` });
+      if (seen.has(chance.part)) context.addIssue({ code: "custom", path: ["chances", index, "part"], message: `The part ${chance.part} has two chances.` });
+      seen.add(chance.part);
+    });
+  });
+
+/** The result of the read of measured chances: the read, or the faults of its form. */
+export type ChancesReadParse = { readonly ok: true; readonly read: ChancesRead } | { readonly ok: false; readonly errors: readonly string[] };
+
+/** This function reads the JSON of a read of measured chances. It gives the read, or the faults of its form. */
+export function parseChancesRead(value: unknown): ChancesReadParse {
+  const read = chancesReadSchema.safeParse(value);
+  if (read.success) return { ok: true, read: read.data };
+  return { ok: false, errors: formErrors(CHANCES_READ_SCHEMA, read.error.issues) };
 }
