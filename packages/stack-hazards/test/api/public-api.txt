@@ -549,7 +549,7 @@ export interface DamExposure {
 export type DamHazard = (typeof DAM_HAZARDS)[number];
 
 ### build/index.d.ts#EAGLEI_NATION_CUSTOMERS
-export declare const EAGLEI_NATION_CUSTOMERS = 154857853;
+export declare const EAGLEI_NATION_CUSTOMERS = 0x93af17d;
 
 ### build/index.d.ts#EAGLEI_STATE_POOLING
 export declare const EAGLEI_STATE_POOLING: StatePooling;
