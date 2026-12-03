@@ -72,6 +72,7 @@ const layer: SetupLayer = {
 | `swap` | It makes a swap file of a size in MiB. It turns it on and adds it to `/etc/fstab`. | The file has the size, the swap is on, and `/etc/fstab` has it. |
 | `service` | It writes the unit of a `systemd` service, and it enables and starts the service. | The unit has the text, and the service is enabled and active. |
 | `command` | It starts a program with its arguments, as root or as a user. It can give a text on the standard input of the program. | Its own check command passes. |
+| `uci` | It writes the named sections of one UCI config of OpenWrt, commits the config and reloads the services. | Each section has its type, and only its options and lists. |
 
 A `command` step starts its program through `env` or `runuser`. Thus no function or builtin of the shell is the program.
 
@@ -90,6 +91,51 @@ The step removes the write of the group and of other users, and the set-user-ID 
 An `archive` step keeps a program of the old folder that operates. The old folder moves away before the new folder takes its place. The host needs `tar` and the program of the compression, for example `xz-utils` for a `.tar.xz` file.
 
 After a `file` or `download` step changes a file in `/etc/apt/` or `/usr/share/keyrings/`, the next `package` step reads the lists of `apt` again. Thus the `package` step must come after the source step. Put it later in the same profile, or in a profile whose part needs the part of the source step.
+
+## The systems of the hosts
+
+The field `systems` of a layer gives the system of a host. A host with no record has the system `debian`.
+
+| System | The steps | The tools |
+| --- | --- | --- |
+| `debian` | Each kind except `uci` | `apt-get`, `systemd` and the GNU tools |
+| `openwrt` | `command` and `uci` | `uci` and the tools of BusyBox |
+
+On `openwrt`, a `command` step operates as root, because OpenWrt has no `runuser`.
+
+```ts
+const layer: SetupLayer = {
+  schema: "setup/1",
+  variables: [{ name: "WIFI_KEY", sensitive: true }],
+  systems: [{ host: "router", system: "openwrt" }],
+  profiles: [
+    {
+      name: "net",
+      part: "router",
+      hosts: ["router"],
+      steps: [
+        {
+          kind: "uci",
+          id: "wifi",
+          config: "wireless",
+          sections: [{ name: "home", type: "wifi-iface", options: { ssid: "home", key: { $var: "WIFI_KEY" } } }],
+          reload: ["network"],
+        },
+      ],
+    },
+  ],
+};
+```
+
+A `uci` step owns each section that it names. The check compares each section with `uci show`. A section with a different type, a different value or an extra option is a change.
+
+- The change removes each section that is different, and writes it again. It does not change the other sections of the config.
+- The change writes the commands to a temporary file that only root can read. One `uci batch` reads the file. Thus no value is in the arguments of a process.
+- If a value fails, the change makes no change to the config. A config with changes that are not committed stops the step, because `uci commit` commits them too.
+- A step that reads a sensitive variable keeps the file of its config at the mode `600`.
+- A text cannot have a line break, because `uci batch` reads one command on each line.
+- The step names each section. It does not change an anonymous section, for example `@wifi-iface[0]`. Give the section a name first.
+- The check does not tell a list of one item from an option with the same text.
 
 ## The order
 
@@ -113,7 +159,7 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-secret-exposed` | error | A sensitive variable is in a unit, in the arguments of a command or in a file that each user can read. Or the variable of a root password hash is not sensitive. |
 | `setup-text` | error | A text has the character NUL, or a key is not one line. |
 | `setup-path` | error | A path is not an absolute path of the safe characters. |
-| `setup-path-twice` | error | Two steps of one host write one path, or a step writes a path in the folder of an `archive` step. |
+| `setup-path-twice` | error | Two steps of one host write one path. Or a step writes a path in the folder of an `archive` step, or the file of a UCI config. |
 | `setup-user-twice` | error | Two steps of one host set up one user. |
 | `setup-mode` | error | A mode is not a mode in octal. |
 | `setup-url` | error | An address is not an HTTPS address with a host name. An address with a user or a password is a fault. |
@@ -124,12 +170,16 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-cycle` | error | The parts of the profiles of one host need each other. |
 | `setup-install` | error | A field of an install record does not have its form. |
 | `setup-install-twice` | error | The layer has two install records for one host. |
+| `setup-system` | error | A step cannot operate on the system of its host. Or a host with an install record has a system that is not `debian`. |
+| `setup-system-twice` | error | The layer has two system records for one host. |
+| `setup-uci` | error | A name of a `uci` step does not have its form, a list has no item, or a literal text has a line break. |
+| `setup-uci-twice` | error | Two `uci` steps of one host set one section. |
 | `setup-variable-unused` | warning | No step reads a variable. |
-| `setup-empty` | warning | A profile has no step, or a package step names no package. |
+| `setup-empty` | warning | A profile has no step, a package step names no package, or a `uci` step names no section. |
 
 ## The script
 
-`setupScript` gives the script of one host. The script is POSIX `sh`, and it passes `shellcheck -s sh`. It needs root, `apt-get`, `systemd` and the GNU tools.
+`setupScript` gives the script of one host. The script is POSIX `sh`, and it passes `shellcheck -s sh`. It needs root and the tools of the system of the host.
 
 ```ts
 import { SAMPLE_STACK } from "@mark1russell7/system-stack";
@@ -236,6 +286,12 @@ pnpm --filter @mark1russell7/stack-setup run test:setup
 ```
 
 The test needs root through `sudo`. Start it only on a machine that you can discard.
+
+The test `e2e/openwrt.e2e.ts` starts a script with `uci` steps in a container of OpenWrt. The CI job `setup-openwrt` starts it for each supported release, with an image pinned by its digest. It needs `docker` and `shellcheck`.
+
+```sh
+OPENWRT_IMAGE=openwrt/rootfs:x86-64-24.10.8@sha256:<digest> pnpm --filter @mark1russell7/stack-setup run test:openwrt
+```
 
 ## License
 

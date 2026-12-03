@@ -57,6 +57,12 @@ export const PACKAGE_FORM: RegExp = /^[a-z0-9][a-z0-9+.-]+$/;
 /** The characters of a path. */
 export const PATH_FORM: RegExp = /^\/[A-Za-z0-9._@+/-]+$/;
 
+/** The form of the name of a UCI config, and of the type of a section. */
+export const UCI_TYPE_FORM: RegExp = /^[A-Za-z0-9_-]+$/;
+
+/** The form of the name of a UCI section, and of the name of an option. */
+export const UCI_NAME_FORM: RegExp = /^[A-Za-z0-9_]+$/;
+
 /** The form of a mode in octal. */
 export const MODE_FORM: RegExp = /^[0-7]{3,4}$/;
 

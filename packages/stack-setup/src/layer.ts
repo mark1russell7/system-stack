@@ -1,6 +1,7 @@
 
 // The records of the setup add-on. They are one layer of a stack, with the key `setup/1` in `Stack.layers`.
-// Each record tells a step of the setup inside a host: a package, a user, a file, a download, an archive, a swap file, a service or a command.
+// Each record tells a step of the setup inside a host: a package, a user, a file, a download, an archive, a swap file, a service,
+// a command or the sections of a UCI config of OpenWrt.
 // The add-on knows no provider and no cloud. The host is a part of the stack, and the steps are data.
 
 /** The name of the format of a setup layer. It is the key of the layer in `Stack.layers`. */
@@ -158,11 +159,43 @@ export interface CommandStep extends StepBase {
   readonly input?: SetupText | undefined;
 }
 
+/**
+ * A section of a UCI config, with a name. The step makes the section exactly this record: its type, its options and its lists.
+ * The step removes each other option of the section. It does not change the other sections of the config.
+ */
+export interface UciSection {
+  /** The name of the section: letters, digits and `_`. The step finds the section by its name, so a section with no name is not a record. */
+  readonly name: string;
+  /** The type of the section, for example `interface` or `wifi-iface`. */
+  readonly type: string;
+  /** The options with one text each, by name. A name has letters, digits and `_`. */
+  readonly options?: Readonly<Record<string, SetupText>> | undefined;
+  /** The options with a list of texts, by name. Each list has one item or more, in order. */
+  readonly lists?: Readonly<Record<string, readonly SetupText[]>> | undefined;
+}
+
+/**
+ * The sections of one UCI config of OpenWrt, in the file `/etc/config/<config>`. The step changes only the sections that are
+ * different. Then it commits the config and reloads each service of `reload`. A text of the step can read a sensitive
+ * variable. The step writes it through the input of `uci batch`, and it keeps the config at the mode 600.
+ *
+ * The check reads each option with `uci show`. It does not tell a list of one item from an option with the same text.
+ */
+export interface UciStep extends StepBase {
+  readonly kind: "uci";
+  /** The name of the config, for example `network`: letters, digits, `_` and `-`. */
+  readonly config: string;
+  /** The sections, each with its own name. */
+  readonly sections: readonly UciSection[];
+  /** The services in `/etc/init.d` that the step reloads after a change, for example `network`. */
+  readonly reload?: readonly string[] | undefined;
+}
+
 /** A step of the setup. */
-export type Step = PackageStep | UserStep | FileStep | DownloadStep | ArchiveStep | SwapStep | ServiceStep | CommandStep;
+export type Step = PackageStep | UserStep | FileStep | DownloadStep | ArchiveStep | SwapStep | ServiceStep | CommandStep | UciStep;
 
 /** The kinds of a step. */
-export const STEP_KINDS: readonly ["package", "user", "file", "download", "archive", "swap", "service", "command"] = [
+export const STEP_KINDS: readonly ["package", "user", "file", "download", "archive", "swap", "service", "command", "uci"] = [
   "package",
   "user",
   "file",
@@ -171,10 +204,42 @@ export const STEP_KINDS: readonly ["package", "user", "file", "download", "archi
   "swap",
   "service",
   "command",
+  "uci",
 ];
 
 /** A kind of a step. */
 export type StepKind = Step["kind"];
+
+/**
+ * The systems of a host that the script knows.
+ *
+ * - `debian`: Debian, Proxmox VE, Ubuntu or a system like them, with `apt`, `systemd` and the GNU tools.
+ * - `openwrt`: OpenWrt, with `uci`, `procd` and the tools of BusyBox. It has no `apt`, no `systemd` and no `runuser`.
+ */
+export const HOST_SYSTEMS: readonly ["debian", "openwrt"] = ["debian", "openwrt"];
+
+/** A system of a host. */
+export type HostSystem = (typeof HOST_SYSTEMS)[number];
+
+/** The systems that each kind of a step can operate on. A kind operates only where the script has its tools. */
+export const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[] } = {
+  package: ["debian"],
+  user: ["debian"],
+  file: ["debian"],
+  download: ["debian"],
+  archive: ["debian"],
+  swap: ["debian"],
+  service: ["debian"],
+  command: ["debian", "openwrt"],
+  uci: ["openwrt"],
+};
+
+/** The system of one host. A host with no system record has the system `debian`. */
+export interface SystemRecord {
+  /** The `id` of the host part of the stack. A host has one system record or none. */
+  readonly host: string;
+  readonly system: HostSystem;
+}
 
 /** The systems that an install record knows, each with its installer. */
 export const INSTALL_SYSTEMS: readonly ["proxmox-ve", "debian"] = ["proxmox-ve", "debian"];
@@ -275,6 +340,13 @@ export interface SetupLayer {
   readonly profiles: readonly Profile[];
   /** The install of the system of each host, before its setup. A host has one install record or none. */
   readonly installs?: readonly Install[] | undefined;
+  /** The system of each host that does not have the system `debian`. A host has one system record or none. */
+  readonly systems?: readonly SystemRecord[] | undefined;
+}
+
+/** This function gives the system of a host: the system of its first system record, or `debian`. */
+export function hostSystem(layer: SetupLayer, host: string): HostSystem {
+  return layer.systems?.find((record) => record.host === host)?.system ?? "debian";
 }
 
 /** This function gives the address of a step: the name of its profile, a point and its `id`. */
@@ -309,12 +381,14 @@ export function stepTexts(step: Step): readonly SetupText[] {
       return [step.unit];
     case "command":
       return step.input === undefined ? [...step.run, ...step.check] : [...step.run, ...step.check, step.input];
+    case "uci":
+      return step.sections.flatMap((section) => [...Object.values(section.options ?? {}), ...Object.values(section.lists ?? {}).flat()]);
     default:
       return [];
   }
 }
 
-/** This function gives the paths that a step writes. Two steps of one host cannot write one path. */
+/** This function gives the paths that a step writes. Two steps of one host cannot write one path. A UCI step writes only some sections of its config, so it has no path. */
 export function stepPaths(step: Step): string[] {
   switch (step.kind) {
     case "file":
@@ -337,6 +411,11 @@ export const APT_SOURCE_FOLDERS: readonly ["/etc/apt/", "/usr/share/keyrings/"] 
 export function changesAptSources(step: Step): boolean {
   if (step.kind !== "file" && step.kind !== "download") return false;
   return APT_SOURCE_FOLDERS.some((folder) => step.path.startsWith(folder));
+}
+
+/** This function gives the path of the file of a UCI config. */
+export function uciPath(config: string): string {
+  return `/etc/config/${config}`;
 }
 
 /** This function gives the path of the unit file of a service. */
