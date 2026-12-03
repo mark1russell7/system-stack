@@ -479,9 +479,11 @@ function uciCode(step: UciStep, secret: boolean): StepCode {
   apply.push(': >"$tmp" || return 1');
   if (step.whole === true) {
     // A name of a section has only the characters [A-Za-z0-9_], so it needs no quotes.
+    // The names are in a variable, because shellcheck refuses a constant word after case (SC2194).
     apply.push(
+      `keep=${q(` ${names}`)}`,
       `for name in $(uci_sections ${config}); do`,
-      `  case ${q(` ${names}`)} in`,
+      `  case "$keep" in`,
       `    *" $name "*) ;;`,
       `    *) printf '%s\\n' "delete ${step.config}.$name" >>"$tmp" || return 1 ;;`,
       "  esac",

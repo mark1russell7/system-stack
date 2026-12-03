@@ -203,7 +203,7 @@ describe("a whole UCI step", () => {
     const script = routerScript([uci({ id: "fw", config: "firewall", sections: zones, reload: [], whole: true })]);
     expect(script).toContain("uci_sections() {");
     expect(script).toContain("  [ \"$(uci_sections firewall)\" = 'defaults zone_wan ' ] || return");
-    expect(script).toContain(["  for name in $(uci_sections firewall); do", "    case ' defaults zone_wan ' in", '      *" $name "*) ;;'].join("\n"));
+    expect(script).toContain(["  keep=' defaults zone_wan '", "  for name in $(uci_sections firewall); do", "    case \"$keep\" in", '      *" $name "*) ;;'].join("\n"));
     expect(script).toContain(`      *) printf '%s\\n' "delete firewall.$name" >>"$tmp" || return 1 ;;`);
     // The deletes come before the writes of the sections, in one batch.
     expect(script.indexOf("uci_sections firewall); do")).toBeLessThan(script.indexOf("set firewall.zone_wan=zone"));
