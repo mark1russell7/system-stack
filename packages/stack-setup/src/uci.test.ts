@@ -180,7 +180,7 @@ describe("the script of a UCI step", () => {
   it("puts a sensitive value in no argument of a process, and keeps its config at the mode 600", () => {
     const wifi = routerScript([uci({ id: "wifi", config: "wireless", sections: [{ name: "home", type: "wifi-iface", options: { key: { $var: "WIFI_KEY" } } }], reload: [] })], [{ name: "WIFI_KEY", sensitive: true }]);
     expect(wifi).toContain('word=$(uci_word "$WIFI_KEY") || return 1');
-    expect(wifi).toContain("  [ \"$(ls -ln /etc/config/wireless | cut -c1-10)\" = '-rw-------' ] || return 5");
+    expect(wifi).toContain("  [ \"$(file_mode /etc/config/wireless)\" = '-rw-------' ] || return 5");
     expect(wifi).toContain("  uci commit wireless || return 1\n  chmod 600 /etc/config/wireless || return 1\n}");
     expect(wifi).not.toContain("reload");
     // Each use of the value is a builtin of the shell or a read of the input.

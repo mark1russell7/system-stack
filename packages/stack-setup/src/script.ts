@@ -41,7 +41,7 @@ export const SETUP_MODES: readonly ["apply", "check"] = ["apply", "check"];
 export type SetupScript = { readonly ok: true; readonly script: string } | { readonly ok: false; readonly faults: readonly SetupFault[] };
 
 /** The shell functions that the steps use. The script has only the functions that its steps use. */
-type Helper = "installed" | "apt_install" | "in_group" | "login_shell" | "user_home" | "file_is" | "swap_on" | "in_fstab" | "root_folder" | "uci_word";
+type Helper = "installed" | "apt_install" | "in_group" | "login_shell" | "user_home" | "file_is" | "swap_on" | "in_fstab" | "root_folder" | "uci_word" | "file_mode";
 
 const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
   [
@@ -116,6 +116,17 @@ const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
       "    return 1",
       "  fi",
       String.raw`  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"`,
+      "}",
+    ],
+  ],
+  [
+    "file_mode",
+    [
+      "# This function gives the mode of the file $1 as ls -l writes it, for example -rw-------. The BusyBox of OpenWrt has no stat.",
+      "file_mode() {",
+      "  # The path of each step has only safe characters, so ls gives it with no change.",
+      "  # shellcheck disable=SC2012",
+      '  ls -ln "$1" | cut -c1-10',
       "}",
     ],
   ],
@@ -468,11 +479,11 @@ function uciCode(step: UciStep, secret: boolean): StepCode {
   }
   apply.push(`if ! uci batch <"$tmp" >/dev/null; then`, `  uci revert ${config}`, "  return 1", "fi", `uci commit ${config} || return 1`);
   if (secret) {
-    check.push(`[ "$(ls -ln ${file} | cut -c1-10)" = '-rw-------' ]`);
+    check.push(`[ "$(file_mode ${file})" = '-rw-------' ]`);
     apply.push(mode);
   }
   for (const name of step.reload ?? []) apply.push(`${q(`/etc/init.d/${name}`)} reload || return 1`);
-  return { helpers: ["uci_word"], check, apply, tmp: true };
+  return { helpers: secret ? ["uci_word", "file_mode"] : ["uci_word"], check, apply, tmp: true };
 }
 
 /**
