@@ -135,7 +135,29 @@ A `uci` step owns each section that it names. The check compares each section wi
 - A step that reads a sensitive variable keeps the file of its config at the mode `600`.
 - A text cannot have a line break, because `uci batch` reads one command on each line.
 - The step names each section. It does not change an anonymous section, for example `@wifi-iface[0]`. Give the section a name first.
+- A step with `whole: true` holds the whole config. The change removes each other section, also each anonymous section. Thus a step can replace the config of an image.
+- The check of a whole step also compares the names of the sections of the config with the names of the step.
 - The check does not tell a list of one item from an option with the same text.
+
+### The network of a router
+
+A `RouterNetwork` record gives the network of one OpenWrt router: its bridges, interfaces, DHCP pools, firewall zones, forwardings, radios and Wi-Fi networks.
+
+- `routerSteps(router)` gives one whole `uci` step for each of the configs `network`, `dhcp` and `firewall`. A network with a radio also gets a step for `wireless`.
+- Each step reloads its services. The options of the record start from the defaults of OpenWrt 24.10.
+- A zone with `masquerade: true` goes to the internet. Its step also adds the rules of OpenWrt for such a zone: DHCP renew, ping, IGMP, DHCPv6, MLD and ICMPv6.
+- `routerFaults(router)` gives the faults of a record before the steps exist. Give the steps only a record with no fault.
+
+| Code | Meaning |
+| --- | --- |
+| `router-name` | A name does not have its form, or a section of the steps has the name. |
+| `router-twice` | Two records of one kind have one name. |
+| `router-reference` | A record names a bridge, an interface, a zone or a radio that the network does not have. |
+| `router-address` | A static interface has no address, a DHCP pool is not on a static interface, or a number is not valid. |
+| `router-zone` | An interface is in two zones, or in no zone. |
+| `router-key` | A Wi-Fi key does not read a variable, a Wi-Fi network with encryption has no key, or an open network has a key. |
+
+The record has the addresses in the forms of UCI, for example `192.0.2.1` and `255.255.255.0`. The function does not examine an address. Thus it does not find two subnets that overlap.
 
 ## The order
 
@@ -173,7 +195,7 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-system` | error | A step cannot operate on the system of its host. Or a host with an install record has a system that is not `debian`. |
 | `setup-system-twice` | error | The layer has two system records for one host. |
 | `setup-uci` | error | A name of a `uci` step does not have its form, a list has no item, or a literal text has a line break. |
-| `setup-uci-twice` | error | Two `uci` steps of one host set one section. |
+| `setup-uci-twice` | error | Two `uci` steps of one host set one section. Or a step holds a whole config, and another step of the host writes the same config. |
 | `setup-variable-unused` | warning | No step reads a variable. |
 | `setup-empty` | warning | A profile has no step, a package step names no package, or a `uci` step names no section. |
 
@@ -288,6 +310,8 @@ pnpm --filter @mark1russell7/stack-setup run test:setup
 The test needs root through `sudo`. Start it only on a machine that you can discard.
 
 The test `e2e/openwrt.e2e.ts` starts a script with `uci` steps in a container of OpenWrt. The CI job `setup-openwrt` starts it for each supported release, with an image pinned by its digest. It needs `docker` and `shellcheck`.
+
+The test `e2e/router.e2e.ts` gives the steps of a router network to the same container. The steps replace the configs of the image, and a second start changes nothing.
 
 ```sh
 OPENWRT_IMAGE=openwrt/rootfs:x86-64-24.10.8@sha256:<digest> pnpm --filter @mark1russell7/stack-setup run test:openwrt

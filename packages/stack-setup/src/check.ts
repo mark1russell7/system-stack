@@ -319,6 +319,7 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
     let swap: string | undefined;
     let fstab: string | undefined;
     const archives: (readonly [folder: string, at: string])[] = [];
+    const uciSteps: (readonly [config: string, at: string, whole: boolean])[] = [];
     for (const profile of layer.profiles) {
       if (!profile.hosts.includes(host)) continue;
       for (const step of profile.steps) {
@@ -331,6 +332,7 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
         }
         if (step.kind === "uci") {
           configs.set(uciPath(step.config), at);
+          uciSteps.push([step.config, at, step.whole === true]);
           for (const section of step.sections) {
             const key = `${step.config}.${section.name}`;
             const first = sections.get(key);
@@ -359,6 +361,17 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
         if (at === archive || !path.startsWith(`${folder}/`)) continue;
         faults.error("setup-path-twice", at, `The step "${at}" writes "${path}" in the folder "${folder}" of the archive step "${archive}" on the host "${host}".`, {
           other: archive,
+          host,
+        });
+      }
+    }
+    // A whole UCI step removes the sections of each other UCI step of its config.
+    for (const [config, at, whole] of uciSteps) {
+      if (!whole) continue;
+      for (const [other, otherAt] of uciSteps) {
+        if (other !== config || otherAt === at) continue;
+        faults.error("setup-uci-twice", otherAt, `The UCI step "${at}" holds the whole config "${config}", so it removes the sections of the step "${otherAt}" on the host "${host}".`, {
+          other: at,
           host,
         });
       }
@@ -451,7 +464,7 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
  * - `setup-system`: a step cannot operate on the system of its host, or the system record of a host does not agree with its install record.
  * - `setup-system-twice`: the layer has two system records for one host.
  * - `setup-uci`: a name of a UCI step does not have its form, a list has no item, or a literal text has a line break.
- * - `setup-uci-twice`: two UCI steps of one host set one section.
+ * - `setup-uci-twice`: two UCI steps of one host set one section, or a whole UCI step and another UCI step have one config.
  *
  * The warnings:
  * - `setup-variable-unused`: no step reads a variable.

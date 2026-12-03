@@ -108,6 +108,7 @@ const uciStep = z.strictObject({
   config: id,
   sections: z.array(uciSection).readonly(),
   reload: z.array(id).readonly().optional(),
+  whole: z.boolean().optional(),
 });
 
 const step = z.discriminatedUnion("kind", [packageStep, userStep, fileStep, downloadStep, archiveStep, swapStep, serviceStep, commandStep, uciStep]);

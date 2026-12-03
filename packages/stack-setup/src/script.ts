@@ -41,7 +41,7 @@ export const SETUP_MODES: readonly ["apply", "check"] = ["apply", "check"];
 export type SetupScript = { readonly ok: true; readonly script: string } | { readonly ok: false; readonly faults: readonly SetupFault[] };
 
 /** The shell functions that the steps use. The script has only the functions that its steps use. */
-type Helper = "installed" | "apt_install" | "in_group" | "login_shell" | "user_home" | "file_is" | "swap_on" | "in_fstab" | "root_folder" | "uci_word" | "file_mode";
+type Helper = "installed" | "apt_install" | "in_group" | "login_shell" | "user_home" | "file_is" | "swap_on" | "in_fstab" | "root_folder" | "uci_word" | "file_mode" | "uci_sections";
 
 const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
   [
@@ -116,6 +116,16 @@ const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
       "    return 1",
       "  fi",
       String.raw`  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"`,
+      "}",
+    ],
+  ],
+  [
+    "uci_sections",
+    [
+      "# This function gives the names of the sections of the config $1 in the order of the bytes, each with a space after it.",
+      "# The option -X gives the inner name of a section with no name, for example cfg01e63d.",
+      "uci_sections() {",
+      String.raw`  uci -q -X show "$1" | sed -n "s/^$1\.\([^.=]*\)=.*/\1/p" | LC_ALL=C sort | tr '\n' ' '`,
       "}",
     ],
   ],
@@ -452,6 +462,9 @@ function uciCode(step: UciStep, secret: boolean): StepCode {
   const file = q(uciPath(step.config));
   const config = q(step.config);
   const check = [`[ -f ${file} ]`];
+  // A whole step compares the names of all the sections, in the order of the bytes, each with a space after it.
+  const names = step.sections.map((section) => `${section.name} `).toSorted().join("");
+  if (step.whole === true) check.push(`[ "$(uci_sections ${config})" = ${q(names)} ]`);
   const apply = [
     `if [ ! -f ${file} ]; then`,
     `  : >${file} || return 1`,
@@ -464,6 +477,17 @@ function uciCode(step: UciStep, secret: boolean): StepCode {
   const mode = `chmod 600 ${file} || return 1`;
   if (secret) apply.push(mode);
   apply.push(': >"$tmp" || return 1');
+  if (step.whole === true) {
+    // A name of a section has only the characters [A-Za-z0-9_], so it needs no quotes.
+    apply.push(
+      `for name in $(uci_sections ${config}); do`,
+      `  case ${q(` ${names}`)} in`,
+      `    *" $name "*) ;;`,
+      `    *) printf '%s\\n' "delete ${step.config}.$name" >>"$tmp" || return 1 ;;`,
+      "  esac",
+      "done",
+    );
+  }
   for (const section of step.sections) {
     const key = `${step.config}.${section.name}`;
     const conditions = uciConditions(key, section);
@@ -483,7 +507,10 @@ function uciCode(step: UciStep, secret: boolean): StepCode {
     apply.push(mode);
   }
   for (const name of step.reload ?? []) apply.push(`${q(`/etc/init.d/${name}`)} reload || return 1`);
-  return { helpers: secret ? ["uci_word", "file_mode"] : ["uci_word"], check, apply, tmp: true };
+  const helpers: Helper[] = ["uci_word"];
+  if (secret) helpers.push("file_mode");
+  if (step.whole === true) helpers.push("uci_sections");
+  return { helpers, check, apply, tmp: true };
 }
 
 /**
