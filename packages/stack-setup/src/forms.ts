@@ -63,9 +63,6 @@ export const UCI_TYPE_FORM: RegExp = /^[A-Za-z0-9_-]+$/;
 /** The form of the name of a UCI section, and of the name of an option. */
 export const UCI_NAME_FORM: RegExp = /^[A-Za-z0-9_]+$/;
 
-/** The form of a mode in octal. */
-export const MODE_FORM: RegExp = /^[0-7]{3,4}$/;
-
 /** The form of a SHA-256. */
 export const SHA256_FORM: RegExp = /^[0-9a-f]{64}$/;
 
@@ -122,12 +119,7 @@ export function isHttpsUrl(url: string): boolean {
   return HOST_FORM.test(end === -1 ? rest : rest.slice(0, end));
 }
 
-/** This function gives a mode in the form of `stat -c %a`: octal digits with no zero at the start, for example `644`. */
-export function modeText(mode: string): string {
-  return Number.parseInt(mode, 8).toString(8);
-}
-
-/** This function tells if a mode lets each user of the host read the file. The mode has the form `MODE_FORM`. */
+/** This function tells if a mode lets each user of the host read the file. The mode is 3 or 4 octal digits. */
 export function isOpenMode(mode: string): boolean {
   // The last octal digit is the access of the other users.
   return Number.parseInt(mode, 8) % 8 !== 0;
@@ -141,23 +133,4 @@ export function literalText(text: SetupText): string | undefined {
     literal += part;
   }
   return literal;
-}
-
-/** This function gives three characters of `ls -l` for one octal digit, with the special bit in the place of `x`. */
-function modeTriple(digit: number, special: boolean, mark: string): string {
-  const read = digit >= 4 ? "r" : "-";
-  const write = digit % 4 >= 2 ? "w" : "-";
-  const run = digit % 2 === 1;
-  if (special) return read + write + (run ? mark : mark.toUpperCase());
-  return read + write + (run ? "x" : "-");
-}
-
-/**
- * This function gives the mode of a file as `ls -l` writes it, for example `-rw-r--r--` for `644` and `-rwsr-xr-x` for `4755`.
- * The BusyBox of OpenWrt has no `stat`, so the script compares this form. The mode has the form `MODE_FORM`.
- */
-export function lsMode(mode: string): string {
-  const digits = mode.padStart(4, "0").split("").map(Number);
-  const [special = 0, user = 0, group = 0, other = 0] = digits;
-  return `-${modeTriple(user, special >= 4, "s")}${modeTriple(group, special % 4 >= 2, "s")}${modeTriple(other, special % 2 === 1, "t")}`;
 }

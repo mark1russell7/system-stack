@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isHttpsUrl, isOpenMode, isPath, isServiceName, isUserName, isVariableName, literalText, modeText } from "./forms.ts";
+import { isHttpsUrl, isOpenMode, isPath, isServiceName, isUserName, isVariableName, literalText } from "./forms.ts";
 
 describe("the forms", () => {
-  it("gives a mode in the form of stat", () => {
-    expect(["644", "0644", "0600", "4755", "000"].map(modeText)).toEqual(["644", "644", "600", "4755", "0"]);
-  });
-
   it("tells if each user can read a file of a mode", () => {
     expect(["600", "640", "0750", "4700"].map(isOpenMode)).toEqual([false, false, false, false]);
     expect(["644", "604", "601", "777"].map(isOpenMode)).toEqual([true, true, true, true]);

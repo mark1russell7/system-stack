@@ -1,3 +1,4 @@
+import { isFileMode } from "@mark1russell7/files/mode";
 import { partsById, type Fault, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
 import {
   DEFAULT_MODE,
@@ -8,7 +9,6 @@ import {
   isUserName,
   isVariableName,
   literalText,
-  MODE_FORM,
   NAME_FORM,
   PACKAGE_FORM,
   PROGRAM_FORM,
@@ -198,7 +198,7 @@ function checkUci(faults: Faults, at: string, step: UciStep): void {
 /** This function examines the fields of one step that are not texts. */
 function checkStep(faults: Faults, at: string, step: Step): void {
   const mode = (value: string | undefined): void => {
-    if (value !== undefined && !MODE_FORM.test(value)) faults.error("setup-mode", at, `The mode "${value}" is not a mode in octal, for example "644".`);
+    if (value !== undefined && !isFileMode(value)) faults.error("setup-mode", at, `The mode "${value}" is not a mode in octal, for example "644".`);
   };
   const path = (value: string, label = "path"): void => {
     if (!isPath(value)) faults.error("setup-path", at, `The ${label} "${value}" is not an absolute path of letters, digits and "._@+-", with no "." or ".." segment.`);
@@ -270,7 +270,7 @@ function secretPlace(step: Step, input: boolean): string | undefined {
   switch (step.kind) {
     case "file": {
       const mode = step.mode ?? DEFAULT_MODE;
-      return MODE_FORM.test(mode) && isOpenMode(mode) ? `the mode ${mode} lets each user read the file` : undefined;
+      return isFileMode(mode) && isOpenMode(mode) ? `the mode ${mode} lets each user read the file` : undefined;
     }
     case "service":
       return "each user can read the unit of a service";

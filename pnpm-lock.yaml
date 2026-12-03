@@ -534,6 +534,9 @@ importers:
       '@mark1russell7/collections':
         specifier: ^0.12.2
         version: 0.12.4(zod@4.6.7)
+      '@mark1russell7/files':
+        specifier: ^0.0.11
+        version: 0.0.11
       '@mark1russell7/system-stack':
         specifier: workspace:*
         version: link:../system-stack
@@ -1014,6 +1017,10 @@ packages:
     resolution: {integrity: sha512-mmlHp9mw0YL7NCwF0bZclVclRkycDL7+hPTPyOqvKDjLz5U1ebSKlxb5VMKm5RMZyjGxwzEQdyJ+I15XaP63kQ==}
     engines: {node: '>=22'}
     hasBin: true
+
+  '@mark1russell7/files@0.0.11':
+    resolution: {integrity: sha512-PWanvoQwMSepETux0fEBtbcadtwsqkUJmkhaeIfGuL+jI7DbprBi0Q0uk5hWgiDms9DoSLgIvoiRCSq9dmKjLA==}
+    engines: {node: '>=22'}
 
   '@mark1russell7/files@0.0.9':
     resolution: {integrity: sha512-oW5FtKnNhK9DrpraHSkeFr2XQkGFOihc2smAkoyrFbee8gJUgObmv6DxYSvq1fn8HRjFrbBQl710PrUWLdyojQ==}
@@ -2686,6 +2693,8 @@ snapshots:
       yaml: 2.9.1
 
   '@mark1russell7/cue@2.1.5': {}
+
+  '@mark1russell7/files@0.0.11': {}
 
   '@mark1russell7/files@0.0.9': {}
 
