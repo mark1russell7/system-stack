@@ -1,6 +1,8 @@
 # The bench of independentStop and bestEndurance
 
-Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each point, for `m` cuts. This folder measures this cost at 4, 8 and 12 cuts. Past 12 cuts, `independentStop` uses the Shannon expansion of `pathSetReliability`. The case of 14 cuts measures that cost. It is in the default budget `INDEPENDENT_MAX_WORK`, and 15 cuts are too. At 16 cuts, the expansion has 17662 steps, and the budget refuses it.
+Up to 12 cuts in the minimal sets, `independentStop` sums `2^m` states at each point, for `m` cuts. This folder measures this cost at 4, 8 and 12 cuts. Past 12 cuts, `independentStop` uses `pathSetReliability`. The case of 14 cuts measures that cost. It is in the default budget `INDEPENDENT_MAX_WORK`, and 15 cuts are too.
+
+Up to collections 0.12.4, the Shannon expansion of 16 cuts had 17662 steps, and the budget refused it. From 0.12.5, `pathSetReliability` factors the pairs of the two feeds into a product. Thus the case of 14 cuts no longer times an expansion, and the budget does not refuse 16 cuts. The test of the inputs names no count that the budget refuses. It checks that a budget under the work refuses a group past 12 cuts.
 
 - Each input has a fixed seed (`BENCH_SEED`). Each cut is in a minimal set, so a state has `m` bits.
 - The case `best` times `bestEndurance` on one fixed input (`bestInput`). Five draws of three levels share seven resources, with two cook converters and a generator. The case stops each supply, and the horizon is 14 days. Thus the case holds the cost of the program of the best share, for example the columns of each draw.

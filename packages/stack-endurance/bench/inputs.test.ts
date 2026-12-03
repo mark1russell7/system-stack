@@ -31,10 +31,16 @@ describe("the inputs of the bench", () => {
     expect(() => independentInput(1)).toThrow(RangeError);
   });
 
-  it("give a curve of independentStop up to 15 cuts, and pass the default budget at 16 cuts", () => {
-    // At 16 cuts, the expansion has 17662 steps at more than 4000 points of the curve, so it passes INDEPENDENT_MAX_WORK.
-    const wide = independentInput(16);
-    expect(independentStop(wide.curves, wide.sets)).toBeUndefined();
+  it("give a curve of independentStop up to 15 cuts, and no curve past 12 cuts in a budget under the work", () => {
+    // The work of a group past 12 cuts is its steps times the points of the curve, so a budget of 1 refuses the group.
+    // The test names no count of cuts that the default budget refuses: each gain of pathSetReliability moves that count.
+    for (const cuts of [MINIMAL_STOP_CUTS + 1, 16]) {
+      const input = independentInput(cuts);
+      expect(independentStop(input.curves, input.sets, 1), String(cuts)).toBeUndefined();
+    }
+    // Up to 12 cuts, the sum over the states has no budget.
+    const states = independentInput(MINIMAL_STOP_CUTS);
+    expect(independentStop(states.curves, states.sets, 1)).toBeDefined();
     for (const cuts of [4, 14, 15]) {
       const input = independentInput(cuts);
       const curve = independentStop(input.curves, input.sets);
