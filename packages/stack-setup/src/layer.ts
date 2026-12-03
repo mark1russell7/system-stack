@@ -145,10 +145,25 @@ export interface SwapStep extends StepBase {
 }
 
 /**
- * A service. The step writes its unit, and starts the service at each boot.
+ * The states of a service step.
+ *
+ * - `running`: the service is enabled, so it starts at each boot. It also operates now.
+ * - `stopped`: the service is disabled, and it does not operate.
+ * - `unchanged`: the step does not change the state. It only writes the unit.
+ */
+export const SERVICE_STATES: readonly ["running", "stopped", "unchanged"] = ["running", "stopped", "unchanged"];
+
+/** A state of a service step. */
+export type ServiceState = (typeof SERVICE_STATES)[number];
+
+/**
+ * A service. The step writes its unit when the step has one. Then it sets the state of the service.
  *
  * - On `debian`, it is a service of systemd, with its unit in `/etc/systemd/system`.
  * - On `openwrt`, it is a service of procd, with its init script in `/etc/init.d`.
+ *
+ * A step with no unit operates on a service that is on the host, for example the service of a package.
+ * The script fails when the host does not have the service.
  */
 export interface ServiceStep extends StepBase {
   readonly kind: "service";
@@ -156,11 +171,11 @@ export interface ServiceStep extends StepBase {
   readonly name: string;
   /**
    * The text of the unit file. On `openwrt`, it is the text of the init script, which has the mode 755.
-   * Each user can read a unit, so it reads no secret.
+   * Each user can read a unit, so it reads no secret. With no unit, the step writes no file.
    */
-  readonly unit: SetupText;
-  /** `false`: the step writes the unit only. The default is `true`: the service starts with the script and at each boot. */
-  readonly enable?: boolean | undefined;
+  readonly unit?: SetupText | undefined;
+  /** The state of the service after the step. The default is `running`. */
+  readonly state?: ServiceState | undefined;
 }
 
 /**
@@ -406,7 +421,7 @@ export function stepTexts(step: Step): readonly SetupText[] {
     case "file":
       return [step.text];
     case "service":
-      return [step.unit];
+      return step.unit === undefined ? [] : [step.unit];
     case "command":
       return step.input === undefined ? [...step.run, ...step.check] : [...step.run, ...step.check, step.input];
     case "uci":
@@ -418,7 +433,7 @@ export function stepTexts(step: Step): readonly SetupText[] {
 
 /**
  * This function gives the paths that a step writes. Two steps of one host cannot write one path. A UCI step writes only some sections of its config, so it has no path.
- * The path of the unit of a service comes from the system of the host. The default system is `debian`.
+ * The path of the unit of a service comes from the system of the host. The default system is `debian`. A service step with no unit writes no path.
  */
 export function stepPaths(step: Step, system: HostSystem = "debian"): string[] {
   switch (step.kind) {
@@ -429,6 +444,7 @@ export function stepPaths(step: Step, system: HostSystem = "debian"): string[] {
     case "archive":
       return [step.into];
     case "service":
+      if (step.unit === undefined) return [];
       return [system === "openwrt" ? initPath(step.name) : unitPath(step.name)];
     default:
       return [];
