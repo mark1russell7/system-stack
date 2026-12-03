@@ -1,7 +1,8 @@
 import type { Stack } from "@mark1russell7/system-stack";
 import { escapeShell } from "@mark1russell7/text/shell";
 import { checkSetup, hasSetupError, type SetupFault } from "./check.ts";
-import { DEFAULT_MODE, DEFAULT_SHELL, lsMode, modeText } from "./forms.ts";
+import { lsMode, statMode } from "@mark1russell7/files/mode";
+import { DEFAULT_MODE, DEFAULT_SHELL } from "./forms.ts";
 import {
   changesAptSources,
   changesOpenWrtSources,
@@ -357,7 +358,7 @@ function busyBoxInstall(path: string, mode: string, owner: string, group: string
 function fileCode(step: FileStep, system: HostSystem): StepCode {
   if (system === "openwrt") return openWrtFileCode(step);
   const path = q(step.path);
-  const mode = modeText(step.mode ?? DEFAULT_MODE);
+  const mode = statMode(step.mode ?? DEFAULT_MODE);
   const owner = q(step.owner ?? "root");
   const group = q(step.group ?? "root");
   const write = writeTmp(step.text);
@@ -378,7 +379,7 @@ function openWrtFileCode(step: FileStep): StepCode {
   return {
     helpers: ["group_id", "file_is_ls"],
     check: [write, `file_is_ls ${q(step.path)} ${q(lsMode(mode))} ${owner} ${group}`],
-    apply: [`${write} || return 1`, ...busyBoxInstall(step.path, modeText(mode), owner, group)],
+    apply: [`${write} || return 1`, ...busyBoxInstall(step.path, statMode(mode), owner, group)],
     tmp: true,
   };
 }
@@ -390,7 +391,7 @@ const DOWNLOAD_RETRY_SECONDS = 120;
 
 function downloadCode(step: DownloadStep): StepCode {
   const path = q(step.path);
-  const mode = modeText(step.mode ?? DEFAULT_MODE);
+  const mode = statMode(step.mode ?? DEFAULT_MODE);
   const sha = q(step.sha256);
   return {
     helpers: [],

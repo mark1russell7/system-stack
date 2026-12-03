@@ -1,7 +1,6 @@
 import { STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
 import { describe, expect, it } from "vitest";
 import { checkSetup, type SetupCode } from "./check.ts";
-import { lsMode } from "./forms.ts";
 import {
   changesOpenWrtSources,
   initPath,
@@ -54,14 +53,14 @@ const FILE: FileStep = { kind: "file", id: "conf", path: "/etc/app/app.conf", te
 const SERVICE: ServiceStep = { kind: "service", id: "svc", name: "app", unit: "#!/bin/sh /etc/rc.common\nSTART=95\nUSE_PROCD=1\n" };
 
 describe("the forms of OpenWrt", () => {
-  it("gives a mode as ls -l writes it", () => {
-    expect(lsMode("644")).toBe("-rw-r--r--");
-    expect(lsMode("600")).toBe("-rw-------");
-    expect(lsMode("0755")).toBe("-rwxr-xr-x");
-    expect(lsMode("4755")).toBe("-rwsr-xr-x");
-    expect(lsMode("2750")).toBe("-rwxr-s---");
-    expect(lsMode("1777")).toBe("-rwxrwxrwt");
-    expect(lsMode("7644")).toBe("-rwSr-Sr-T");
+  it("compares the mode of a file as ls -l writes it, and gives no script for a mode that is not octal", () => {
+    const file = (mode: string): Step => ({ kind: "file", id: "f", path: "/usr/bin/tool", text: "x", mode });
+    expect(routerScript([file("4755")])).toContain("  file_is_ls /usr/bin/tool -rwsr-xr-x root root || return 2");
+    expect(routerScript([file("0640")])).toContain("  chmod 640 /usr/bin/tool.setup-new || return 1");
+    for (const mode of ["rw", "80", "75"]) {
+      const result = setupScript(routerLayer([file(mode)]), STACK, "router");
+      expect(result.ok ? [] : result.faults.map((fault) => fault.code), mode).toEqual(["setup-mode"]);
+    }
   });
 
   it("gives the path of an init script, and the feeds of the packages", () => {
