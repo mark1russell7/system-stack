@@ -1,9 +1,12 @@
 import type { Stack } from "@mark1russell7/system-stack";
 import { escapeShell } from "@mark1russell7/text/shell";
 import { checkSetup, hasSetupError, type SetupFault } from "./check.ts";
-import { DEFAULT_MODE, DEFAULT_SHELL, modeText } from "./forms.ts";
+import { DEFAULT_MODE, DEFAULT_SHELL, lsMode, modeText } from "./forms.ts";
 import {
   changesAptSources,
+  changesOpenWrtSources,
+  hostSystem,
+  initPath,
   stepAddress,
   stepTexts,
   textParts,
@@ -15,6 +18,7 @@ import {
   type CommandStep,
   type DownloadStep,
   type FileStep,
+  type HostSystem,
   type PackageStep,
   type ServiceStep,
   type SetupLayer,
@@ -41,7 +45,23 @@ export const SETUP_MODES: readonly ["apply", "check"] = ["apply", "check"];
 export type SetupScript = { readonly ok: true; readonly script: string } | { readonly ok: false; readonly faults: readonly SetupFault[] };
 
 /** The shell functions that the steps use. The script has only the functions that its steps use. */
-type Helper = "installed" | "apt_install" | "in_group" | "login_shell" | "user_home" | "file_is" | "swap_on" | "in_fstab" | "root_folder" | "uci_word" | "file_mode" | "uci_sections";
+type Helper =
+  | "installed"
+  | "apt_install"
+  | "pkg_installed"
+  | "pkg_install"
+  | "in_group"
+  | "login_shell"
+  | "user_home"
+  | "file_is"
+  | "group_id"
+  | "file_is_ls"
+  | "swap_on"
+  | "in_fstab"
+  | "root_folder"
+  | "uci_word"
+  | "file_mode"
+  | "uci_sections";
 
 const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
   [
@@ -67,6 +87,40 @@ const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
     ],
   ],
   [
+    "pkg_installed",
+    [
+      "# This function tells if the package $1 of OpenWrt is installed. OpenWrt 25.12 has apk, and each release before it has opkg.",
+      "pkg_installed() {",
+      "  if command -v apk >/dev/null 2>&1; then",
+      '    apk info -e "$1" >/dev/null 2>&1',
+      "  else",
+      `    opkg list-installed "$1" 2>/dev/null | awk -v name="$1" '$1 == name { found = 1 } END { exit !found }'`,
+      "  fi",
+      "}",
+    ],
+  ],
+  [
+    "pkg_install",
+    [
+      "# This function installs the packages of OpenWrt with apk or opkg. The first call reads the lists of the packages.",
+      "pkg_install() {",
+      "  if command -v apk >/dev/null 2>&1; then",
+      '    if [ "$pkg_updated" -eq 0 ]; then',
+      "      apk update || return 1",
+      "      pkg_updated=1",
+      "    fi",
+      '    apk add "$@"',
+      "  else",
+      '    if [ "$pkg_updated" -eq 0 ]; then',
+      "      opkg update || return 1",
+      "      pkg_updated=1",
+      "    fi",
+      '    opkg install "$@"',
+      "  fi",
+      "}",
+    ],
+  ],
+  [
     "in_group",
     [
       "# This function tells if the user $1 is in the group $2.",
@@ -83,6 +137,19 @@ const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
       "# This function tells if the file $1 has the text of the temporary file, the mode $2, the owner $3 and the group $4.",
       "file_is() {",
       `  [ -f "$1" ] && cmp -s "$tmp" "$1" && [ "$(stat -c '%a %U %G' "$1")" = "$2 $3 $4" ]`,
+      "}",
+    ],
+  ],
+  ["group_id", ["# This function gives the number of the group $1.", "group_id() {", `  awk -F: -v name="$1" '$1 == name { print $3; exit }' /etc/group`, "}"]],
+  [
+    "file_is_ls",
+    [
+      "# This function tells if the file $1 has the text of the temporary file, the mode $2 as ls -l writes it, the owner $3 and the group $4.",
+      "# The BusyBox of OpenWrt has no stat, so the function compares the numbers of the owner and the group from ls -ln.",
+      "file_is_ls() {",
+      "  # The path of each step has only safe characters, so ls gives it with no change.",
+      "  # shellcheck disable=SC2012",
+      `  [ -f "$1" ] && cmp -s "$tmp" "$1" && [ "$(ls -ln "$1" | awk '{ print $1, $3, $4 }')" = "$2 $(id -u "$3") $(group_id "$4")" ]`,
       "}",
     ],
   ],
@@ -200,10 +267,26 @@ function writeTmp(text: SetupText): string {
 
 function packageCode(step: PackageStep): StepCode {
   if (step.names.length === 0) return { helpers: [], check: ["true"], apply: [":"], tmp: false };
+  if (step.manager === "openwrt") return openWrtPackageCode(step);
   return {
     helpers: ["installed", "apt_install"],
     check: step.names.map((name) => `installed ${q(name)}`),
     apply: [`apt_install ${step.names.map(q).join(" ")} || return 1`],
+    tmp: false,
+  };
+}
+
+/**
+ * The code of a package step of OpenWrt. The check tells if each package is installed, with `apk` or `opkg`.
+ * The change installs only the packages that are not installed. It reads the lists of the packages only when a package is missing.
+ */
+function openWrtPackageCode(step: PackageStep): StepCode {
+  // A name of a package has only the characters [a-z0-9+.-], so the list needs no quotes, and the shell splits it at the spaces only.
+  const missing = step.names.flatMap((name) => [`if ! pkg_installed ${q(name)}; then`, `  missing="$missing ${name}"`, "fi"]);
+  return {
+    helpers: ["pkg_installed", "pkg_install"],
+    check: step.names.map((name) => `pkg_installed ${q(name)}`),
+    apply: ["missing=''", ...missing, 'if [ -n "$missing" ]; then', "  # shellcheck disable=SC2086", "  pkg_install $missing || return 1", "fi"],
     tmp: false,
   };
 }
@@ -248,7 +331,31 @@ function userCode(step: UserStep): StepCode {
   return { helpers, check, apply, tmp: true };
 }
 
-function fileCode(step: FileStep): StepCode {
+/** This function gives the folder of an absolute path: `/etc/app` for `/etc/app/env`, and `/` for `/env`. */
+function folderOf(path: string): string {
+  return path.slice(0, path.lastIndexOf("/")) || "/";
+}
+
+/**
+ * The lines that put the temporary file at a path with the tools of BusyBox, which has no `install`. The lines copy the file
+ * to a new file next to the path. The copy has the mode 600 of the temporary file. Then they set the owner, the group and
+ * the mode of the new file, and rename it to the path. Thus the path has the old file or the full new file.
+ */
+function busyBoxInstall(path: string, mode: string, owner: string, group: string): string[] {
+  const fresh = q(`${path}.setup-new`);
+  return [
+    `mkdir -p ${q(folderOf(path))} || return 1`,
+    `rm -f ${fresh} || return 1`,
+    `cp "$tmp" ${fresh} || return 1`,
+    // chown comes before chmod, because chown can remove the set-user-ID bit.
+    `chown ${owner}:${group} ${fresh} || return 1`,
+    `chmod ${mode} ${fresh} || return 1`,
+    `mv -f ${fresh} ${q(path)} || return 1`,
+  ];
+}
+
+function fileCode(step: FileStep, system: HostSystem): StepCode {
+  if (system === "openwrt") return openWrtFileCode(step);
   const path = q(step.path);
   const mode = modeText(step.mode ?? DEFAULT_MODE);
   const owner = q(step.owner ?? "root");
@@ -258,6 +365,20 @@ function fileCode(step: FileStep): StepCode {
     helpers: ["file_is"],
     check: [write, `file_is ${path} ${mode} ${owner} ${group}`],
     apply: [`${write} || return 1`, `install -D -m ${mode} -o ${owner} -g ${group} "$tmp" ${path} || return 1`],
+    tmp: true,
+  };
+}
+
+/** The code of a file step on OpenWrt. The check reads the mode, the owner and the group with `ls -ln`. The change uses only BusyBox. */
+function openWrtFileCode(step: FileStep): StepCode {
+  const mode = step.mode ?? DEFAULT_MODE;
+  const owner = q(step.owner ?? "root");
+  const group = q(step.group ?? "root");
+  const write = writeTmp(step.text);
+  return {
+    helpers: ["group_id", "file_is_ls"],
+    check: [write, `file_is_ls ${q(step.path)} ${q(lsMode(mode))} ${owner} ${group}`],
+    apply: [`${write} || return 1`, ...busyBoxInstall(step.path, modeText(mode), owner, group)],
     tmp: true,
   };
 }
@@ -379,7 +500,8 @@ function swapCode(step: SwapStep): StepCode {
   };
 }
 
-function serviceCode(step: ServiceStep): StepCode {
+function serviceCode(step: ServiceStep, system: HostSystem): StepCode {
+  if (system === "openwrt") return procdCode(step);
   const name = q(step.name);
   const unit = q(unitPath(step.name));
   const write = writeTmp(step.unit);
@@ -408,6 +530,43 @@ function serviceCode(step: ServiceStep): StepCode {
       `  systemctl restart ${name} || return 1`,
       "else",
       `  systemctl start ${name} || return 1`,
+      "fi",
+    ],
+    tmp: true,
+  };
+}
+
+/**
+ * The code of a service of procd on OpenWrt. The step writes the init script with the mode 755. Then the init script enables the
+ * service and starts it, or restarts it after a new init script. The check asks the init script with `enabled` and `running`.
+ * A step with `enable: false` writes the init script only.
+ */
+function procdCode(step: ServiceStep): StepCode {
+  const path = initPath(step.name);
+  const script = q(path);
+  const write = writeTmp(step.unit);
+  const file = `file_is_ls ${script} ${q(lsMode("755"))} root root`;
+  const install = busyBoxInstall(path, "755", "root", "root").map((line) => `  ${line}`);
+  if (step.enable === false) {
+    return { helpers: ["group_id", "file_is_ls"], check: [write, file], apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi"], tmp: true };
+  }
+  return {
+    helpers: ["group_id", "file_is_ls"],
+    check: [write, file, `${script} enabled`, `${script} running`],
+    apply: [
+      "script_new=0",
+      `${write} || return 1`,
+      `if ! ${file}; then`,
+      ...install,
+      "  script_new=1",
+      "fi",
+      `if ! ${script} enabled; then`,
+      `  ${script} enable || return 1`,
+      "fi",
+      'if [ "$script_new" -eq 1 ]; then',
+      `  ${script} restart || return 1`,
+      `elif ! ${script} running; then`,
+      `  ${script} start || return 1`,
       "fi",
     ],
     tmp: true,
@@ -523,15 +682,15 @@ function checkTexts(step: Step): readonly SetupText[] {
   return step.kind === "command" ? step.check : stepTexts(step);
 }
 
-/** This function gives the code of a step. `secret` tells if a text of the step reads a sensitive variable. */
-function stepCode(step: Step, secret: boolean): StepCode {
+/** This function gives the code of a step on a system. `secret` tells if a text of the step reads a sensitive variable. */
+function stepCode(step: Step, secret: boolean, system: HostSystem): StepCode {
   switch (step.kind) {
     case "package":
       return packageCode(step);
     case "user":
       return userCode(step);
     case "file":
-      return fileCode(step);
+      return fileCode(step, system);
     case "download":
       return downloadCode(step);
     case "archive":
@@ -539,7 +698,7 @@ function stepCode(step: Step, secret: boolean): StepCode {
     case "swap":
       return swapCode(step);
     case "service":
-      return serviceCode(step);
+      return serviceCode(step, system);
     case "command":
       return commandCode(step);
     case "uci":
@@ -552,7 +711,7 @@ function stepCode(step: Step, secret: boolean): StepCode {
  * The exit code of the check is the number of its first condition that fails. Thus a change in the mode `check` and a fault after the change name the condition.
  * They print no value.
  */
-function stepLines(number: number, address: string, code: StepCode, aptSource: boolean): string[] {
+function stepLines(number: number, address: string, code: StepCode, sources: string | undefined): string[] {
   const check = `check_${String(number)}`;
   const apply = `apply_${String(number)}`;
   const at = q(address);
@@ -576,8 +735,8 @@ function stepLines(number: number, address: string, code: StepCode, aptSource: b
     `  ${apply} >&2 || fail ${at} "the change failed"`,
     `  ${check} >/dev/null 2>&1 || fail ${at} "the condition $? of the check fails after the change"`,
     `  changed ${at}`,
-    // A new source or key of apt needs new lists, so the next package step reads them again.
-    ...(aptSource ? ["  apt_updated=0"] : []),
+    // A new source or key of the packages needs new lists, so the next package step reads them again.
+    ...(sources === undefined ? [] : [`  ${sources}=0`]),
     "fi",
   ];
 }
@@ -587,7 +746,7 @@ function stepLines(number: number, address: string, code: StepCode, aptSource: b
  *
  * The script:
  * - It is POSIX `sh`, and it passes `shellcheck -s sh`. It needs root and the tools of the system of the host (`hostSystem`).
- *   On `debian`, they are `apt`, `systemd` and the GNU tools. On `openwrt`, they are `uci` and the tools of BusyBox.
+ *   On `debian`, they are `apt`, `systemd` and the GNU tools. On `openwrt`, they are `uci`, `apk` or `opkg`, `procd` and the tools of BusyBox.
  * - Its first argument is the mode. `apply` makes each change. `check` makes no change, and it exits with 2 when a step has a change.
  * - It exits with 64 for a usage fault. A usage fault is a mode that is not known, a start that is not root, or a variable with no value.
  * - Each step starts its check first. Only a step with a failing check makes its change, and then its check must pass.
@@ -611,7 +770,8 @@ export function setupScript(layer: SetupLayer, stack: Stack, host: string): Setu
   }
   const sensitive = new Set((layer.variables ?? []).filter((variable) => variable.sensitive === true).map((variable) => variable.name));
   const secret = (step: Step): boolean => stepTexts(step).some((text) => textVariables(text).some((name) => sensitive.has(name)));
-  const steps = profiles.flatMap((profile) => profile.steps.map((step) => ({ address: stepAddress(profile, step), step, code: stepCode(step, secret(step)) })));
+  const system = hostSystem(layer, host);
+  const steps = profiles.flatMap((profile) => profile.steps.map((step) => ({ address: stepAddress(profile, step), step, code: stepCode(step, secret(step), system) })));
   const variables: string[] = [];
   for (const { step } of steps) for (const text of stepTexts(step)) for (const name of textVariables(text)) if (!variables.includes(name)) variables.push(name);
   const checked = new Set(steps.flatMap(({ step }) => checkTexts(step).flatMap((text) => textVariables(text))));
@@ -648,10 +808,15 @@ export function setupScript(layer: SetupLayer, stack: Stack, host: string): Setu
   if (tmp) lines.push('tmp=$(mktemp)', `trap 'rm -f "$tmp"' EXIT`, `trap 'exit ${String(SETUP_EXIT.failed)}' INT TERM HUP`);
   lines.push("changes=0");
   if (helpers.has("apt_install")) lines.push("apt_updated=0");
+  if (helpers.has("pkg_install")) lines.push("pkg_updated=0");
   for (const [name, text] of HELPERS) if (helpers.has(name)) lines.push("", ...text);
   if (steps.length > 0) lines.push("", ...REPORTS);
-  const apt = helpers.has("apt_install");
-  steps.forEach(({ address, step, code }, index) => lines.push("", ...stepLines(index + 1, address, code, apt && changesAptSources(step))));
+  const sources = (step: Step): string | undefined => {
+    if (helpers.has("apt_install") && changesAptSources(step)) return "apt_updated";
+    if (helpers.has("pkg_install") && changesOpenWrtSources(step)) return "pkg_updated";
+    return undefined;
+  };
+  steps.forEach(({ address, step, code }, index) => lines.push("", ...stepLines(index + 1, address, code, sources(step))));
   lines.push(
     "",
     'echo "changes: $changes"',

@@ -44,11 +44,26 @@ interface StepBase {
 /** Packages of the system package manager. The step installs each package that is not installed. */
 export interface PackageStep extends StepBase {
   readonly kind: "package";
-  /** The package manager. Only `apt` is known. */
-  readonly manager: "apt";
+  /**
+   * The package manager.
+   *
+   * - `apt`: the packages of Debian. Only a host with the system `debian` can have it.
+   * - `openwrt`: the packages of OpenWrt. Only a host with the system `openwrt` can have it. The script uses `apk` when the host
+   *   has it (OpenWrt 25.12 and later), and `opkg` on each other host (OpenWrt 24.10 and before).
+   */
+  readonly manager: PackageManager;
   /** The names of the packages. */
   readonly names: readonly string[];
 }
+
+/** The package managers of a package step. */
+export const PACKAGE_MANAGERS: readonly ["apt", "openwrt"] = ["apt", "openwrt"];
+
+/** A package manager of a package step. */
+export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
+
+/** The system of the host of each package manager. */
+export const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem } = { apt: "debian", openwrt: "openwrt" };
 
 /** A user account of the host. */
 export interface UserStep extends StepBase {
@@ -129,12 +144,20 @@ export interface SwapStep extends StepBase {
   readonly mib: number;
 }
 
-/** A service of systemd. The step writes its unit, and starts the service at each boot. */
+/**
+ * A service. The step writes its unit, and starts the service at each boot.
+ *
+ * - On `debian`, it is a service of systemd, with its unit in `/etc/systemd/system`.
+ * - On `openwrt`, it is a service of procd, with its init script in `/etc/init.d`.
+ */
 export interface ServiceStep extends StepBase {
   readonly kind: "service";
-  /** The name of the unit with no `.service`, for example `example-runtime`. */
+  /** The name of the unit with no `.service`, for example `example-runtime`. On `openwrt`, it is the name of the init script. */
   readonly name: string;
-  /** The text of the unit file. Each user can read a unit, so it reads no secret. */
+  /**
+   * The text of the unit file. On `openwrt`, it is the text of the init script, which has the mode 755.
+   * Each user can read a unit, so it reads no secret.
+   */
   readonly unit: SetupText;
   /** `false`: the step writes the unit only. The default is `true`: the service starts with the script and at each boot. */
   readonly enable?: boolean | undefined;
@@ -228,13 +251,13 @@ export type HostSystem = (typeof HOST_SYSTEMS)[number];
 
 /** The systems that each kind of a step can operate on. A kind operates only where the script has its tools. */
 export const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[] } = {
-  package: ["debian"],
+  package: ["debian", "openwrt"],
   user: ["debian"],
-  file: ["debian"],
+  file: ["debian", "openwrt"],
   download: ["debian"],
   archive: ["debian"],
   swap: ["debian"],
-  service: ["debian"],
+  service: ["debian", "openwrt"],
   command: ["debian", "openwrt"],
   uci: ["openwrt"],
 };
@@ -393,8 +416,11 @@ export function stepTexts(step: Step): readonly SetupText[] {
   }
 }
 
-/** This function gives the paths that a step writes. Two steps of one host cannot write one path. A UCI step writes only some sections of its config, so it has no path. */
-export function stepPaths(step: Step): string[] {
+/**
+ * This function gives the paths that a step writes. Two steps of one host cannot write one path. A UCI step writes only some sections of its config, so it has no path.
+ * The path of the unit of a service comes from the system of the host. The default system is `debian`.
+ */
+export function stepPaths(step: Step, system: HostSystem = "debian"): string[] {
   switch (step.kind) {
     case "file":
     case "download":
@@ -403,7 +429,7 @@ export function stepPaths(step: Step): string[] {
     case "archive":
       return [step.into];
     case "service":
-      return [unitPath(step.name)];
+      return [system === "openwrt" ? initPath(step.name) : unitPath(step.name)];
     default:
       return [];
   }
@@ -418,6 +444,14 @@ export function changesAptSources(step: Step): boolean {
   return APT_SOURCE_FOLDERS.some((folder) => step.path.startsWith(folder));
 }
 
+/** The folders of the feeds and the keys of `opkg` and `apk` on OpenWrt. A change of a file in them makes the next package step read the lists again. */
+export const OPENWRT_SOURCE_FOLDERS: readonly ["/etc/opkg/", "/etc/apk/"] = ["/etc/opkg/", "/etc/apk/"];
+
+/** This function tells if a step changes a feed or a key of OpenWrt: a file step in a folder of `OPENWRT_SOURCE_FOLDERS`. */
+export function changesOpenWrtSources(step: Step): boolean {
+  return step.kind === "file" && OPENWRT_SOURCE_FOLDERS.some((folder) => step.path.startsWith(folder));
+}
+
 /** This function gives the path of the file of a UCI config. */
 export function uciPath(config: string): string {
   return `/etc/config/${config}`;
@@ -426,4 +460,9 @@ export function uciPath(config: string): string {
 /** This function gives the path of the unit file of a service. */
 export function unitPath(name: string): string {
   return `/etc/systemd/system/${name}.service`;
+}
+
+/** This function gives the path of the init script of a service of OpenWrt. */
+export function initPath(name: string): string {
+  return `/etc/init.d/${name}`;
 }

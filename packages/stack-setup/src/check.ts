@@ -25,6 +25,7 @@ import {
   stepTexts,
   textParts,
   uciPath,
+  MANAGER_SYSTEMS,
   STEP_SYSTEMS,
   type Install,
   type Profile,
@@ -327,6 +328,9 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
         if (!STEP_SYSTEMS[step.kind].includes(system)) {
           faults.error("setup-system", at, `A step of the kind "${step.kind}" cannot run on the host "${host}" with the system "${system}".`, { host });
         }
+        if (step.kind === "package" && MANAGER_SYSTEMS[step.manager] !== system) {
+          faults.error("setup-system", at, `The package manager "${step.manager}" cannot run on the host "${host}" with the system "${system}".`, { host });
+        }
         if (step.kind === "command" && system === "openwrt" && step.as !== undefined && step.as !== "root") {
           faults.error("setup-system", at, `The command runs as "${step.as}", and the system "openwrt" of the host "${host}" has no runuser.`, { host });
         }
@@ -340,7 +344,7 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
             else if (first !== at) faults.error("setup-uci-twice", at, `The steps "${first}" and "${at}" both set the section "${key}" on the host "${host}".`, { other: first, host });
           }
         }
-        for (const path of stepPaths(step)) {
+        for (const path of stepPaths(step, system)) {
           const first = writers.get(path);
           if (first === undefined) writers.set(path, at);
           else faults.error("setup-path-twice", at, `The steps "${first}" and "${at}" both write "${path}" on the host "${host}".`, { other: first, host });
@@ -461,7 +465,7 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
  * - `setup-cycle`: the needs of the parts of the profiles of one host make a cycle.
  * - `setup-install`: a field of an install record does not have its form.
  * - `setup-install-twice`: the layer has two install records for one host.
- * - `setup-system`: a step cannot operate on the system of its host, or the system record of a host does not agree with its install record.
+ * - `setup-system`: a step or a package manager cannot operate on the system of its host. Or the system record of a host does not agree with its install record.
  * - `setup-system-twice`: the layer has two system records for one host.
  * - `setup-uci`: a name of a UCI step does not have its form, a list has no item, or a literal text has a line break.
  * - `setup-uci-twice`: two UCI steps of one host set one section, or a whole UCI step and another UCI step have one config.

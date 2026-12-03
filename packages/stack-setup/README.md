@@ -64,13 +64,13 @@ const layer: SetupLayer = {
 
 | Kind | The change | The check |
 | --- | --- | --- |
-| `package` | It installs the packages with `apt-get`. | Each package is installed. |
+| `package` | It installs the packages with `apt-get`. On OpenWrt, it installs them with `apk` or `opkg`. | Each package is installed. |
 | `user` | It makes a user with a home folder. It sets the login shell, the groups and the SSH keys. | The user has the shell, each group and the keys. |
 | `file` | It writes a file with its text, its mode, its owner and its group. | The file has the text, the mode, the owner and the group. |
 | `download` | It downloads a file over HTTPS, and it compares the SHA-256. After a transient error, it tries again 4 times in 120 seconds or less. | The file has the SHA-256 and the mode. |
 | `archive` | It downloads an archive over HTTPS, and it compares the SHA-256. It extracts the archive into a new folder that only root can change, and puts this folder in the place of the old folder. | The mark file has its SHA-256. Root owns each file of the folder, and only root can change it and each folder above it. |
 | `swap` | It makes a swap file of a size in MiB. It turns it on and adds it to `/etc/fstab`. | The file has the size, the swap is on, and `/etc/fstab` has it. |
-| `service` | It writes the unit of a `systemd` service, and it enables and starts the service. | The unit has the text, and the service is enabled and active. |
+| `service` | It writes the unit of a `systemd` service, and it enables and starts the service. On OpenWrt, the unit is the init script of a `procd` service. | The unit has the text, and the service is enabled and active. |
 | `command` | It starts a program with its arguments, as root or as a user. It can give a text on the standard input of the program. | Its own check command passes. |
 | `uci` | It writes the named sections of one UCI config of OpenWrt, commits the config and reloads the services. | Each section has its type, and only its options and lists. |
 
@@ -99,7 +99,7 @@ The field `systems` of a layer gives the system of a host. A host with no record
 | System | The steps | The tools |
 | --- | --- | --- |
 | `debian` | Each kind except `uci` | `apt-get`, `systemd` and the GNU tools |
-| `openwrt` | `command` and `uci` | `uci` and the tools of BusyBox |
+| `openwrt` | `package`, `file`, `service`, `command` and `uci` | `uci`, `apk` or `opkg`, `procd` and the tools of BusyBox |
 
 On `openwrt`, a `command` step operates as root, because OpenWrt has no `runuser`.
 
@@ -138,6 +138,31 @@ A `uci` step owns each section that it names. The check compares each section wi
 - A step with `whole: true` holds the whole config. The change removes each other section, also each anonymous section. Thus a step can replace the config of an image.
 - The check of a whole step also compares the names of the sections of the config with the names of the step.
 - The check does not tell a list of one item from an option with the same text.
+
+### The packages, files and services of a router
+
+A package step of a router has the manager `openwrt`. The gate refuses the manager `apt` on OpenWrt, and the manager `openwrt` on Debian.
+
+- The script finds the tool when it starts. It uses `apk` when the host has it, and `opkg` on each other host.
+- OpenWrt 25.12 replaced `opkg` with `apk`, and the names of the packages did not change. Thus one layer serves a router before and after an upgrade.
+- The check asks `apk info -e` or `opkg list-installed` for each package.
+- The change installs only the packages that are not installed. Before the first install of a run, it reads the lists of the packages with `apk update` or `opkg update`.
+- A step that installs nothing does not read the lists. Thus a run with no change needs no network.
+- After a file step changes a file in `/etc/opkg/` or `/etc/apk/`, the next package step reads the lists again.
+
+A file step of a router uses only the tools of BusyBox. BusyBox on OpenWrt has no `stat` and no `install`.
+
+- The check compares the text with `cmp`. It reads the mode, the owner and the group with `ls -ln`, as numbers.
+- `id -u` gives the number of the owner. `/etc/group` gives the number of the group.
+- The change copies the text to a new file next to the path, with the mode 600. Then it sets the owner, the group and the mode, and renames the new file to the path.
+- Thus the path has the old file or the full new file.
+
+A service step of a router writes the init script `/etc/init.d/<name>` with the mode 755. The field `unit` holds the text of the init script.
+
+- The check asks the init script with `enabled` and `running`. Each `procd` service has these commands.
+- The change starts `enable` when the service is not enabled. After a new init script, it starts `restart`. Else it starts `start` when the service does not operate.
+- A step with `enable: false` writes the init script only.
+- A service of a package has its own init script. To enable it, use a `command` step, for example `["/etc/init.d/sqm", "enable"]` with the check `["/etc/init.d/sqm", "enabled"]`.
 
 ### The network of a router
 
@@ -192,7 +217,7 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-cycle` | error | The parts of the profiles of one host need each other. |
 | `setup-install` | error | A field of an install record does not have its form. |
 | `setup-install-twice` | error | The layer has two install records for one host. |
-| `setup-system` | error | A step cannot operate on the system of its host. Or a host with an install record has a system that is not `debian`. |
+| `setup-system` | error | A step or a package manager cannot operate on the system of its host. Or a host with an install record has a system that is not `debian`. |
 | `setup-system-twice` | error | The layer has two system records for one host. |
 | `setup-uci` | error | A name of a `uci` step does not have its form, a list has no item, or a literal text has a line break. |
 | `setup-uci-twice` | error | Two `uci` steps of one host set one section. Or a step holds a whole config, and another step of the host writes the same config. |
@@ -312,6 +337,8 @@ The test needs root through `sudo`. Start it only on a machine that you can disc
 The test `e2e/openwrt.e2e.ts` starts a script with `uci` steps in a container of OpenWrt. The CI job `setup-openwrt` starts it for each supported release, with an image pinned by its digest. It needs `docker` and `shellcheck`.
 
 The test `e2e/router.e2e.ts` gives the steps of a router network to the same container. The steps replace the configs of the image, and a second start changes nothing.
+
+The test `e2e/openwrt-steps.e2e.ts` gives a package step, a file step and a service step to the same container. It installs a small package from the feeds of OpenWrt, so it needs the network. The container has no `procd`, so the init script of the test keeps its state in files.
 
 ```sh
 OPENWRT_IMAGE=openwrt/rootfs:x86-64-24.10.8@sha256:<digest> pnpm --filter @mark1russell7/stack-setup run test:openwrt
