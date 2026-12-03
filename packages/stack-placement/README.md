@@ -179,7 +179,7 @@ The result is deterministic when each measure is deterministic: one layer, one s
 | `part-unknown` | The part of the layer is not a part of the base stack. |
 | `slot-twice` | Two or more slots have one `id`. |
 | `slot-part` | The `id` of a slot is a part of the base stack. |
-| `slot-unneeded` | No part of the base stack names a slot in a need. It is a warning. |
+| `slot-unneeded` | No need of the base stack names the slot or a part that a candidate gives. It is a warning. |
 | `slot-no-candidate` | A slot has no candidate. |
 | `candidate-twice` | Two or more candidates of a slot have one key. |
 | `candidate-part` | The stack of a candidate has no part with the `id` of its slot. |

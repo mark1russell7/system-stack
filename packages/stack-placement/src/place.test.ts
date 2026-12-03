@@ -1,9 +1,9 @@
 import { riskAddOn } from "@mark1russell7/stack-risk/add-on";
 import { spendAddOn } from "@mark1russell7/stack-spend/add-on";
-import { checkStackLayers } from "@mark1russell7/system-stack";
+import { checkStackLayers, type Stack } from "@mark1russell7/system-stack";
 import { describe, expect, it } from "vitest";
 import { placementAddOn } from "./add-on.ts";
-import { checkPlacement, joinPlacement, PLACEMENT_SCHEMA, placedStack, SAMPLE_BASE, SAMPLE_PLACEMENT, SAMPLE_STACK, SAMPLE_TODAY, type PlacementLayer } from "./index.ts";
+import { checkPlacement, joinPlacement, PLACEMENT_SCHEMA, placedStack, SAMPLE_BASE, SAMPLE_PLACEMENT, SAMPLE_STACK, SAMPLE_TODAY, type Candidate, type PlacementLayer } from "./index.ts";
 import { parsePlacement } from "./schema.ts";
 
 const joiners = [riskAddOn({ today: SAMPLE_TODAY }), spendAddOn({ today: SAMPLE_TODAY })];
@@ -67,7 +67,7 @@ describe("checkPlacement", () => {
         { id: "send", candidates: [] },
         { id: "copy-a", candidates: [x, { ...x, cost: -1, uses: ["provider-z"], stack: SAMPLE_BASE }] },
         { id: "copy-a", candidates: [x] },
-        { id: "copy-c", candidates: [{ ...x, uses: [] }] },
+        { id: "copy-c", candidates: [{ ...x, uses: [], stack: { schema: "stack/1", parts: [{ id: "copy-d", kind: "host" }] } }] },
       ],
       shared: [...(SAMPLE_PLACEMENT.shared ?? []), { id: "provider-x", stack: SAMPLE_BASE, cost: Number.NaN }],
       limits: { cost: -1, chance: 2 },
@@ -89,6 +89,26 @@ describe("checkPlacement", () => {
       "limit-range",
       "limit-range",
     ]);
+  });
+
+  /** This function gives a candidate of a slot: a host part and two block parts that need the host. */
+  function blocks(slot: string): Candidate {
+    const host = { id: slot, kind: "host" };
+    const block = (index: number) => ({ id: `memory:${slot}:${String(index)}`, kind: "block", needs: [slot] });
+    return { key: "small", cost: 1, stack: { schema: "stack/1", parts: [host, block(1), block(2)] } };
+  }
+
+  it("gives no slot-unneeded for a slot that a need names through the parts of its candidates", () => {
+    const base: Stack = { schema: "stack/1", parts: [{ id: "work", kind: "function", needs: [{ any: ["memory:a:1", "memory:a:2", "memory:b:1"], count: 2 }] }] };
+    const layer: PlacementLayer = { schema: PLACEMENT_SCHEMA, part: "work", currency: "USD", slots: [{ id: "a", candidates: [blocks("a")] }, { id: "b", candidates: [blocks("b")] }] };
+    expect(checkPlacement(layer, base)).toEqual([]);
+  });
+
+  it("gives slot-unneeded for a slot when no need names the slot or a part of its candidates", () => {
+    const base: Stack = { schema: "stack/1", parts: [{ id: "work", kind: "function", needs: [{ any: ["memory:a:1", "memory:a:2"], count: 2 }] }] };
+    const layer: PlacementLayer = { schema: PLACEMENT_SCHEMA, part: "work", currency: "USD", slots: [{ id: "a", candidates: [blocks("a")] }, { id: "c", candidates: [blocks("c")] }] };
+    const faults = checkPlacement(layer, base);
+    expect(faults.map((fault) => [fault.code, fault.at])).toEqual([["slot-unneeded", "c"]]);
   });
 });
 
