@@ -133,8 +133,8 @@ describe("the gate of a UCI step", () => {
         { name: "files", part: "server", hosts: ["router"], steps: [file] },
       ],
     };
-    // A host with no system record runs debian, so the UCI step gives a fault of its system too.
-    expect(codes({ ...layer, systems: OPENWRT })).toEqual(["setup-system", "setup-path-twice"]);
+    // A file step can run on OpenWrt, so the only fault is the path of the config.
+    expect(codes({ ...layer, systems: OPENWRT })).toEqual(["setup-path-twice"]);
   });
 
   it("lets a UCI step read a sensitive variable, and walks its variables", () => {

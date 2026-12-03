@@ -22,7 +22,11 @@ InstallAnswer: build/index.d.ts#InstallAnswer
 InstallDisks: build/layer.chunk.d.ts#InstallDisks
 InstallNetwork: build/layer.chunk.d.ts#InstallNetwork
 InstallSystem: build/layer.chunk.d.ts#InstallSystem
+MANAGER_SYSTEMS: build/layer.chunk.d.ts#MANAGER_SYSTEMS
+OPENWRT_SOURCE_FOLDERS: build/layer.chunk.d.ts#OPENWRT_SOURCE_FOLDERS
+PACKAGE_MANAGERS: build/layer.chunk.d.ts#PACKAGE_MANAGERS
 PROXMOX_KEYBOARDS: build/index.d.ts#PROXMOX_KEYBOARDS
+PackageManager: build/layer.chunk.d.ts#PackageManager
 PackageStep: build/layer.chunk.d.ts#PackageStep
 Profile: build/layer.chunk.d.ts#Profile
 ProfileOrder: build/index.d.ts#ProfileOrder
@@ -62,10 +66,12 @@ UserStep: build/layer.chunk.d.ts#UserStep
 Variable: build/layer.chunk.d.ts#Variable
 VariableRead: build/layer.chunk.d.ts#VariableRead
 changesAptSources: build/layer.chunk.d.ts#changesAptSources
+changesOpenWrtSources: build/layer.chunk.d.ts#changesOpenWrtSources
 checkSetup: build/index.d.ts#checkSetup
 hasSetupError: build/index.d.ts#hasSetupError
 hostProfiles: build/index.d.ts#hostProfiles
 hostSystem: build/layer.chunk.d.ts#hostSystem
+initPath: build/layer.chunk.d.ts#initPath
 installAddress: build/index.d.ts#installAddress
 installAnswer: build/index.d.ts#installAnswer
 installFormFaults: build/index.d.ts#installFormFaults
@@ -391,10 +397,22 @@ type InstallNetwork = {
 ### build/layer.chunk.d.ts#InstallSystem
 type InstallSystem = (typeof INSTALL_SYSTEMS)[number];
 
+### build/layer.chunk.d.ts#MANAGER_SYSTEMS
+declare const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem; };
+
+### build/layer.chunk.d.ts#OPENWRT_SOURCE_FOLDERS
+declare const OPENWRT_SOURCE_FOLDERS: readonly ["/etc/opkg/", "/etc/apk/"];
+
+### build/layer.chunk.d.ts#PACKAGE_MANAGERS
+declare const PACKAGE_MANAGERS: readonly ["apt", "openwrt"];
+
+### build/layer.chunk.d.ts#PackageManager
+type PackageManager = (typeof PACKAGE_MANAGERS)[number];
+
 ### build/layer.chunk.d.ts#PackageStep
 interface PackageStep extends StepBase {
   readonly kind: "package";
-  readonly manager: "apt";
+  readonly manager: PackageManager;
   readonly names: readonly string[];
 }
 
@@ -505,8 +523,14 @@ interface VariableRead {
 ### build/layer.chunk.d.ts#changesAptSources
 declare function changesAptSources(step: Step): boolean;
 
+### build/layer.chunk.d.ts#changesOpenWrtSources
+declare function changesOpenWrtSources(step: Step): boolean;
+
 ### build/layer.chunk.d.ts#hostSystem
 declare function hostSystem(layer: SetupLayer, host: string): HostSystem;
+
+### build/layer.chunk.d.ts#initPath
+declare function initPath(name: string): string;
 
 ### build/layer.chunk.d.ts#isVariableRead
 declare function isVariableRead(value: unknown): value is VariableRead;
@@ -515,7 +539,7 @@ declare function isVariableRead(value: unknown): value is VariableRead;
 declare function stepAddress(profile: Profile, step: Step): string;
 
 ### build/layer.chunk.d.ts#stepPaths
-declare function stepPaths(step: Step): string[];
+declare function stepPaths(step: Step, system?: HostSystem): string[];
 
 ### build/layer.chunk.d.ts#stepTexts
 declare function stepTexts(step: Step): readonly SetupText[];
