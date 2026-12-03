@@ -6,7 +6,7 @@
  * Each cut has a survival curve with `CURVE_POINTS` points between day 0 and day `CURVE_DAYS`.
  * The cuts are in two feeds, `a` and `b`. The supply stops when one cut of each feed is on.
  * Thus each cut is in a minimal set, and the minimal sets are the pairs of a cut of `a` and a cut of `b`.
- * Up to 12 cuts, `independentStop` sums the `2^m` states. Past 12 cuts, the pairs are one group, so it uses the expansion.
+ * Up to 12 cuts, `independentStop` sums the `2^m` states. Past 12 cuts, the pairs are one group, so it uses `pathSetReliability`.
  * The curves fall over the same days, so the count of points is near its limit of approximately `m / sqrt(7.2e-6)`.
  */
 import { random } from "@mark1russell7/rigor-generators";
@@ -17,7 +17,8 @@ import { ENDURANCE_SCHEMA, type CaseCuts, type EnduranceLayer, type Survival } f
 export const BENCH_SEED = "stack-endurance/independent-stop/1";
 /**
  * The counts of cuts of the cases of the bench. 12 is `MINIMAL_STOP_CUTS`, the largest count of the sum over the states of `independentStop`.
- * The case of 14 cuts measures the Shannon expansion of `pathSetReliability`. 14 cuts are in `INDEPENDENT_MAX_WORK`. 16 is the first count of this input that the budget refuses.
+ * The case of 14 cuts is past the sum over the states, and 14 cuts are in `INDEPENDENT_MAX_WORK`.
+ * From collections 0.12.5, `pathSetReliability` factors the pairs of this input into a product, with no Shannon expansion.
  */
 export const BENCH_CUTS = [4, 8, 12, 14] as const;
 /** The points of each curve after `[0, 1]`. */
