@@ -1,5 +1,5 @@
 import { partNeeds, type Fault, type Stack } from "@mark1russell7/system-stack";
-import type { PlacementLayer } from "./layer.ts";
+import type { PlacementLayer, Slot } from "./layer.ts";
 
 // The gate of a placement layer: the meaning of a layer with a correct form, for its base stack.
 
@@ -9,7 +9,7 @@ import type { PlacementLayer } from "./layer.ts";
  * - `part-unknown` (error): the part of the layer is not a part of the base stack.
  * - `slot-twice` (error): two or more slots have one `id`.
  * - `slot-part` (error): the `id` of a slot is a part of the base stack. A candidate gives that part.
- * - `slot-unneeded` (warning): no part of the base stack names the `id` of a slot in a need.
+ * - `slot-unneeded` (warning): no need of a part of the base stack names the slot or a part that a candidate gives.
  * - `slot-no-candidate` (error): a slot has no candidate.
  * - `candidate-twice` (error): two or more candidates of a slot have one key.
  * - `candidate-part` (error): the stack of a candidate has no part with the `id` of its slot.
@@ -68,6 +68,14 @@ function twice(ids: readonly string[]): string[] {
 }
 
 /**
+ * This function tells if the base stack needs a slot. A need names the slot, or a part that a candidate of the slot gives.
+ * Thus a count of parts over the blocks of each candidate needs the slot through its blocks.
+ */
+function isNeeded(slot: Slot, needed: ReadonlySet<string>): boolean {
+  return needed.has(slot.id) || slot.candidates.some((candidate) => candidate.stack.parts.some((part) => needed.has(part.id)));
+}
+
+/**
  * This function gives each fault of a placement layer for its base stack. A list with no error tells that the gate passes.
  *
  * The gate examines the slots, the candidates, the shared fragments, the costs and the limits. It does not examine the
@@ -92,7 +100,7 @@ export function checkPlacement(layer: PlacementLayer, stack: Stack): PlacementFa
   const used = new Set<string>();
   for (const slot of layer.slots) {
     if (parts.has(slot.id)) add("error", "slot-part", slot.id, `The slot "${slot.id}" is a part of the stack. A candidate of the slot gives that part.`);
-    else if (!needed.has(slot.id)) add("warning", "slot-unneeded", slot.id, `No part of the stack names the slot "${slot.id}" in a need.`);
+    else if (!isNeeded(slot, needed)) add("warning", "slot-unneeded", slot.id, `No part of the stack names the slot "${slot.id}" or a part of its candidates in a need.`);
     if (slot.candidates.length === 0) add("error", "slot-no-candidate", slot.id, `The slot "${slot.id}" has no candidate.`);
     for (const key of twice(slot.candidates.map((candidate) => candidate.key))) add("error", "candidate-twice", slot.id, `Two or more candidates of the slot "${slot.id}" have the key "${key}".`);
     for (const candidate of slot.candidates) {
