@@ -240,6 +240,10 @@ describe("the script of the stop", () => {
       dependencies: { "@mark1russell7/stack-spend": "^0.1.8" },
     });
     expect(source.indexJs).toContain('import { stopBilling } from "@mark1russell7/stack-spend/gcp-stop";');
+    // The outcome goes to the log as one JSON line on stdout, with no console call.
+    expect(source.indexJs).toContain("process.stdout.write(`${JSON.stringify(outcome)}\\n`);");
+    expect(source.indexJs).not.toContain("console.");
+    expect(() => new Function("functions", "stopBilling", source.indexJs.split("\n").filter((line) => !line.startsWith("import ")).join("\n"))).not.toThrow();
     expect(() => stopSource("latest")).toThrow("version range");
   });
 
