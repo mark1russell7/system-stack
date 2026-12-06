@@ -47,9 +47,9 @@ jobs:
       - id: pull
         if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/') && github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
         continue-on-error: true
-        uses: mark1russell7/template/.github/actions/pull-of-run@6377ef32cac725389d29637ed872a61dbff38152 # main
+        uses: mark1russell7/template/.github/actions/pull-of-run@1c012ca75898046cf806b464c99514d0b2fade3d # main
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@6377ef32cac725389d29637ed872a61dbff38152 # main
+        uses: mark1russell7/template/.github/actions/changes@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           pull-request: ${{ steps.pull.outputs.found == 'true' && steps.pull.outputs.number || '' }}
           # A coarse filter only: the job timed decides from the stamp, so this list names no source file.
@@ -91,7 +91,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - id: decide
         if: ${{ !cancelled() }}
-        uses: mark1russell7/template/.github/actions/stamp-gate@6377ef32cac725389d29637ed872a61dbff38152 # main
+        uses: mark1russell7/template/.github/actions/stamp-gate@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           config: packages/stack-endurance/bench/stamp.json
           package: packages/stack-endurance
@@ -193,7 +193,7 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@6377ef32cac725389d29637ed872a61dbff38152 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@1c012ca75898046cf806b464c99514d0b2fade3d # main
         with:
           gate: speed
           needs: ${{ toJSON(needs) }}
