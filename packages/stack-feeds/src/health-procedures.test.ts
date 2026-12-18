@@ -73,6 +73,7 @@ describe("stack.host.probe", () => {
     ["the user cannot read the log of the system", { stdout: "-- No entries --\n", stderr: "Hint: You are currently not seeing messages from other users and the system.\n" }],
     ["the computer has no log", { stderr: "No journal files were found.\n" }],
     ["the shell cut the output", { stdout: "eth0: link up\n[output truncated at 67108864 bytes]" }],
+    ["the command stops with no text", { exitCode: 1, stdout: "eth0: link up\n" }],
   ])("gives no record when %s", async (_name, result) => {
     await expect(program(result).call("probe", { host: "home-host" })).rejects.toMatchObject({ code: "HOST_PROBE_FAILED" });
     const [span] = await ownSpans();

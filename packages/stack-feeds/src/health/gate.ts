@@ -93,14 +93,19 @@ function memoryFaults(test: MemoryTest | undefined, now: number, options: Health
   return faults;
 }
 
+/** The fields of a read that are counts. */
+const COUNTS = ["lines", "segfaults", "machineChecks", "edac"] as const satisfies readonly (keyof KernelLogRead)[];
+
+/** This function tells if a value is a whole number from 0. */
+const isCount = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;
+
 /** This function gives the faults of the read of the kernel log of a host. */
 function logFaults(read: KernelLogRead | undefined, now: number, options: HealthOptions): Found[] {
   if (read === undefined) return [["log-none", "has no read of its kernel log"]];
   const age = now - Date.parse(read.at);
   // The clocks of two computers are not equal, so a read can be 5 minutes after the check.
   if (Number.isNaN(age) || age < -5 * MINUTE) return [["log-time", `has a read of its kernel log with the time "${read.at}", which is not an ISO time or is after the check`]];
-  const counts = [read.lines, read.segfaults, read.machineChecks, read.edac];
-  if (counts.some((count) => !Number.isSafeInteger(count) || count < 0)) return [["log-counts", "has a count of its kernel log that is not a whole number from 0"]];
+  if (!COUNTS.every((name) => isCount(read[name]))) return [["log-counts", "has a count of its kernel log that is not a whole number from 0"]];
   const faults: Found[] = [];
   const minutes = options.logMinutes ?? LOG_AGE_MINUTES;
   if (age > minutes * MINUTE) faults.push(["log-old", `has a read of its kernel log of ${read.at}, and the largest age is ${String(minutes)} minutes`]);

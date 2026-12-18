@@ -57,7 +57,7 @@ export interface HealthCall<T> {
 }
 
 /**
- * This function runs a call in an active span, and records its duration.
+ * This function starts a call in an active span, and records its duration.
  * An error gives an error record with the trace link, and it goes to the caller.
  */
 export async function observedHealth<T>(call: HealthCall<T>, run: () => T | Promise<T>): Promise<T> {

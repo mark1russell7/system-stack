@@ -160,7 +160,7 @@ export function createHostHealthProcedures(settings: HostHealthOptions = {}): An
   return [probe, admit, healthy];
 }
 
-/** This function gives the module of the procedures, for `createRegistry()`. It requires the module of `@procedures/shell`. */
+/** This function gives the module of the procedures, for `createRegistry()`. The module of `@procedures/shell` is in it as a dependency. */
 export function createHostHealthModule(settings: HostHealthOptions = {}): ProcedureModule {
   return defineModule("@mark1russell7/stack-feeds/health", createHostHealthProcedures(settings), [shellModule]);
 }
