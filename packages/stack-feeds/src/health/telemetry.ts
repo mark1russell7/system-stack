@@ -3,7 +3,8 @@ import { metrics, SpanKind, trace, type Attributes } from "@opentelemetry/api";
 import { HostRefusedError } from "./gate.ts";
 
 // The telemetry of the procedures `stack.host.*`, with the API of OpenTelemetry. The program registers the providers.
-// With no provider, the API does nothing. No signal has a line of a log or an SSH destination.
+// With no provider, the API does nothing. No signal has a line of a kernel log. The error record of a probe that failed has the
+// text of the standard error of the command, and that text can have the address of the host.
 
 /** The name of the tracer and the meter of the procedures `stack.host.*`. */
 export const HEALTH_SCOPE = "@mark1russell7/stack-feeds/health";
