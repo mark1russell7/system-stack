@@ -71,6 +71,7 @@ const serviceStep = z.strictObject({
   name: id,
   unit: text.optional(),
   state: z.enum(SERVICE_STATES).optional(),
+  reloadOn: z.array(z.string()).optional(),
 });
 
 const archiveStep = z.strictObject({

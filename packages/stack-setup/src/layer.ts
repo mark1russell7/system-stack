@@ -65,18 +65,23 @@ export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 /** The system of the host of each package manager. */
 export const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem } = { apt: "debian", openwrt: "openwrt" };
 
-/** A user account of the host. */
+/**
+ * A user account of the host.
+ *
+ * - On `debian`, the step uses `useradd` and `usermod`.
+ * - On `openwrt`, which has no such program, the step writes `/etc/passwd`, `/etc/group` and `/etc/shadow`. The new user has no password.
+ */
 export interface UserStep extends StepBase {
   readonly kind: "user";
   /** The login name. */
   readonly name: string;
   /** The extra groups of the user. Each group exists before the step. The step adds the user to each group, and removes none. */
   readonly groups?: readonly string[] | undefined;
-  /** The login shell. The default is `/bin/bash`. */
+  /** The login shell. The default is `/bin/bash` on `debian`, and `/bin/ash` on `openwrt`. */
   readonly shell?: string | undefined;
   /**
    * The public SSH keys, each one a line of `authorized_keys`. The step writes the file with these keys only.
-   * With no field, the step does not change the file.
+   * With no field, the step does not change the file. On `openwrt`, the user `root` cannot have this field: its keys are in `/etc/dropbear`.
    */
   readonly keys?: readonly string[] | undefined;
 }
@@ -176,6 +181,14 @@ export interface ServiceStep extends StepBase {
   readonly unit?: SetupText | undefined;
   /** The state of the service after the step. The default is `running`. */
   readonly state?: ServiceState | undefined;
+  /**
+   * The `id` of each `file` or `download` step that writes a config of the service. The steps are in the same profile, before this step.
+   * After a change of one of these files, the step reloads the service. A new unit restarts the service, so it needs no reload.
+   *
+   * - On `debian`, the reload is `systemctl reload-or-restart`. Thus a unit with no `ExecReload` restarts.
+   * - On `openwrt`, the reload is the command `reload` of the init script.
+   */
+  readonly reloadOn?: readonly string[] | undefined;
 }
 
 /**
@@ -339,7 +352,7 @@ export type HostSystem = (typeof HOST_SYSTEMS)[number];
 /** The systems that each kind of a step can operate on. A kind operates only where the host has its tools. */
 export const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[] } = {
   package: ["debian", "openwrt"],
-  user: ["debian"],
+  user: ["debian", "openwrt"],
   file: ["debian", "openwrt"],
   download: ["debian"],
   archive: ["debian"],
@@ -528,12 +541,17 @@ export function stepPaths(step: Step, system: HostSystem = "debian"): string[] {
   }
 }
 
+/** This function tells if a service step can reload on a step: the step writes one file. */
+export function writesConfig(step: Step): step is FileStep | DownloadStep {
+  return step.kind === "file" || step.kind === "download";
+}
+
 /** The folders of the sources and the keys of `apt`. A change of a file in them makes the next package step read the lists again. */
 export const APT_SOURCE_FOLDERS: readonly ["/etc/apt/", "/usr/share/keyrings/"] = ["/etc/apt/", "/usr/share/keyrings/"];
 
 /** This function tells if a step changes a source or a key of `apt`: a file or a download in a folder of `APT_SOURCE_FOLDERS`. */
 export function changesAptSources(step: Step): boolean {
-  if (step.kind !== "file" && step.kind !== "download") return false;
+  if (!writesConfig(step)) return false;
   return APT_SOURCE_FOLDERS.some((folder) => step.path.startsWith(folder));
 }
 
@@ -553,6 +571,15 @@ export function uciPath(config: string): string {
 /** This function gives the path of the unit file of a service. */
 export function unitPath(name: string): string {
   return `/etc/systemd/system/${name}.service`;
+}
+
+/**
+ * This function gives the path of the reload mark of a service. The step of a config makes the mark before it changes the file, and the
+ * service step removes it after the reload. Thus a run that stops between the two steps does not lose the reload. The folder is
+ * empty after a boot, and a boot reads the new config.
+ */
+export function reloadMarkPath(name: string): string {
+  return `/var/run/stack-setup-${name}.reload`;
 }
 
 /** This function gives the path of the init script of a service of OpenWrt. */

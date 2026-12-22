@@ -97,7 +97,7 @@ function rootSteps(place: Place): fc.Arbitrary<StepMaker>[] {
     (mib): StepMaker =>
       (n) => ({ kind: "swap", id: `s${String(n)}`, path: `${place.root}/swap${String(n)}`, mib }),
   );
-  const service = fc.record({ unit: setupTextOf(PLAIN), enable: fc.boolean() }).map(
+  const service = fc.record({ unit: setupTextOf(PLAIN), state: fc.constantFrom("running", "stopped", "unchanged") }).map(
     (item): StepMaker =>
       (n) => ({ kind: "service", id: `s${String(n)}`, name: `service${String(n)}`, ...item }),
   );

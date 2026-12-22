@@ -70,7 +70,7 @@ const layer: SetupLayer = {
 | `download` | It downloads a file over HTTPS, and it compares the SHA-256. After a transient error, it tries again 4 times in 120 seconds or less. | The file has the SHA-256 and the mode. |
 | `archive` | It downloads an archive over HTTPS, and it compares the SHA-256. It extracts the archive into a new folder that only root can change, and puts this folder in the place of the old folder. | The mark file has its SHA-256. Root owns each file of the folder, and only root can change it and each folder above it. |
 | `swap` | It makes a swap file of a size in MiB. It turns it on and adds it to `/etc/fstab`. | The file has the size, the swap is on, and `/etc/fstab` has it. |
-| `service` | It writes the unit of a `systemd` service when the step has one, and it sets the state of the service. On OpenWrt, the unit is the init script of a `procd` service. | The unit has the text, and the service has the state. |
+| `service` | It writes the unit of a `systemd` service when the step has one, and it sets the state of the service. After a change of its config, it reloads the service. On OpenWrt, the unit is the init script of a `procd` service. | The unit has the text, and the service has the state, and no reload waits. |
 | `command` | It starts a program with its arguments, as root or as a user. It can give a text on the standard input of the program. | Its own check command passes. |
 | `uci` | It writes the named sections of one UCI config of OpenWrt, commits the config and reloads the services. | Each section has its type, and only its options and lists. |
 | `winget` | On Windows, it installs packages of WinGet, each with an optional version. | Each package is installed with its version. |
@@ -111,6 +111,28 @@ An `archive` step keeps a program of the old folder that operates. The old folde
 
 After a `file` or `download` step changes a file in `/etc/apt/` or `/usr/share/keyrings/`, the next `package` step reads the lists of `apt` again. Thus the `package` step must come after the source step. Put it later in the same profile, or in a profile whose part needs the part of the source step.
 
+### The reload of a service
+
+A service reads its config when it starts. The field `reloadOn` of a `service` step names the `file` and `download` steps that write this config.
+
+```ts
+import type { Step } from "@mark1russell7/stack-setup";
+
+const steps: Step[] = [
+  { kind: "file", id: "config", path: "/etc/proxy/proxy.conf", text: "listen 8080\n" },
+  { kind: "service", id: "service", name: "proxy", unit: "[Service]\nExecStart=/usr/bin/proxy\n", reloadOn: ["config"] },
+];
+```
+
+- Each step of `reloadOn` is in the same profile, before the `service` step. The gate gives the fault `setup-reload` for each other name.
+- On Debian, the reload is `systemctl reload-or-restart`. A unit with no `ExecReload` restarts.
+- On OpenWrt, the reload is the command `reload` of the init script. A `procd` service sees a new config only when its init script names the file with `procd_set_param file`, or has a function `reload_service`.
+- A new unit restarts the service, and a restart reads the config. Thus the step does not also reload the service.
+- The config step makes the file `/var/run/stack-setup-<name>.reload` before it changes the config. The `service` step removes this file after the reload.
+- Thus a run that stops between the two steps loses no reload: the next run does it. A boot empties the folder, and it reads the new config.
+- When a reload fails, the step fails and the file stays.
+- The mode `check` reports the `service` step as a change when it finds a change of the config.
+
 ## The systems of the hosts
 
 The field `systems` of a layer gives the system of a host. A host with no record has the system `debian`.
@@ -118,7 +140,7 @@ The field `systems` of a layer gives the system of a host. A host with no record
 | System | The steps | The tools |
 | --- | --- | --- |
 | `debian` | `package`, `user`, `file`, `download`, `archive`, `swap`, `service` and `command` | `apt-get`, `systemd` and the GNU tools |
-| `openwrt` | `package`, `file`, `service`, `command` and `uci` | `uci`, `apk` or `opkg`, `procd` and the tools of BusyBox |
+| `openwrt` | `package`, `user`, `file`, `service`, `command` and `uci` | `uci`, `apk` or `opkg`, `procd` and the tools of BusyBox |
 | `windows` | `winget`, `vscode`, `node`, `npm` and `git` | WinGet 1.6 or later, and its DSC resources. It has no script. |
 
 On `openwrt`, a `command` step operates as root, because OpenWrt has no `runuser`.
@@ -184,6 +206,18 @@ A service step of a router writes the init script `/etc/init.d/<name>` with the 
 - For the state `stopped`, the change starts `disable` and `stop`. Then it waits 10 seconds or less, because `procd` stops a process after the command ends.
 - A service of a package has its own init script. Use a step with no `unit` for it.
 - An init script that does not use `procd` has no true answer for `running`. Use a `command` step for it, for example `["/etc/init.d/app", "enable"]` with the check `["/etc/init.d/app", "enabled"]`.
+
+### The users of a router
+
+OpenWrt has no `useradd`, `usermod` and `getent`. A user step of a router reads and writes `/etc/passwd`, `/etc/group` and `/etc/shadow` with `awk`.
+
+- A new user gets the first number from 1000 that no user and no group has, its own group and the home folder `/home/<name>`.
+- The user has no password. It logs in only with a key. The default shell is `/bin/ash`.
+- The change writes a new table next to the old table, and renames it. A new table with fewer lines than the old table stops the step.
+- The group and the line in `/etc/shadow` come before the line in `/etc/passwd`. Thus the next run completes a run that stopped.
+- Each group of the step is in `/etc/group` before the step. A group that is not there stops the step.
+- The SSH server of OpenWrt reads the keys of `root` from `/etc/dropbear/authorized_keys`. The gate refuses `keys` for `root`: write that file with a `file` step.
+- An upgrade of the firmware keeps only the files of its list. The list has the three tables, and it does not have `/home`. Start the script again after an upgrade, and it makes the home folder and the keys again. Or add `/home` to `/etc/sysupgrade.conf`.
 
 ### The network of a router
 
@@ -262,13 +296,14 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-cycle` | error | The parts of the profiles of one host need each other. |
 | `setup-install` | error | A field of an install record does not have its form. |
 | `setup-install-twice` | error | The layer has two install records for one host. |
-| `setup-system` | error | A step or a package manager cannot operate on the system of its host. Or a host with an install record has a system that is not `debian`. |
+| `setup-system` | error | A step, a package manager or the keys of `root` cannot operate on the system of its host. Or a host with an install record has a system that is not `debian`. |
 | `setup-system-twice` | error | The layer has two system records for one host. |
 | `setup-uci` | error | A name of a `uci` step does not have its form, a list has no item, or a literal text has a line break. |
 | `setup-uci-twice` | error | Two `uci` steps of one host set one section. Or a step holds a whole config, and another step of the host writes the same config. |
 | `setup-tool` | error | A name or a version of a step of Windows does not have its form. Or no `node` step before an `npm` step installs its version of Node.js. |
 | `setup-tool-twice` | error | Two items of the steps of one Windows host set up the same thing. |
 | `setup-service-twice` | error | Two `service` steps of one host set one service to different states. |
+| `setup-reload` | error | A `service` step reloads on a step that is not a `file` or `download` step before it in the profile. Or the state of the step is not `running`. |
 | `setup-variable-unused` | warning | No step reads a variable. |
 | `setup-empty` | warning | A profile has no step, a package step names no package, a `uci` step names no section, or a step of Windows names nothing. Or a `service` step has no unit and the state `unchanged`. |
 
@@ -414,7 +449,7 @@ The tests `src/*.property.test.ts` make stacks and layers from a seed. The name 
 
 A unit test cannot tell if a shell operates the script correctly. The test `e2e/setup.e2e.ts` starts a script on a CI runner, which is a new machine for each job.
 
-The test examines `shellcheck` and the exit codes. It examines a first start with changes, and a second start with no change. It also examines the records on the host and the repair of a changed file.
+The test examines `shellcheck` and the exit codes. It examines a first start with changes, and a second start with no change. It also examines the records on the host, the repair of a changed file and the reload of its service.
 
 ```sh
 pnpm --filter @mark1russell7/stack-setup run test:setup
@@ -426,7 +461,7 @@ The test `e2e/openwrt.e2e.ts` starts a script with `uci` steps in a container of
 
 The test `e2e/router.e2e.ts` gives the steps of a router network to the same container. The steps replace the configs of the image, and a second start changes nothing.
 
-The test `e2e/openwrt-steps.e2e.ts` gives a package step, a file step and a service step to the same container. It installs a small package from the feeds of OpenWrt, so it needs the network. The container has no `procd`, so the init script of the test keeps its state in files.
+The test `e2e/openwrt-steps.e2e.ts` gives a package step, a user step, a file step and a service step to the same container. It installs a small package from the feeds of OpenWrt, so it needs the network. The container has no `procd`, so the init script of the test keeps its state in files.
 
 ```sh
 OPENWRT_IMAGE=openwrt/rootfs:x86-64-24.10.8@sha256:<digest> pnpm --filter @mark1russell7/stack-setup run test:openwrt
