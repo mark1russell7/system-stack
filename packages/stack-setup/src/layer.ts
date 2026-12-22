@@ -65,18 +65,23 @@ export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 /** The system of the host of each package manager. */
 export const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem } = { apt: "debian", openwrt: "openwrt" };
 
-/** A user account of the host. */
+/**
+ * A user account of the host.
+ *
+ * - On `debian`, the step uses `useradd` and `usermod`.
+ * - On `openwrt`, which has no such program, the step writes `/etc/passwd`, `/etc/group` and `/etc/shadow`. The new user has no password.
+ */
 export interface UserStep extends StepBase {
   readonly kind: "user";
   /** The login name. */
   readonly name: string;
   /** The extra groups of the user. Each group exists before the step. The step adds the user to each group, and removes none. */
   readonly groups?: readonly string[] | undefined;
-  /** The login shell. The default is `/bin/bash`. */
+  /** The login shell. The default is `/bin/bash` on `debian`, and `/bin/ash` on `openwrt`. */
   readonly shell?: string | undefined;
   /**
    * The public SSH keys, each one a line of `authorized_keys`. The step writes the file with these keys only.
-   * With no field, the step does not change the file.
+   * With no field, the step does not change the file. On `openwrt`, the user `root` cannot have this field: its keys are in `/etc/dropbear`.
    */
   readonly keys?: readonly string[] | undefined;
 }
@@ -145,10 +150,25 @@ export interface SwapStep extends StepBase {
 }
 
 /**
- * A service. The step writes its unit, and starts the service at each boot.
+ * The states of a service step.
+ *
+ * - `running`: the service is enabled, so it starts at each boot. It also operates after the step.
+ * - `stopped`: the service is disabled, and it does not operate.
+ * - `unchanged`: the step does not change the state. It only writes the unit.
+ */
+export const SERVICE_STATES: readonly ["running", "stopped", "unchanged"] = ["running", "stopped", "unchanged"];
+
+/** A state of a service step. */
+export type ServiceState = (typeof SERVICE_STATES)[number];
+
+/**
+ * A service. The step writes its unit when the step has one. Then it sets the state of the service.
  *
  * - On `debian`, it is a service of systemd, with its unit in `/etc/systemd/system`.
  * - On `openwrt`, it is a service of procd, with its init script in `/etc/init.d`.
+ *
+ * A step with no unit operates on a service that is on the host, for example the service of a package.
+ * The script fails when the host does not have the service.
  */
 export interface ServiceStep extends StepBase {
   readonly kind: "service";
@@ -156,11 +176,19 @@ export interface ServiceStep extends StepBase {
   readonly name: string;
   /**
    * The text of the unit file. On `openwrt`, it is the text of the init script, which has the mode 755.
-   * Each user can read a unit, so it reads no secret.
+   * Each user can read a unit, so it reads no secret. With no unit, the step writes no file.
    */
-  readonly unit: SetupText;
-  /** `false`: the step writes the unit only. The default is `true`: the service starts with the script and at each boot. */
-  readonly enable?: boolean | undefined;
+  readonly unit?: SetupText | undefined;
+  /** The state of the service after the step. The default is `running`. */
+  readonly state?: ServiceState | undefined;
+  /**
+   * The `id` of each `file` or `download` step that writes a config of the service. The steps are in the same profile, before this step.
+   * After a change of one of these files, the step reloads the service. A new unit restarts the service, so it needs no reload.
+   *
+   * - On `debian`, the reload is `systemctl reload-or-restart`. Thus a unit with no `ExecReload` restarts.
+   * - On `openwrt`, the reload is the command `reload` of the init script.
+   */
+  readonly reloadOn?: readonly string[] | undefined;
 }
 
 /**
@@ -324,7 +352,7 @@ export type HostSystem = (typeof HOST_SYSTEMS)[number];
 /** The systems that each kind of a step can operate on. A kind operates only where the host has its tools. */
 export const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[] } = {
   package: ["debian", "openwrt"],
-  user: ["debian"],
+  user: ["debian", "openwrt"],
   file: ["debian", "openwrt"],
   download: ["debian"],
   archive: ["debian"],
@@ -438,6 +466,72 @@ export interface Profile {
   readonly steps: readonly Step[];
 }
 
+/** A read of a parameter in a template. The value of the instance takes its place, before the script exists. */
+export interface ParameterRead {
+  /** The name of a parameter of the template. */
+  readonly $param: string;
+}
+
+/** Some parts that make one string in a template, for example `{ "$text": ["vm", { "$param": "vmid" }, "-nightly"] }`. */
+export interface ParameterText {
+  readonly $text: readonly (string | ParameterRead)[];
+}
+
+/** A field of a step in a template. Each string of the field can also be a read of a parameter, or a text with such reads. */
+export type Parametric<T> = T extends string
+  ? string extends T
+    ? T | ParameterRead | ParameterText
+    : T
+  : T extends readonly (infer Item)[]
+    ? readonly Parametric<Item>[]
+    : T extends object
+      ? { readonly [Key in keyof T]: Parametric<T[Key]> }
+      : T;
+
+/** A step of a template. Its `id` is a plain string, so each instance has the same step names. A number and a flag have no parameter. */
+export type TemplateStep<S extends Step = Step> = S extends Step ? { readonly [Key in keyof S]: Key extends "id" | "kind" | "description" ? S[Key] : Parametric<S[Key]> } : never;
+
+/** A parameter of a template. Each instance of the template gives its value. A parameter has no default. */
+export interface Parameter {
+  /** The name: letters, digits, `_` and `-`. */
+  readonly name: string;
+  readonly description?: string | undefined;
+}
+
+/**
+ * A profile with parameters and with no host. Each instance of the template makes one profile, so two machines of one kind need no copy
+ * of the steps.
+ */
+export interface Template {
+  /** The name of the template. The name of the profile of an instance is this name, `-` and the name of the instance. */
+  readonly name: string;
+  /** The `id` of the part of the stack that the steps set up. An instance can name a different part. */
+  readonly part: string;
+  readonly parameters: readonly Parameter[];
+  /** The steps, in order. */
+  readonly steps: readonly TemplateStep[];
+}
+
+/**
+ * One use of one or more templates: the hosts that run the steps, and the values of the parameters. Two instances can have the same host,
+ * for example two virtual machines on one hypervisor.
+ */
+export interface Instance {
+  /** The name of the instance. */
+  readonly name: string;
+  /** The names of the templates. Where the needs give no order, the profiles of the instance have this order. */
+  readonly templates: readonly string[];
+  /** The `id` of each host part that runs the steps. */
+  readonly hosts: readonly string[];
+  /** The part that the profiles of the instance set up, in place of the part of each template. */
+  readonly part?: string | undefined;
+  /**
+   * The value of each parameter of the templates, by its name. A value is a literal that the script holds, so it is not a secret.
+   * For a secret, a template reads a variable. The value of a parameter can be the name of that variable.
+   */
+  readonly values: Readonly<Record<string, string>>;
+}
+
 /** The setup layer of a stack. */
 export interface SetupLayer {
   readonly schema: typeof SETUP_SCHEMA;
@@ -447,6 +541,10 @@ export interface SetupLayer {
   readonly installs?: readonly Install[] | undefined;
   /** The system of each host that does not have the system `debian`. A host has one system record or none. */
   readonly systems?: readonly SystemRecord[] | undefined;
+  /** The profiles with parameters. Only an instance puts the steps of a template on a host. */
+  readonly templates?: readonly Template[] | undefined;
+  /** The instances of the templates. `expandSetup` makes their profiles. */
+  readonly instances?: readonly Instance[] | undefined;
 }
 
 /** This function gives the system of a host: the system of its first system record, or `debian`. */
@@ -483,7 +581,7 @@ export function stepTexts(step: Step): readonly SetupText[] {
     case "file":
       return [step.text];
     case "service":
-      return [step.unit];
+      return step.unit === undefined ? [] : [step.unit];
     case "command":
       return step.input === undefined ? [...step.run, ...step.check] : [...step.run, ...step.check, step.input];
     case "uci":
@@ -495,7 +593,7 @@ export function stepTexts(step: Step): readonly SetupText[] {
 
 /**
  * This function gives the paths that a step writes. Two steps of one host cannot write one path. A UCI step writes only some sections of its config, so it has no path.
- * The path of the unit of a service comes from the system of the host. The default system is `debian`.
+ * The path of the unit of a service comes from the system of the host. The default system is `debian`. A service step with no unit writes no path.
  */
 export function stepPaths(step: Step, system: HostSystem = "debian"): string[] {
   switch (step.kind) {
@@ -506,10 +604,16 @@ export function stepPaths(step: Step, system: HostSystem = "debian"): string[] {
     case "archive":
       return [step.into];
     case "service":
+      if (step.unit === undefined) return [];
       return [system === "openwrt" ? initPath(step.name) : unitPath(step.name)];
     default:
       return [];
   }
+}
+
+/** This function tells if a service step can reload on a step: the step writes one file. */
+export function writesConfig(step: Step): step is FileStep | DownloadStep {
+  return step.kind === "file" || step.kind === "download";
 }
 
 /** The folders of the sources and the keys of `apt`. A change of a file in them makes the next package step read the lists again. */
@@ -517,7 +621,7 @@ export const APT_SOURCE_FOLDERS: readonly ["/etc/apt/", "/usr/share/keyrings/"] 
 
 /** This function tells if a step changes a source or a key of `apt`: a file or a download in a folder of `APT_SOURCE_FOLDERS`. */
 export function changesAptSources(step: Step): boolean {
-  if (step.kind !== "file" && step.kind !== "download") return false;
+  if (!writesConfig(step)) return false;
   return APT_SOURCE_FOLDERS.some((folder) => step.path.startsWith(folder));
 }
 
@@ -537,6 +641,15 @@ export function uciPath(config: string): string {
 /** This function gives the path of the unit file of a service. */
 export function unitPath(name: string): string {
   return `/etc/systemd/system/${name}.service`;
+}
+
+/**
+ * This function gives the path of the reload mark of a service. The step of a config makes the mark before it changes the file, and the
+ * service step removes it after the reload. Thus a run that stops between the two steps does not lose the reload. The folder is
+ * empty after a boot, and a boot reads the new config.
+ */
+export function reloadMarkPath(name: string): string {
+  return `/var/run/stack-setup-${name}.reload`;
 }
 
 /** This function gives the path of the init script of a service of OpenWrt. */

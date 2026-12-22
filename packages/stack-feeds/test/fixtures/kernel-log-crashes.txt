@@ -1,0 +1,9 @@
+Dec 08 02:15:21 host-a kernel: MCE: In-kernel MCE decoding enabled.
+Dec 08 02:15:21 host-a kernel: EDAC MC: Ver: 3.0.0
+Dec 08 02:15:22 host-a kernel: mce: CPU0: Thermal monitoring enabled
+Dec 08 02:15:40 host-a kernel: vmbr0: port 1(enp5s0) entered forwarding state
+Dec 08 05:05:32 host-a kernel: qm[41207]: segfault at 55d81c0a3f48 ip 000055d7e2b41c70 sp 00007ffd0f3b5a10 error 4 in perl[14bc70,55d7e2a3e000+195000] likely on CPU 2 (core 2, socket 0)
+Dec 08 05:05:32 host-a kernel: Code: 48 8b 43 10 48 85 c0 74 0b 48 8b 40 08 48 85 c0 75 f4 5b c3 0f 1f 44 00 00 48 8b 47 18
+Dec 08 05:05:41 host-a kernel: qm[41233]: segfault at 10 ip 00005632a07f1b1c sp 00007ffe41d2c9c0 error 4 in perl[fbb1c,5632a073e000+195000] likely on CPU 15 (core 15, socket 0)
+Dec 08 05:08:48 host-a kernel: pveversion[41980]: segfault at 7f1c9a4e0008 ip 00007f1c98e6d2f4 sp 00007ffc5a1b7d30 error 6 in libapt-pkg.so.7.0.0[2c2f4,7f1c98e41000+15c000] likely on CPU 28 (core 12, socket 0)
+Dec 08 05:08:57 host-a kernel: pveversion[42006]: segfault at 0 ip 000055c1f9e0a9d8 sp 00007fffb81e4460 error 4 in perl[ec9d8,55c1f9d4c000+195000] likely on CPU 0 (core 0, socket 0)

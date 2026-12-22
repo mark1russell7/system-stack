@@ -18,4 +18,9 @@ describe("the home page", () => {
     expect(page).toContain('href="./status/"');
     expect(page).toContain('href="https://github.com/mark1russell7/system-stack"');
   });
+
+  it("follows the hash of a second link in the same tab", () => {
+    const script = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
+    expect(script).toMatch(/followHash\(\(hash\) => \{\s+down = downFromHash\(hash\);\s+update\(\);/);
+  });
 });

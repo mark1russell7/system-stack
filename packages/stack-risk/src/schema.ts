@@ -1,4 +1,4 @@
-import { formErrors } from "@mark1russell7/system-stack/schema";
+import { formErrors, needSchema } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
 import { RISK_SCHEMA, type RiskLayer } from "./layer.ts";
 import { CHANCE_METHODS, CHANCE_UNITS, CHANCES_READ_SCHEMA, type ChancesRead } from "./measured.ts";
@@ -50,6 +50,17 @@ const accepted = z.strictObject({
   until: z.string().optional(),
 });
 
+const path = z.strictObject({
+  id,
+  for: id,
+  needs: z.array(needSchema).readonly(),
+  cost: z.number().optional(),
+  capacity: z.number().optional(),
+  delay: z.array(point).readonly().optional(),
+  timeout: z.number().optional(),
+  source: z.string().optional(),
+});
+
 /**
  * The schema of a risk layer. It examines the form of the record: the fields, their types and the finite numbers.
  * It refuses a field that the format does not have. `checkRisk` examines the meaning of a layer with a correct form.
@@ -60,6 +71,7 @@ export const riskSchema: z.ZodType<RiskLayer> = z.strictObject({
   chances: z.array(chance).readonly().optional(),
   kinds: z.array(kind).readonly().optional(),
   accepted: z.array(accepted).readonly().optional(),
+  paths: z.array(path).readonly().optional(),
 });
 
 /** The result of the read of a risk layer: the layer, or the faults of its form. */

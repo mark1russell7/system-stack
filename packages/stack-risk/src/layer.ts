@@ -1,4 +1,4 @@
-import type { Stack } from "@mark1russell7/system-stack";
+import type { Need, Stack } from "@mark1russell7/system-stack";
 
 // The records of the risk add-on. They are one layer of a stack, with the key `risk/1` in `Stack.layers`.
 // A goal tells how many failures a part must survive. The answers are queries over the stack: the layer keeps no list of risks.
@@ -102,7 +102,32 @@ export interface Accepted {
   readonly until?: string | undefined;
 }
 
-/** A risk layer: the goals of the parts of a stack, the chance of each part, and the accepted risks. */
+/**
+ * One path of a message to a function of the system, for example "a push message to the phone" or "a text message by a second carrier".
+ *
+ * The health of the path is not in the record. It comes from the needs of the path, the chance of each part and the parts that are
+ * down at this time. Thus two paths with one shared part fail together. `deliveryOrder` gives the order of the paths.
+ */
+export interface DeliveryPath {
+  /** The `id` of the path. Each path of a layer has a different `id`. */
+  readonly id: string;
+  /** The `id` of the part that the path serves: the function that works when the message arrives. */
+  readonly for: string;
+  /** The needs of the path, from the sender to the reader. The path works when each one holds. */
+  readonly needs: readonly Need[];
+  /** The cost of one message on the path, from 0. Each path of a layer uses one currency. */
+  readonly cost?: number | undefined;
+  /** The largest message that the path can take, in bytes, from 0. Without it, the path has no limit. */
+  readonly capacity?: number | undefined;
+  /** The distribution of the time from the send to the confirmation, when the path works. No points tell a time of 0. */
+  readonly delay?: readonly DelayPoint[] | undefined;
+  /** The time in seconds to wait for a confirmation before the next path starts, from 0. The default is the time of the last delay point. */
+  readonly timeout?: number | undefined;
+  /** The source of the numbers, for example a price list or a measured period. */
+  readonly source?: string | undefined;
+}
+
+/** A risk layer: the goals of the parts of a stack, the chance of each part, the accepted risks and the paths of messages. */
 export interface RiskLayer {
   readonly schema: typeof RISK_SCHEMA;
   readonly goals: readonly Goal[];
@@ -110,6 +135,8 @@ export interface RiskLayer {
   /** The chance of each kind of parts. A part with no chance record gets the record of its kind. */
   readonly kinds?: readonly KindChance[] | undefined;
   readonly accepted?: readonly Accepted[] | undefined;
+  /** The paths of the messages of the system. Since 0.2.25. */
+  readonly paths?: readonly DeliveryPath[] | undefined;
 }
 
 /** This function gives the first goal of each part of a layer, in the sequence of the records. */
@@ -194,4 +221,13 @@ export function delayFault(chance: Chance): string | undefined {
     lastChance = point.chance;
   }
   return undefined;
+}
+
+/** This function gives the first fault of the numbers of a path, or `undefined`. */
+export function pathFault(path: DeliveryPath): string | undefined {
+  for (const name of ["cost", "capacity", "timeout"] as const) {
+    const value = path[name];
+    if (value !== undefined && !(value >= 0 && Number.isFinite(value))) return `The ${name} ${String(value)} of the path "${path.id}" is not a number of 0 or more.`;
+  }
+  return delayFault({ part: path.id, works: 1, delay: path.delay });
 }

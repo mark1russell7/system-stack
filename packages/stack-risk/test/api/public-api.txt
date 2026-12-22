@@ -20,10 +20,15 @@ ChanceOptions: build/index.d.ts#ChanceOptions
 ChanceUnit: build/measured.chunk.d.ts#ChanceUnit
 ChancesRead: build/measured.chunk.d.ts#ChancesRead
 DelayPoint: build/layer.chunk.d.ts#DelayPoint
+type DeliveryOptions: build/index.d.ts#DeliveryOptions
+type DeliveryOrder: build/index.d.ts#DeliveryOrder
+DeliveryPath: build/layer.chunk.d.ts#DeliveryPath
+type DeliveryStep: build/index.d.ts#DeliveryStep
 Goal: build/layer.chunk.d.ts#Goal
 GoalState: build/index.d.ts#GoalState
 GroupChances: build/index.d.ts#GroupChances
 KindChance: build/layer.chunk.d.ts#KindChance
+type LeftOut: build/index.d.ts#LeftOut
 MeasuredChance: build/measured.chunk.d.ts#MeasuredChance
 MeasuredFaultOptions: build/measured.chunk.d.ts#MeasuredFaultOptions
 PartImportance: build/index.d.ts#PartImportance
@@ -42,6 +47,7 @@ chanceMemo: build/index.d.ts#chanceMemo
 chancesByPart: build/layer.chunk.d.ts#chancesByPart
 checkRisk: build/check.chunk.d.ts#checkRisk
 delayFault: build/layer.chunk.d.ts#delayFault
+deliveryOrder: build/index.d.ts#deliveryOrder
 firstGoals: build/layer.chunk.d.ts#firstGoals
 goalStates: build/index.d.ts#goalStates
 hasBounds: build/index.d.ts#hasBounds
@@ -52,6 +58,8 @@ joinRisk: build/index.d.ts#joinRisk
 measuredChance: build/measured.chunk.d.ts#measuredChance
 measuredFaults: build/measured.chunk.d.ts#measuredFaults
 partChances: build/layer.chunk.d.ts#partChances
+pathFault: build/layer.chunk.d.ts#pathFault
+pathsFor: build/index.d.ts#pathsFor
 sharedCauseFit: build/index.d.ts#sharedCauseFit
 withMeasured: build/measured.chunk.d.ts#withMeasured
 worksChance: build/index.d.ts#worksChance
@@ -76,7 +84,7 @@ riskAddOn: build/add-on.d.ts#riskAddOn
 export declare function riskAddOn(options: RiskOptions): StackJoiner<RiskLayer>;
 
 ### build/check.chunk.d.ts#RISK_CODES
-declare const RISK_CODES: readonly ["goal-part", "goal-duplicate", "goal-survives", "goal-chance", "goal-within", "chance-part", "chance-duplicate", "chance-range", "chance-delay", "accept-part", "accept-stop", "accept-date", "stopped", "stop-set", "accept-old", "accept-unused", "chance-none", "chance-low", "no-read", "goal-hazard", "case-none", "case-low"];
+declare const RISK_CODES: readonly ["goal-part", "goal-duplicate", "goal-survives", "goal-chance", "goal-within", "chance-part", "chance-duplicate", "chance-range", "chance-delay", "accept-part", "accept-stop", "accept-date", "stopped", "stop-set", "accept-old", "accept-unused", "chance-none", "chance-low", "no-read", "goal-hazard", "case-none", "case-low", "path-duplicate", "path-part", "path-range", "path-short"];
 
 ### build/check.chunk.d.ts#RiskCode
 type RiskCode = (typeof RISK_CODES)[number];
@@ -122,6 +130,42 @@ export interface ChanceOptions extends PathOptions {
   readonly memo?: ChanceMemo | undefined;
 }
 
+### build/index.d.ts#DeliveryOptions
+interface DeliveryOptions {
+  readonly down?: Iterable<string> | undefined;
+  readonly within?: number | undefined;
+  readonly bytes?: number | undefined;
+  readonly maxSets?: number | undefined;
+  readonly maxSteps?: number | undefined;
+}
+
+### build/index.d.ts#DeliveryOrder
+type DeliveryOrder = {
+  readonly kind: "exact";
+  readonly steps: readonly DeliveryStep[];
+  readonly left: readonly {
+    readonly path: string;
+    readonly why: LeftOut;
+  }[];
+  readonly chance: number;
+  readonly low: number;
+  readonly high: number;
+  readonly cost: number | undefined;
+  readonly assumed: readonly string[];
+} | {
+  readonly kind: "budget";
+};
+
+### build/index.d.ts#DeliveryStep
+interface DeliveryStep {
+  readonly path: string;
+  readonly start: number;
+  readonly timeout: number;
+  readonly alone: number;
+  readonly given: number;
+  readonly after: number;
+}
+
 ### build/index.d.ts#GoalState
 export type GoalState = {
   readonly part: string;
@@ -140,6 +184,9 @@ export interface GroupChances {
   readonly works: readonly number[];
   readonly anyWorks: number;
 }
+
+### build/index.d.ts#LeftOut
+type LeftOut = "capacity" | "down" | "late" | "covered";
 
 ### build/index.d.ts#PartImportance
 export interface PartImportance {
@@ -180,6 +227,9 @@ export declare function caseChances(layer: RiskLayer, stack: Stack, part: string
 ### build/index.d.ts#chanceMemo
 export declare function chanceMemo(layer: RiskLayer, stack: Stack): ChanceMemo;
 
+### build/index.d.ts#deliveryOrder
+export declare function deliveryOrder(layer: RiskLayer, stack: Stack, part: string, options?: DeliveryOptions): DeliveryOrder;
+
 ### build/index.d.ts#goalStates
 export declare function goalStates(layer: RiskLayer, stack: Stack, options?: PathOptions): GoalState[];
 
@@ -193,6 +243,9 @@ export declare function hasBounds(result: WorksChance): result is {
 
 ### build/index.d.ts#joinRisk
 export declare function joinRisk(pieces: readonly LayerPiece<RiskLayer>[]): LayerParse<RiskLayer>;
+
+### build/index.d.ts#pathsFor
+export declare function pathsFor(layer: RiskLayer, part: string): DeliveryPath[];
 
 ### build/index.d.ts#sharedCauseFit
 export declare function sharedCauseFit(group: GroupChances): SharedCauseFit;
@@ -229,6 +282,18 @@ interface DelayPoint {
   readonly chance: number;
 }
 
+### build/layer.chunk.d.ts#DeliveryPath
+interface DeliveryPath {
+  readonly id: string;
+  readonly for: string;
+  readonly needs: readonly Need[];
+  readonly cost?: number | undefined;
+  readonly capacity?: number | undefined;
+  readonly delay?: readonly DelayPoint[] | undefined;
+  readonly timeout?: number | undefined;
+  readonly source?: string | undefined;
+}
+
 ### build/layer.chunk.d.ts#Goal
 interface Goal {
   readonly part: string;
@@ -260,6 +325,7 @@ interface RiskLayer {
   readonly chances?: readonly Chance[] | undefined;
   readonly kinds?: readonly KindChance[] | undefined;
   readonly accepted?: readonly Accepted[] | undefined;
+  readonly paths?: readonly DeliveryPath[] | undefined;
 }
 
 ### build/layer.chunk.d.ts#chancesByPart
@@ -286,6 +352,9 @@ declare function isChance(value: number): boolean;
 
 ### build/layer.chunk.d.ts#partChances
 declare function partChances(layer: RiskLayer, stack: Stack): Map<string, Chance>;
+
+### build/layer.chunk.d.ts#pathFault
+declare function pathFault(path: DeliveryPath): string | undefined;
 
 ### build/measured.chunk.d.ts#CHANCES_READ_SCHEMA
 declare const CHANCES_READ_SCHEMA = "chances-read/1";

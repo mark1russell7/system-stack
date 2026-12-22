@@ -2,12 +2,13 @@ import type { Stack } from "@mark1russell7/system-stack";
 import { escapeShell } from "@mark1russell7/text/shell";
 import type { SetupFault } from "./check.ts";
 import { lsMode, statMode } from "@mark1russell7/files/mode";
-import { DEFAULT_MODE, DEFAULT_SHELL } from "./forms.ts";
+import { DEFAULT_MODE, DEFAULT_SHELLS } from "./forms.ts";
 import {
   changesAptSources,
   changesOpenWrtSources,
   hostSystem,
   initPath,
+  reloadMarkPath,
   stepAddress,
   stepTexts,
   textParts,
@@ -21,6 +22,7 @@ import {
   type FileStep,
   type HostSystem,
   type PackageStep,
+  type Profile,
   type ServiceStep,
   type SetupLayer,
   type SetupText,
@@ -59,10 +61,16 @@ type Helper =
   | "file_is_ls"
   | "swap_on"
   | "in_fstab"
+  | "service_down"
   | "root_folder"
   | "uci_word"
   | "file_mode"
-  | "uci_sections";
+  | "uci_sections"
+  | "passwd_field"
+  | "folder_is_ls"
+  | "table_put"
+  | "table_add"
+  | "free_id";
 
 const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
   [
@@ -154,6 +162,18 @@ const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
       "}",
     ],
   ],
+  [
+    "service_down",
+    [
+      "# This function tells if the service $1 of systemd does not operate. A service that restarts has the state activating.",
+      "service_down() {",
+      '  case "$(systemctl is-active "$1")" in',
+      "    inactive | failed) return 0 ;;",
+      "    *) return 1 ;;",
+      "  esac",
+      "}",
+    ],
+  ],
   ["swap_on", ["# This function tells if the swap file $1 is on.", "swap_on() {", '  swapon --show=NAME --noheadings 2>/dev/null | grep -qxF "$1"', "}"]],
   [
     "in_fstab",
@@ -205,6 +225,58 @@ const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
       "  # The path of each step has only safe characters, so ls gives it with no change.",
       "  # shellcheck disable=SC2012",
       '  ls -ln "$1" | cut -c1-10',
+      "}",
+    ],
+  ],
+  [
+    "passwd_field",
+    ["# This function gives the field $2 of the user $1 in /etc/passwd.", "passwd_field() {", `  awk -F: -v name="$1" -v field="$2" '$1 == name { print $field; exit }' /etc/passwd`, "}"],
+  ],
+  [
+    "folder_is_ls",
+    [
+      "# This function tells if $1 is a folder that only the user $2 can read and change.",
+      "folder_is_ls() {",
+      "  # shellcheck disable=SC2012",
+      `  [ -d "$1" ] && [ "$(ls -ldn "$1" | awk '{ print $1, $3 }')" = "drwx------ $(id -u "$2")" ]`,
+      "}",
+    ],
+  ],
+  [
+    "table_put",
+    [
+      "# This function puts the temporary file in the place of the user table $1, with the mode $2. A step removes no line of a table,",
+      "# so a new table with fewer lines is a fault. The rename keeps the old table or the full new table.",
+      "table_put() {",
+      '  if [ "$(wc -l <"$tmp")" -lt "$(wc -l <"$1")" ]; then',
+      '    echo "setup: the new table $1 has fewer lines than the old table" >&2',
+      "    return 1",
+      "  fi",
+      '  rm -f "$1.setup-new" || return 1',
+      '  cp "$tmp" "$1.setup-new" || return 1',
+      '  chown root:root "$1.setup-new" || return 1',
+      '  chmod "$2" "$1.setup-new" || return 1',
+      '  cmp -s "$tmp" "$1.setup-new" || return 1',
+      '  mv -f "$1.setup-new" "$1"',
+      "}",
+    ],
+  ],
+  [
+    "table_add",
+    [
+      "# This function adds the line $3 to the user table $1, which gets the mode $2.",
+      "table_add() {",
+      `  awk -v line="$3" '{ print } END { print line }' "$1" >"$tmp" || return 1`,
+      '  table_put "$1" "$2"',
+      "}",
+    ],
+  ],
+  [
+    "free_id",
+    [
+      "# This function gives the first number from 1000 that no user and no group has.",
+      "free_id() {",
+      "  awk -F: '{ used[$3] = 1 } END { id = 1000; while (id in used) id++; print id }' /etc/passwd /etc/group",
       "}",
     ],
   ],
@@ -292,9 +364,16 @@ function openWrtPackageCode(step: PackageStep): StepCode {
   };
 }
 
-function userCode(step: UserStep): StepCode {
+/** This function gives the command that writes the keys of a user to the temporary file, one key on each line. */
+function writeKeys(keys: readonly string[]): string {
+  // An empty list of keys gives an empty file. A printf with no argument writes one line break.
+  return keys.length === 0 ? ': >"$tmp"' : `printf '%s\\n' ${keys.map(q).join(" ")} >"$tmp"`;
+}
+
+function userCode(step: UserStep, system: HostSystem): StepCode {
+  if (system === "openwrt") return openWrtUserCode(step);
   const name = q(step.name);
-  const shell = q(step.shell ?? DEFAULT_SHELL);
+  const shell = q(step.shell ?? DEFAULT_SHELLS.debian);
   const groups = step.groups ?? [];
   const helpers: Helper[] = ["login_shell"];
   const check = [`id -u ${name} >/dev/null 2>&1`, `[ "$(login_shell ${name})" = ${shell} ]`];
@@ -315,8 +394,7 @@ function userCode(step: UserStep): StepCode {
   const keys = step.keys;
   if (keys === undefined) return { helpers, check, apply, tmp: false };
   helpers.push("user_home", "file_is");
-  // An empty list of keys gives an empty file. A printf with no argument writes one line break.
-  const write = keys.length === 0 ? ': >"$tmp"' : `printf '%s\\n' ${keys.map(q).join(" ")} >"$tmp"`;
+  const write = writeKeys(keys);
   check.push(write, `home=$(user_home ${name})`, '[ -n "$home" ]', `[ "$(stat -c '%a %U' "$home/.ssh")" = ${q(`700 ${step.name}`)} ]`, `file_is "$home/.ssh/authorized_keys" 600 ${name} "$(id -gn ${name})"`);
   // The group is explicit: `chown user:` with no group does not set the login group with each `chown`, for example the Rust coreutils.
   apply.push(
@@ -332,6 +410,81 @@ function userCode(step: UserStep): StepCode {
   return { helpers, check, apply, tmp: true };
 }
 
+/**
+ * The code of a user step on OpenWrt, which has no `useradd`, `usermod` or `getent`. The step reads and writes the tables of the users with `awk`.
+ *
+ * A new user gets its group and its line in `/etc/shadow` first, because no check reads them. Thus a run that stops between them does the
+ * rest at the next start. The password `*` lets nobody log in with a password. An upgrade of the firmware keeps the tables and removes the
+ * folder `/home`, so the check also examines the home folder.
+ */
+function openWrtUserCode(step: UserStep): StepCode {
+  const name = q(step.name);
+  const shell = q(step.shell ?? DEFAULT_SHELLS.openwrt);
+  const find = `home=$(passwd_field ${name} 6)`;
+  const helpers: Helper[] = ["passwd_field", "group_id", "table_put", "table_add", "free_id"];
+  const check = [`[ -n "$(passwd_field ${name} 3)" ]`, `[ "$(passwd_field ${name} 7)" = ${shell} ]`, find, '[ -d "$home" ]'];
+  // The name of a user has only the characters [a-z0-9_$-], and a `$` is only at its end. Thus `q` keeps it a literal, and awk finds no escape in it.
+  const apply = [
+    `if [ -z "$(passwd_field ${name} 3)" ]; then`,
+    "  number=$(free_id) || return 1",
+    `  group=$(group_id ${name}) || return 1`,
+    '  if [ -z "$group" ]; then',
+    "    group=$number",
+    `    table_add /etc/group 644 ${q(`${step.name}:x:`)}"$group": || return 1`,
+    "  fi",
+    `  if [ -z "$(awk -F: -v name=${name} '$1 == name { print 1; exit }' /etc/shadow)" ]; then`,
+    `    table_add /etc/shadow 600 ${q(`${step.name}:*:0:0:99999:7:::`)} || return 1`,
+    "  fi",
+    `  table_add /etc/passwd 644 ${q(`${step.name}:x:`)}"$number:$group"${q(`:${step.name}:/home/${step.name}:${step.shell ?? DEFAULT_SHELLS.openwrt}`)} || return 1`,
+    "fi",
+    `if [ "$(passwd_field ${name} 7)" != ${shell} ]; then`,
+    `  awk -F: -v OFS=: -v name=${name} -v shell=${shell} '$1 == name { $7 = shell } { print }' /etc/passwd >"$tmp" || return 1`,
+    "  table_put /etc/passwd 644 || return 1",
+    "fi",
+    `${find} || return 1`,
+    '[ -n "$home" ] || return 1',
+    'if [ ! -d "$home" ]; then',
+    '  mkdir -p "$home" || return 1',
+    `  chown "$(passwd_field ${name} 3):$(passwd_field ${name} 4)" "$home" || return 1`,
+    '  chmod 755 "$home" || return 1',
+    "fi",
+  ];
+  if ((step.groups ?? []).length > 0) helpers.push("in_group");
+  for (const group of step.groups ?? []) {
+    const test = `in_group ${name} ${q(group)}`;
+    check.push(test);
+    apply.push(
+      `if ! ${test}; then`,
+      `  if [ -z "$(group_id ${q(group)})" ]; then`,
+      `    echo ${q(`setup: the group ${group} is not there`)} >&2`,
+      "    return 1",
+      "  fi",
+      `  awk -F: -v OFS=: -v name=${name} -v group=${q(group)} '$1 == group { $4 = ($4 == "" ? name : $4 "," name) } { print }' /etc/group >"$tmp" || return 1`,
+      "  table_put /etc/group 644 || return 1",
+      "fi",
+    );
+  }
+  if (step.keys === undefined) return { helpers, check, apply, tmp: true };
+  helpers.push("folder_is_ls", "file_is_ls");
+  const write = writeKeys(step.keys);
+  check.push(write, `folder_is_ls "$home/.ssh" ${name}`, `file_is_ls "$home/.ssh/authorized_keys" ${q(lsMode("600"))} ${name} "$(id -gn ${name})"`);
+  apply.push(
+    `group=$(id -gn ${name}) || return 1`,
+    // The user can change its home folder. A link in the place of the folder would give the user another folder of the host.
+    'if [ -L "$home/.ssh" ]; then',
+    '  echo "setup: $home/.ssh is a link" >&2',
+    "  return 1",
+    "fi",
+    'mkdir -p "$home/.ssh" || return 1',
+    `chown ${name}:"$group" "$home/.ssh" || return 1`,
+    'chmod 700 "$home/.ssh" || return 1',
+    `${write} || return 1`,
+    // The new file is next to the home folder, where only root can write. Thus the user cannot put a link in its place.
+    ...busyBoxCopy('"$home.setup-keys"', '"$home/.ssh/authorized_keys"', "600", name, '"$group"'),
+  );
+  return { helpers, check, apply, tmp: true };
+}
+
 /** This function gives the folder of an absolute path: `/etc/app` for `/etc/app/env`, and `/` for `/env`. */
 function folderOf(path: string): string {
   return path.slice(0, path.lastIndexOf("/")) || "/";
@@ -343,15 +496,18 @@ function folderOf(path: string): string {
  * the mode of the new file, and rename it to the path. Thus the path has the old file or the full new file.
  */
 function busyBoxInstall(path: string, mode: string, owner: string, group: string): string[] {
-  const fresh = q(`${path}.setup-new`);
+  return [`mkdir -p ${q(folderOf(path))} || return 1`, ...busyBoxCopy(q(`${path}.setup-new`), q(path), mode, owner, group)];
+}
+
+/** The lines that copy the temporary file to a new file, and rename the new file to a path. Each argument is a word of the shell. */
+function busyBoxCopy(fresh: string, path: string, mode: string, owner: string, group: string): string[] {
   return [
-    `mkdir -p ${q(folderOf(path))} || return 1`,
     `rm -f ${fresh} || return 1`,
     `cp "$tmp" ${fresh} || return 1`,
     // chown comes before chmod, because chown can remove the set-user-ID bit.
     `chown ${owner}:${group} ${fresh} || return 1`,
     `chmod ${mode} ${fresh} || return 1`,
-    `mv -f ${fresh} ${q(path)} || return 1`,
+    `mv -f ${fresh} ${path} || return 1`,
   ];
 }
 
@@ -501,76 +657,192 @@ function swapCode(step: SwapStep): StepCode {
   };
 }
 
-function serviceCode(step: ServiceStep, system: HostSystem): StepCode {
-  if (system === "openwrt") return procdCode(step);
+/** The reload of a service after a change of its config. */
+interface Reload {
+  /** The path of the reload mark, as a word of the shell. */
+  readonly mark: string;
+  /** The variable of the script that is 1 when the mode `check` finds a change of a config of the service. */
+  readonly variable: string;
+}
+
+/** This function gives the reload of a service step at a place in the script, or `undefined` when the step names no config. */
+function reloadOf(step: Step, number: number): Reload | undefined {
+  if (step.kind !== "service" || (step.reloadOn ?? []).length === 0) return undefined;
+  return { mark: q(reloadMarkPath(step.name)), variable: `reload_${String(number)}` };
+}
+
+/** This function gives the conditions of a service with a reload: no config has a change, and no reload waits. */
+function reloadConditions(reload: Reload | undefined): string[] {
+  return reload === undefined ? [] : [`[ "$${reload.variable}" -eq 0 ]`, `[ ! -e ${reload.mark} ]`];
+}
+
+/** This function gives the end of a change with a reload: no reload waits. */
+function reloadDone(reload: Reload | undefined): string[] {
+  return reload === undefined ? [] : [`rm -f ${reload.mark} || return 1`];
+}
+
+/** The code of a service step that has no unit and keeps the state of its service. The gate gives a warning for it. */
+const NO_SERVICE_CODE: StepCode = { helpers: [], check: ["true"], apply: [":"], tmp: false };
+
+/**
+ * The code of a service of systemd. With a unit, the step writes it and systemd reads it again. Then the step sets the state.
+ * The check of the state `stopped` asks first if systemd knows the service. Else a name with a fault passes as a stopped service.
+ */
+function serviceCode(step: ServiceStep, system: HostSystem, reload: Reload | undefined): StepCode {
+  if (system === "openwrt") return procdCode(step, reload);
   const name = q(step.name);
+  const state = step.state ?? "running";
+  const start = `systemctl start ${name} || return 1`;
+  // A unit with no ExecReload restarts, and a unit that does not operate starts.
+  const reloadIt = `systemctl reload-or-restart ${name} || return 1`;
+  if (step.unit === undefined) {
+    switch (state) {
+      case "unchanged":
+        return NO_SERVICE_CODE;
+      case "stopped":
+        return { helpers: ["service_down"], ...systemdStop(name), tmp: false };
+      case "running":
+        return {
+          helpers: [],
+          check: [`systemctl is-enabled --quiet ${name}`, `systemctl is-active --quiet ${name}`, ...reloadConditions(reload)],
+          apply: [`systemctl enable --quiet ${name} || return 1`, ...(reload === undefined ? [start] : [`if [ -e ${reload.mark} ]; then`, `  ${reloadIt}`, "else", `  ${start}`, "fi"]), ...reloadDone(reload)],
+          tmp: false,
+        };
+    }
+  }
   const unit = q(unitPath(step.name));
   const write = writeTmp(step.unit);
   const file = `file_is ${unit} 644 root root`;
-  if (step.enable === false) {
-    return {
-      helpers: ["file_is"],
-      check: [write, file],
-      apply: [`${write} || return 1`, `if ! ${file}; then`, `  install -D -m 644 -o root -g root "$tmp" ${unit} || return 1`, "  systemctl daemon-reload || return 1", "fi"],
-      tmp: true,
-    };
+  const install = [`  install -D -m 644 -o root -g root "$tmp" ${unit} || return 1`, "  systemctl daemon-reload || return 1"];
+  switch (state) {
+    case "unchanged":
+      return { helpers: ["file_is"], check: [write, file], apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi"], tmp: true };
+    case "stopped": {
+      const stop = systemdStop(name);
+      return {
+        helpers: ["file_is", "service_down"],
+        check: [write, file, ...stop.check],
+        apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi", ...stop.apply],
+        tmp: true,
+      };
+    }
+    case "running":
+      return {
+        helpers: ["file_is"],
+        check: [write, file, `systemctl is-enabled --quiet ${name}`, `systemctl is-active --quiet ${name}`, ...reloadConditions(reload)],
+        apply: [
+          "unit_new=0",
+          `${write} || return 1`,
+          `if ! ${file}; then`,
+          ...install,
+          "  unit_new=1",
+          "fi",
+          `systemctl enable --quiet ${name} || return 1`,
+          'if [ "$unit_new" -eq 1 ]; then',
+          `  systemctl restart ${name} || return 1`,
+          ...(reload === undefined ? [] : [`elif [ -e ${reload.mark} ]; then`, `  ${reloadIt}`]),
+          "else",
+          `  ${start}`,
+          "fi",
+          ...reloadDone(reload),
+        ],
+        tmp: true,
+      };
   }
+}
+
+/** This function gives the check and the change of a stopped service of systemd. `name` is a word of the shell. */
+function systemdStop(name: string): Pick<StepCode, "check" | "apply"> {
   return {
-    helpers: ["file_is"],
-    check: [write, file, `systemctl is-enabled --quiet ${name}`, `systemctl is-active --quiet ${name}`],
-    apply: [
-      "unit_new=0",
-      `${write} || return 1`,
-      `if ! ${file}; then`,
-      `  install -D -m 644 -o root -g root "$tmp" ${unit} || return 1`,
-      "  systemctl daemon-reload || return 1",
-      "  unit_new=1",
-      "fi",
-      `systemctl enable --quiet ${name} || return 1`,
-      'if [ "$unit_new" -eq 1 ]; then',
-      `  systemctl restart ${name} || return 1`,
-      "else",
-      `  systemctl start ${name} || return 1`,
-      "fi",
-    ],
-    tmp: true,
+    check: [`systemctl cat ${name}`, `! systemctl is-enabled --quiet ${name}`, `service_down ${name}`],
+    apply: [`systemctl disable --quiet ${name} || return 1`, `systemctl stop ${name} || return 1`],
   };
 }
 
 /**
- * The code of a service of procd on OpenWrt. The step writes the init script with the mode 755. Then the init script enables the
- * service and starts it, or restarts it after a new init script. The check asks the init script with `enabled` and `running`.
- * A step with `enable: false` writes the init script only.
+ * The code of a service of procd on OpenWrt. With a unit, the step writes the init script with the mode 755. Then the init script
+ * sets the state. For `running`, it enables the service and starts it, or restarts it after a new init script.
+ * For `stopped`, it disables the service and stops it. The check asks the init script with `enabled` and `running`.
+ * After a change of its config, the init script reloads the service.
  */
-function procdCode(step: ServiceStep): StepCode {
+function procdCode(step: ServiceStep, reload: Reload | undefined): StepCode {
   const path = initPath(step.name);
   const script = q(path);
+  const state = step.state ?? "running";
+  const reloadIt = reload === undefined ? [] : [`elif [ -e ${reload.mark} ]; then`, `  ${script} reload || return 1`];
+  const enable = [`if ! ${script} enabled; then`, `  ${script} enable || return 1`, "fi"];
+  if (step.unit === undefined) {
+    switch (state) {
+      case "unchanged":
+        return NO_SERVICE_CODE;
+      case "stopped":
+        return { helpers: [], check: [`[ -x ${script} ]`, ...procdStop(script).check], apply: procdStop(script).apply, tmp: false };
+      case "running":
+        return {
+          helpers: [],
+          check: [`${script} enabled`, `${script} running`, ...reloadConditions(reload)],
+          apply: [...enable, `if ! ${script} running; then`, `  ${script} start || return 1`, ...reloadIt, "fi", ...reloadDone(reload)],
+          tmp: false,
+        };
+    }
+  }
   const write = writeTmp(step.unit);
   const file = `file_is_ls ${script} ${q(lsMode("755"))} root root`;
   const install = busyBoxInstall(path, "755", "root", "root").map((line) => `  ${line}`);
-  if (step.enable === false) {
-    return { helpers: ["group_id", "file_is_ls"], check: [write, file], apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi"], tmp: true };
+  const helpers: readonly Helper[] = ["group_id", "file_is_ls"];
+  switch (state) {
+    case "unchanged":
+      return { helpers, check: [write, file], apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi"], tmp: true };
+    case "stopped": {
+      const stop = procdStop(script);
+      return { helpers, check: [write, file, ...stop.check], apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi", ...stop.apply], tmp: true };
+    }
+    case "running":
+      return {
+        helpers,
+        check: [write, file, `${script} enabled`, `${script} running`, ...reloadConditions(reload)],
+        apply: [
+          "script_new=0",
+          `${write} || return 1`,
+          `if ! ${file}; then`,
+          ...install,
+          "  script_new=1",
+          "fi",
+          ...enable,
+          'if [ "$script_new" -eq 1 ]; then',
+          `  ${script} restart || return 1`,
+          `elif ! ${script} running; then`,
+          `  ${script} start || return 1`,
+          ...reloadIt,
+          "fi",
+          ...reloadDone(reload),
+        ],
+        tmp: true,
+      };
   }
+}
+
+/**
+ * This function gives the check and the change of a stopped service of procd. `script` is the init script as a word of the shell.
+ * procd stops a process after the command `stop` ends, in 5 seconds or less. Thus the change waits 10 seconds or less.
+ */
+function procdStop(script: string): Pick<StepCode, "check" | "apply"> {
   return {
-    helpers: ["group_id", "file_is_ls"],
-    check: [write, file, `${script} enabled`, `${script} running`],
+    check: [`! ${script} enabled`, `! ${script} running`],
     apply: [
-      "script_new=0",
-      `${write} || return 1`,
-      `if ! ${file}; then`,
-      ...install,
-      "  script_new=1",
+      `if ${script} enabled; then`,
+      `  ${script} disable || return 1`,
       "fi",
-      `if ! ${script} enabled; then`,
-      `  ${script} enable || return 1`,
+      `if ${script} running; then`,
+      `  ${script} stop || return 1`,
       "fi",
-      'if [ "$script_new" -eq 1 ]; then',
-      `  ${script} restart || return 1`,
-      `elif ! ${script} running; then`,
-      `  ${script} start || return 1`,
-      "fi",
+      "left=10",
+      `while ${script} running; do`,
+      '  [ "$left" -gt 0 ] || return 1',
+      "  left=$((left - 1))",
+      "  sleep 1",
+      "done",
     ],
-    tmp: true,
   };
 }
 
@@ -684,12 +956,12 @@ function checkTexts(step: Step): readonly SetupText[] {
 }
 
 /** This function gives the code of a step on a system. `secret` tells if a text of the step reads a sensitive variable. */
-function stepCode(step: Step, secret: boolean, system: HostSystem): StepCode {
+function stepCode(step: Step, secret: boolean, system: HostSystem, reload: Reload | undefined): StepCode {
   switch (step.kind) {
     case "package":
       return packageCode(step);
     case "user":
-      return userCode(step);
+      return userCode(step, system);
     case "file":
       return fileCode(step, system);
     case "download":
@@ -699,7 +971,7 @@ function stepCode(step: Step, secret: boolean, system: HostSystem): StepCode {
     case "swap":
       return swapCode(step);
     case "service":
-      return serviceCode(step, system);
+      return serviceCode(step, system, reload);
     case "command":
       return commandCode(step);
     case "uci":
@@ -714,8 +986,11 @@ function stepCode(step: Step, secret: boolean, system: HostSystem): StepCode {
  * This function gives the lines of one step: its two functions and the report.
  * The exit code of the check is the number of its first condition that fails. Thus a change in the mode `check` and a fault after the change name the condition.
  * They print no value.
+ *
+ * `reloads` has the reload of each service that reads the file of the step. The change makes each reload mark first. Thus the mark is there
+ * before the file is different. The mode `check` makes no mark, so it sets the variable of the reload.
  */
-function stepLines(number: number, address: string, code: StepCode, sources: string | undefined): string[] {
+function stepLines(number: number, address: string, code: StepCode, sources: string | undefined, reloads: readonly Reload[]): string[] {
   const check = `check_${String(number)}`;
   const apply = `apply_${String(number)}`;
   const at = q(address);
@@ -726,6 +1001,7 @@ function stepLines(number: number, address: string, code: StepCode, sources: str
     ...conditions,
     "}",
     `${apply}() {`,
+    ...reloads.flatMap(({ mark }) => [`  mkdir -p ${q(folderOf(reloadMarkPath("")))} || return 1`, `  : >${mark} || return 1`]),
     ...code.apply.map((line) => `  ${line}`),
     "}",
     // `||` keeps a failing check from a stop of `set -e`, and it keeps the exit code of the check.
@@ -735,6 +1011,7 @@ function stepLines(number: number, address: string, code: StepCode, sources: str
     `  ok ${at}`,
     'elif [ "$mode" = check ]; then',
     `  change ${at} "$condition"`,
+    ...reloads.map(({ variable }) => `  ${variable}=1`),
     "else",
     `  ${apply} >&2 || fail ${at} "the change failed"`,
     `  ${check} >/dev/null 2>&1 || fail ${at} "the condition $? of the check fails after the change"`,
@@ -773,7 +1050,14 @@ export function setupScript(layer: SetupLayer, stack: Stack, host: string): Setu
   const sensitive = new Set((layer.variables ?? []).filter((variable) => variable.sensitive === true).map((variable) => variable.name));
   const secret = (step: Step): boolean => stepTexts(step).some((text) => textVariables(text).some((name) => sensitive.has(name)));
   const system = hostSystem(layer, host);
-  const steps = profiles.flatMap((profile) => profile.steps.map((step) => ({ address: stepAddress(profile, step), step, code: stepCode(step, secret(step), system) })));
+  const placed = profiles.flatMap((profile) => profile.steps.map((step) => ({ profile, step })));
+  const steps = placed.map(({ profile, step }, index) => {
+    const reload = reloadOf(step, index + 1);
+    return { profile, step, address: stepAddress(profile, step), reload, code: stepCode(step, secret(step), system, reload) };
+  });
+  /** This function gives the reload of each service of a profile that reads the file of a step. */
+  const reloadsOn = (profile: Profile, step: Step): Reload[] =>
+    steps.flatMap((other) => (other.profile === profile && other.step.kind === "service" && other.reload !== undefined && other.step.reloadOn?.includes(step.id) === true ? [other.reload] : []));
   const variables: string[] = [];
   for (const { step } of steps) for (const text of stepTexts(step)) for (const name of textVariables(text)) if (!variables.includes(name)) variables.push(name);
   const checked = new Set(steps.flatMap(({ step }) => checkTexts(step).flatMap((text) => textVariables(text))));
@@ -811,6 +1095,7 @@ export function setupScript(layer: SetupLayer, stack: Stack, host: string): Setu
   lines.push("changes=0");
   if (helpers.has("apt_install")) lines.push("apt_updated=0");
   if (helpers.has("pkg_install")) lines.push("pkg_updated=0");
+  for (const { reload } of steps) if (reload !== undefined) lines.push(`${reload.variable}=0`);
   for (const [name, text] of HELPERS) if (helpers.has(name)) lines.push("", ...text);
   if (steps.length > 0) lines.push("", ...REPORTS);
   const sources = (step: Step): string | undefined => {
@@ -818,7 +1103,7 @@ export function setupScript(layer: SetupLayer, stack: Stack, host: string): Setu
     if (helpers.has("pkg_install") && changesOpenWrtSources(step)) return "pkg_updated";
     return undefined;
   };
-  steps.forEach(({ address, step, code }, index) => lines.push("", ...stepLines(index + 1, address, code, sources(step))));
+  steps.forEach(({ profile, address, step, code }, index) => lines.push("", ...stepLines(index + 1, address, code, sources(step), reloadsOn(profile, step))));
   lines.push(
     "",
     'echo "changes: $changes"',
