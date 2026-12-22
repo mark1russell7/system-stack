@@ -1,4 +1,4 @@
-import { byId, copyText, h, setupTheme, svg } from "@mark1russell7/site-pages/chrome";
+import { byId, copyText, followHash, h, setupTheme, svg } from "@mark1russell7/site-pages/chrome";
 import { demoState, downFromHash, graphView, hashOf, labelOf, listText, SCENARIOS, scenarioOf, shortName, toggle, type DemoState, type PartMark, type PartView, type Shape } from "./demo.ts";
 
 setupTheme(byId<HTMLButtonElement>("theme"), "theme");
@@ -260,6 +260,11 @@ byId("scenarios").append(
 
 draw(narrow.matches ? "narrow" : "wide");
 update();
+// A second link to the page in the same tab changes only the hash.
+followHash((hash) => {
+  down = downFromHash(hash);
+  update();
+});
 narrow.addEventListener("change", () => {
   draw(narrow.matches ? "narrow" : "wide");
   update();

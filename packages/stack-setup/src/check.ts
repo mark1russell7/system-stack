@@ -16,6 +16,18 @@ import {
   SWAP_MIB_LIMIT,
   UCI_NAME_FORM,
   UCI_TYPE_FORM,
+  EXTENSION_FORM,
+  GIT_SETTING_FORM,
+  GIT_VALUE_FORM,
+  gitSettingName,
+  isSecretSetting,
+  NODE_VERSION_FORM,
+  NPM_NAME_FORM,
+  NPM_NAME_LENGTH,
+  TOOL_ADDRESS_LENGTH,
+  VERSION_FORM,
+  WINGET_ID_FORM,
+  WINGET_VERSION_FORM,
 } from "./forms.ts";
 import { installAddress, installFormFaults } from "./install.ts";
 import {
@@ -35,7 +47,7 @@ import {
   type UciStep,
   type Variable,
 } from "./layer.ts";
-import { profileOrder, setupHosts } from "./order.ts";
+import { hostProfiles, profileOrder, profilesBefore, setupHosts } from "./order.ts";
 
 // The gate of the setup layer. A gate with no error tells that the script of each host is safe to write:
 // each record has its form, each variable is known, no secret is in a place that each user can read, and the needs have no cycle.
@@ -69,6 +81,8 @@ export const SETUP_CODES: readonly [
   "setup-system-twice",
   "setup-uci",
   "setup-uci-twice",
+  "setup-tool",
+  "setup-tool-twice",
 ] = [
   "setup-name",
   "setup-variable-twice",
@@ -97,6 +111,8 @@ export const SETUP_CODES: readonly [
   "setup-system-twice",
   "setup-uci",
   "setup-uci-twice",
+  "setup-tool",
+  "setup-tool-twice",
 ];
 
 /** A code of a fault of a setup layer. */
@@ -195,6 +211,111 @@ function checkUci(faults: Faults, at: string, step: UciStep): void {
   if (lineBreak) faults.error("setup-uci", at, "A text of the step has a line break. The input of `uci batch` has one command on each line.");
 }
 
+/** A step that sets up the tools of a Windows host. */
+type ToolStep = Extract<Step, { readonly kind: "winget" | "vscode" | "node" | "npm" | "git" }>;
+
+/** This function tells if a step sets up the tools of a Windows host. */
+function isToolStep(step: Step): step is ToolStep {
+  return step.kind === "winget" || step.kind === "vscode" || step.kind === "node" || step.kind === "npm" || step.kind === "git";
+}
+
+/** One item of a tool step: its name for a message, and its key. Two items of one host with one key set up the same thing. */
+interface ToolItem {
+  readonly name: string;
+  readonly key: string;
+}
+
+/** This function gives the items of a tool step. WinGet and VS Code compare an identifier with no case. */
+function toolItems(step: ToolStep): ToolItem[] {
+  switch (step.kind) {
+    case "winget":
+      return step.packages.map(({ id }) => ({ name: id, key: `winget ${id.toLowerCase()}` }));
+    case "vscode":
+      return step.extensions.map(({ name }) => ({ name, key: `vscode ${name.toLowerCase()}` }));
+    case "node":
+      return step.versions.map((version) => ({ name: version, key: `node ${version}` }));
+    case "npm":
+      return step.packages.map(({ name }) => ({ name, key: `npm ${step.node ?? "PATH"} ${name}` }));
+    case "git":
+      return Object.keys(step.settings).map((name) => ({ name, key: `git ${gitSettingName(name)}` }));
+  }
+}
+
+/** This function examines the names and the versions of a tool step. */
+function checkTools(faults: Faults, at: string, step: ToolStep): void {
+  const form = (label: string, value: string | undefined, matches: boolean): void => {
+    if (value !== undefined && !matches) faults.error("setup-tool", at, `The ${label} ${JSON.stringify(value)} does not have its form.`);
+  };
+  if (toolItems(step).length === 0) faults.add("warning", "setup-empty", at, "The step names nothing to set up.");
+  if (at.length > TOOL_ADDRESS_LENGTH) faults.error("setup-tool", at, `The address of the step has more than ${String(TOOL_ADDRESS_LENGTH)} characters. WinGet limits the id of a resource.`);
+  switch (step.kind) {
+    case "winget":
+      for (const { id, version } of step.packages) {
+        form("identifier of the WinGet package", id, WINGET_ID_FORM.test(id));
+        form("version of the WinGet package", version, WINGET_VERSION_FORM.test(version ?? ""));
+      }
+      return;
+    case "vscode":
+      for (const { name, version } of step.extensions) {
+        form("identifier of the extension", name, EXTENSION_FORM.test(name));
+        form("version of the extension", version, VERSION_FORM.test(version ?? ""));
+      }
+      return;
+    case "node":
+      for (const version of step.versions) form("exact version of Node.js", version, NODE_VERSION_FORM.test(version));
+      if (step.default !== undefined && !step.versions.includes(step.default)) faults.error("setup-tool", at, `The default version ${JSON.stringify(step.default)} is not a version of the step.`);
+      return;
+    case "npm":
+      form("exact version of Node.js", step.node, NODE_VERSION_FORM.test(step.node ?? ""));
+      for (const { name, version } of step.packages) {
+        form("name of the npm package", name, NPM_NAME_FORM.test(name) && name.length <= NPM_NAME_LENGTH);
+        form("exact version of the npm package", version, VERSION_FORM.test(version ?? ""));
+      }
+      return;
+    case "git":
+      for (const [name, value] of Object.entries(step.settings)) {
+        // The messages do not repeat the value, because a value that is refused can be a secret.
+        if (isSecretSetting(name, value)) {
+          faults.error("setup-secret-exposed", at, "A Git setting of the step can hold a secret: an extra header, a password, a token or an address with a password. Each user of the file can read it.");
+          continue;
+        }
+        form("name of the Git setting", name, GIT_SETTING_FORM.test(name));
+        if (!GIT_VALUE_FORM.test(value)) faults.error("setup-tool", at, `The value of the Git setting ${JSON.stringify(name)} is not one line with no control character.`);
+      }
+      return;
+  }
+}
+
+/**
+ * This function examines the tool steps of one host together. Two steps cannot set up one thing, and two node steps cannot both set the default version.
+ * A `node` step before an `npm` step installs the version of Node.js that the `npm` step names.
+ * The `node` step is in the same profile, or in a profile that the setup has before.
+ */
+function checkHostTools(faults: Faults, layer: SetupLayer, stack: Stack, host: string): void {
+  const profiles = hostProfiles(layer, host);
+  const before = profilesBefore(profiles, stack);
+  const first = new Map<string, string>();
+  const claim = (item: ToolItem, at: string): void => {
+    const other = first.get(item.key);
+    if (other === undefined) first.set(item.key, at);
+    else if (other === at) faults.error("setup-tool-twice", at, `The step sets up ${JSON.stringify(item.name)} two times.`, { host });
+    else faults.error("setup-tool-twice", at, `The steps "${other}" and "${at}" both set up ${JSON.stringify(item.name)} on the host "${host}".`, { other, host });
+  };
+  const installs = (steps: readonly Step[], version: string): boolean => steps.some((step) => step.kind === "node" && step.versions.includes(version));
+  profiles.forEach((profile, position) => {
+    profile.steps.forEach((step, index) => {
+      if (!isToolStep(step)) return;
+      const at = stepAddress(profile, step);
+      for (const item of toolItems(step)) claim(item, at);
+      if (step.kind === "node" && step.default !== undefined) claim({ name: "the default version of Node.js", key: "node default" }, at);
+      if (step.kind !== "npm" || step.node === undefined) return;
+      const node = step.node;
+      if (installs(profile.steps.slice(0, index), node) || (before[position] ?? []).some((other) => installs(profiles[other]?.steps ?? [], node))) return;
+      faults.error("setup-tool", at, `No node step before this step installs the version "${node}" on the host "${host}". Put it before in the profile, or in a profile whose part this part needs.`, { host });
+    });
+  });
+}
+
 /** This function examines the fields of one step that are not texts. */
 function checkStep(faults: Faults, at: string, step: Step): void {
   const mode = (value: string | undefined): void => {
@@ -258,6 +379,13 @@ function checkStep(faults: Faults, at: string, step: Step): void {
       return;
     case "uci":
       checkUci(faults, at, step);
+      return;
+    case "winget":
+    case "vscode":
+    case "node":
+    case "npm":
+    case "git":
+      checkTools(faults, at, step);
       return;
   }
 }
@@ -388,6 +516,7 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
     if (swap !== undefined && fstab !== undefined) {
       faults.error("setup-path-twice", fstab, `The step writes "/etc/fstab", and the swap step "${swap}" adds a line to it on the host "${host}".`, { other: swap, host });
     }
+    checkHostTools(faults, layer, stack, host);
     for (const cycle of profileOrder(layer, stack, host).cycles) {
       faults.error("setup-cycle", cycle[0] ?? host, `On the host "${host}", the needs of the parts of the profiles ${names(cycle)} make a cycle.`, { host });
     }
@@ -454,7 +583,7 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
  * - `setup-part`: the part of a profile is not a part of the stack.
  * - `setup-host`: a profile names no host, or a profile or an install record names a host that is not a part of the stack.
  * - `setup-variable`: a text reads a variable that the layer does not have.
- * - `setup-secret-exposed`: a sensitive variable is in a unit, in the arguments of a command, or in a file that each user can read. Or the variable of a root password hash is not sensitive.
+ * - `setup-secret-exposed`: a sensitive variable is in a unit, in the arguments of a command, or in a file that each user can read. Or a Git setting can hold a secret. Or the variable of a root password hash is not sensitive.
  * - `setup-text`: a text has the character NUL, or a key is not one line.
  * - `setup-path`: a path is not an absolute path of the safe characters.
  * - `setup-path-twice`: two steps of one host write one path, or a step writes a path in the folder of an archive step.
@@ -469,10 +598,12 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
  * - `setup-system-twice`: the layer has two system records for one host.
  * - `setup-uci`: a name of a UCI step does not have its form, a list has no item, or a literal text has a line break.
  * - `setup-uci-twice`: two UCI steps of one host set one section, or a whole UCI step and another UCI step have one config.
+ * - `setup-tool`: a name or a version of a tool step does not have its form. Or no `node` step before an `npm` step installs its version of Node.js.
+ * - `setup-tool-twice`: two items of the tool steps of one host set up the same thing.
  *
  * The warnings:
  * - `setup-variable-unused`: no step reads a variable.
- * - `setup-empty`: a profile has no step, a package step names no package, or a UCI step names no section.
+ * - `setup-empty`: a profile has no step, a package step names no package, a UCI step names no section, or a tool step names nothing.
  *
  * @param layer - The setup layer.
  * @param stack - The stack. Its parts and their needs give the hosts and the order.

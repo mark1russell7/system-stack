@@ -1,7 +1,7 @@
 
 // The records of the setup add-on. They are one layer of a stack, with the key `setup/1` in `Stack.layers`.
 // Each record tells a step of the setup inside a host: a package, a user, a file, a download, an archive, a swap file, a service,
-// a command or the sections of a UCI config of OpenWrt.
+// a command, the sections of a UCI config of OpenWrt, or the tools of a Windows host.
 // The add-on knows no provider and no cloud. The host is a part of the stack, and the steps are data.
 
 /** The name of the format of a setup layer. It is the key of the layer in `Stack.layers`. */
@@ -219,11 +219,77 @@ export interface UciStep extends StepBase {
   readonly whole?: boolean | undefined;
 }
 
+/** A package of the WinGet source `winget`. */
+export interface WingetPackage {
+  /** The identifier of the package, for example `Git.Git`. */
+  readonly id: string;
+  /**
+   * The version. With no field, each installed version is correct. WinGet replaces an installed version that is different, also a newer one.
+   * Thus give no version to a program that updates itself.
+   */
+  readonly version?: string | undefined;
+}
+
+/** Packages of WinGet on a Windows host. The step installs each package that is not installed. */
+export interface WingetStep extends StepBase {
+  readonly kind: "winget";
+  readonly packages: readonly WingetPackage[];
+}
+
+/** An extension of VS Code. */
+export interface VscodeExtension {
+  /** The identifier of the extension: its publisher, a point and its name, for example `ms-python.python`. */
+  readonly name: string;
+  /** The version. With no field, each installed version is correct. */
+  readonly version?: string | undefined;
+}
+
+/** Extensions of VS Code on a Windows host. VS Code must be there before the step, for example from a `winget` step. */
+export interface VscodeStep extends StepBase {
+  readonly kind: "vscode";
+  readonly extensions: readonly VscodeExtension[];
+}
+
+/** Versions of Node.js on a Windows host. The step installs them with `fnm`, which must be there before the step: the WinGet package `Schniz.fnm`. */
+export interface NodeStep extends StepBase {
+  readonly kind: "node";
+  /** The exact versions, for example `24.21.0`. */
+  readonly versions: readonly string[];
+  /** The default version of `fnm`, one of the versions of the step. With no field, the step does not change the default. */
+  readonly default?: string | undefined;
+}
+
+/** A global package of npm. */
+export interface NpmPackage {
+  /** The name, for example `pnpm` or `@example/tool`. */
+  readonly name: string;
+  /** The exact version. With no field, each installed version is correct. */
+  readonly version?: string | undefined;
+}
+
+/** Global packages of npm on a Windows host. */
+export interface NpmStep extends StepBase {
+  readonly kind: "npm";
+  readonly packages: readonly NpmPackage[];
+  /**
+   * The exact version of Node.js that gets the packages. Each version of `fnm` has its own global packages.
+   * A `node` step before this step must install the version. With no field, the step uses the npm of the `PATH`.
+   */
+  readonly node?: string | undefined;
+}
+
+/** Global settings of Git on a Windows host. Each setting gets one value. */
+export interface GitStep extends StepBase {
+  readonly kind: "git";
+  /** The values, by the name of the setting, for example `{ "init.defaultBranch": "main" }`. No value is a secret. */
+  readonly settings: Readonly<Record<string, string>>;
+}
+
 /** A step of the setup. */
-export type Step = PackageStep | UserStep | FileStep | DownloadStep | ArchiveStep | SwapStep | ServiceStep | CommandStep | UciStep;
+export type Step = PackageStep | UserStep | FileStep | DownloadStep | ArchiveStep | SwapStep | ServiceStep | CommandStep | UciStep | WingetStep | VscodeStep | NodeStep | NpmStep | GitStep;
 
 /** The kinds of a step. */
-export const STEP_KINDS: readonly ["package", "user", "file", "download", "archive", "swap", "service", "command", "uci"] = [
+export const STEP_KINDS: readonly ["package", "user", "file", "download", "archive", "swap", "service", "command", "uci", "winget", "vscode", "node", "npm", "git"] = [
   "package",
   "user",
   "file",
@@ -233,23 +299,29 @@ export const STEP_KINDS: readonly ["package", "user", "file", "download", "archi
   "service",
   "command",
   "uci",
+  "winget",
+  "vscode",
+  "node",
+  "npm",
+  "git",
 ];
 
 /** A kind of a step. */
 export type StepKind = Step["kind"];
 
 /**
- * The systems of a host that the script knows.
+ * The systems of a host. `setupScript` writes the setup of `debian` and `openwrt`, and `wingetConfiguration` writes the setup of `windows`.
  *
  * - `debian`: Debian, Proxmox VE, Ubuntu or a system like them, with `apt`, `systemd` and the GNU tools.
  * - `openwrt`: OpenWrt, with `uci`, `procd` and the tools of BusyBox. It has no `apt`, no `systemd` and no `runuser`.
+ * - `windows`: Windows 10 or 11 with WinGet. It has no script, but a configuration file of WinGet.
  */
-export const HOST_SYSTEMS: readonly ["debian", "openwrt"] = ["debian", "openwrt"];
+export const HOST_SYSTEMS: readonly ["debian", "openwrt", "windows"] = ["debian", "openwrt", "windows"];
 
 /** A system of a host. */
 export type HostSystem = (typeof HOST_SYSTEMS)[number];
 
-/** The systems that each kind of a step can operate on. A kind operates only where the script has its tools. */
+/** The systems that each kind of a step can operate on. A kind operates only where the host has its tools. */
 export const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[] } = {
   package: ["debian", "openwrt"],
   user: ["debian"],
@@ -260,6 +332,11 @@ export const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[] } =
   service: ["debian", "openwrt"],
   command: ["debian", "openwrt"],
   uci: ["openwrt"],
+  winget: ["windows"],
+  vscode: ["windows"],
+  node: ["windows"],
+  npm: ["windows"],
+  git: ["windows"],
 };
 
 /** The system of one host. A host with no system record has the system `debian`. */

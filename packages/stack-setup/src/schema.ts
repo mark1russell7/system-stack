@@ -111,7 +111,59 @@ const uciStep = z.strictObject({
   whole: z.boolean().optional(),
 });
 
-const step = z.discriminatedUnion("kind", [packageStep, userStep, fileStep, downloadStep, archiveStep, swapStep, serviceStep, commandStep, uciStep]);
+const wingetStep = z.strictObject({
+  kind: z.literal("winget"),
+  id,
+  description,
+  packages: z.array(z.strictObject({ id, version: id.optional() })).readonly(),
+});
+
+const vscodeStep = z.strictObject({
+  kind: z.literal("vscode"),
+  id,
+  description,
+  extensions: z.array(z.strictObject({ name: id, version: id.optional() })).readonly(),
+});
+
+const nodeStep = z.strictObject({
+  kind: z.literal("node"),
+  id,
+  description,
+  versions: z.array(id).readonly(),
+  default: id.optional(),
+});
+
+const npmStep = z.strictObject({
+  kind: z.literal("npm"),
+  id,
+  description,
+  packages: z.array(z.strictObject({ name: id, version: id.optional() })).readonly(),
+  node: id.optional(),
+});
+
+const gitStep = z.strictObject({
+  kind: z.literal("git"),
+  id,
+  description,
+  settings: z.record(z.string(), z.string()),
+});
+
+const step = z.discriminatedUnion("kind", [
+  packageStep,
+  userStep,
+  fileStep,
+  downloadStep,
+  archiveStep,
+  swapStep,
+  serviceStep,
+  commandStep,
+  uciStep,
+  wingetStep,
+  vscodeStep,
+  nodeStep,
+  npmStep,
+  gitStep,
+]);
 
 const profile = z.strictObject({
   name: id,

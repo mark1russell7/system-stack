@@ -1,6 +1,6 @@
 # @mark1russell7/stack-setup
 
-The setup inside a host, from the records of a system stack. The package has typed steps, their order from the needs, a gate and a generator of a shell script.
+The setup inside a host, from the records of a system stack. The package has typed steps, their order from the needs, a gate and a generator of a shell script. For a Windows host, it writes a configuration file of WinGet.
 
 It is the setup add-on of [`@mark1russell7/system-stack`](../system-stack/README.md). The core knows only parts and needs. This package tells how a host gets its packages, users, files, programs, swap and services.
 
@@ -22,7 +22,7 @@ The generator starts with the gate. A layer with an error gives no script.
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/stack-setup` | The records of a layer, the order of the profiles, the gate, the generator of the script, the writer of the answer files of the installers and a sample. |
+| `@mark1russell7/stack-setup` | The records of a layer, the order of the profiles, the gate, the generator of the script, the writer of the WinGet configuration file, the writer of the answer files of the installers and a sample. |
 | `@mark1russell7/stack-setup/schema` | `setupSchema`, the zod schema of a layer, with `parseSetup`. |
 | `@mark1russell7/stack-setup/add-on` | `setupAddOn`, the add-on in the form of the layer contract of the core. |
 
@@ -73,6 +73,11 @@ const layer: SetupLayer = {
 | `service` | It writes the unit of a `systemd` service, and it enables and starts the service. On OpenWrt, the unit is the init script of a `procd` service. | The unit has the text, and the service is enabled and active. |
 | `command` | It starts a program with its arguments, as root or as a user. It can give a text on the standard input of the program. | Its own check command passes. |
 | `uci` | It writes the named sections of one UCI config of OpenWrt, commits the config and reloads the services. | Each section has its type, and only its options and lists. |
+| `winget` | On Windows, it installs packages of WinGet, each with an optional version. | Each package is installed with its version. |
+| `vscode` | On Windows, it installs extensions of VS Code, each with an optional version. | Each extension is installed with its version. |
+| `node` | On Windows, it installs exact versions of Node.js with `fnm`, and sets the default version. | Each version starts, and the default is the version of the step. |
+| `npm` | On Windows, it installs global packages of npm, for one version of Node.js or for the npm of the `PATH`. | Each package is in the global list with its version. |
+| `git` | On Windows, it sets global settings of Git. | Each setting has its value only. |
 
 A `command` step starts its program through `env` or `runuser`. Thus no function or builtin of the shell is the program.
 
@@ -98,8 +103,9 @@ The field `systems` of a layer gives the system of a host. A host with no record
 
 | System | The steps | The tools |
 | --- | --- | --- |
-| `debian` | Each kind except `uci` | `apt-get`, `systemd` and the GNU tools |
+| `debian` | `package`, `user`, `file`, `download`, `archive`, `swap`, `service` and `command` | `apt-get`, `systemd` and the GNU tools |
 | `openwrt` | `package`, `file`, `service`, `command` and `uci` | `uci`, `apk` or `opkg`, `procd` and the tools of BusyBox |
+| `windows` | `winget`, `vscode`, `node`, `npm` and `git` | WinGet 1.6 or later, and its DSC resources. It has no script. |
 
 On `openwrt`, a `command` step operates as root, because OpenWrt has no `runuser`.
 
@@ -203,7 +209,7 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-part` | error | The part of a profile is not a part of the stack. |
 | `setup-host` | error | A profile names no host. Or a profile or an install record names a host that is not a part of the stack. |
 | `setup-variable` | error | A text reads a variable that the layer does not have. |
-| `setup-secret-exposed` | error | A sensitive variable is in a unit, in the arguments of a command or in a file that each user can read. Or the variable of a root password hash is not sensitive. |
+| `setup-secret-exposed` | error | A sensitive variable is in a unit, in the arguments of a command or in a file that each user can read. Or a Git setting can hold a secret. Or the variable of a root password hash is not sensitive. |
 | `setup-text` | error | A text has the character NUL, or a key is not one line. |
 | `setup-path` | error | A path is not an absolute path of the safe characters. |
 | `setup-path-twice` | error | Two steps of one host write one path. Or a step writes a path in the folder of an `archive` step, or the file of a UCI config. |
@@ -221,8 +227,10 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-system-twice` | error | The layer has two system records for one host. |
 | `setup-uci` | error | A name of a `uci` step does not have its form, a list has no item, or a literal text has a line break. |
 | `setup-uci-twice` | error | Two `uci` steps of one host set one section. Or a step holds a whole config, and another step of the host writes the same config. |
+| `setup-tool` | error | A name or a version of a step of Windows does not have its form. Or no `node` step before an `npm` step installs its version of Node.js. |
+| `setup-tool-twice` | error | Two items of the steps of one Windows host set up the same thing. |
 | `setup-variable-unused` | warning | No step reads a variable. |
-| `setup-empty` | warning | A profile has no step, a package step names no package, or a `uci` step names no section. |
+| `setup-empty` | warning | A profile has no step, a package step names no package, a `uci` step names no section, or a step of Windows names nothing. |
 
 ## The script
 
@@ -257,6 +265,38 @@ sudo env APP_TOKEN="$APP_TOKEN" sh setup.sh check
 Each step writes one line: `ok`, `change` or `changed`, and the address of the step. The last line gives the count of the changes.
 
 In the mode `check`, a step with a change also writes one line on the standard error, for example `check: app.node: the condition 5 of the check fails`. The number is the code of `return` after the condition in the check function of the step.
+
+## The configuration file of a Windows host
+
+`wingetConfiguration` gives the configuration file of WinGet for one host with the system `windows`. The file is YAML in the format `0.2.0` of WinGet.
+
+```ts
+import { SAMPLE_WINDOWS_SETUP, SAMPLE_WINDOWS_STACK, wingetConfiguration } from "@mark1russell7/stack-setup";
+
+const result = wingetConfiguration(SAMPLE_WINDOWS_SETUP, SAMPLE_WINDOWS_STACK, "workstation");
+if (result.ok) console.log(result.configuration);
+```
+
+Write the text to a file with the name `configuration.winget`. Then start WinGet on the host:
+
+```sh
+winget configure test -f configuration.winget
+winget configure -f configuration.winget
+```
+
+The first command tells which records the host does not have. The second command makes the changes. Each resource tests the host before it changes it, so a second start changes nothing.
+
+- Each resource has the address of its step and a number for its `id`, for example `base.programs.1`.
+- WinGet can start two resources at the same time. Thus each resource names the resources that must come before it, from the order of the steps and the needs of the stack.
+- A fault stops only the resources that need the resource with the fault.
+- WinGet replaces a package whose version is different from the record. When the installed version is newer, WinGet removes the package and installs the older version. Thus give no version to a program that updates itself.
+- A `vscode` step needs VS Code, a `node` step needs the package `Schniz.fnm`, and a `git` step needs Git. Put a `winget` step with these packages before them.
+- The `npm` of a version of Node.js has its own global packages. The gate makes sure that a `node` step before the `npm` step installs the version.
+- The step `node` does not change the profile of PowerShell. To get `node` in each new shell, add the line of `fnm env` to your profile.
+
+The packages use the resource `Microsoft.WinGet.DSC/WinGetPackage`, and the extensions use `Microsoft.VSCode.Dsc/VSCodeExtension`. The PowerShell Gallery has only a prerelease of the second module, so the file permits it. No resource sets an exact version of an npm package, a version of Node.js or each Git setting. These steps use the resource `PSDscResources/Script` with PowerShell code.
+
+The file is plain text, and each user of the file can read it. Thus a step of Windows reads no variable. The gate refuses a Git setting that can hold a secret. Such a setting is an extra header, a password or a token. An address with a password and an HTTP address with a user are also refused. The gate cannot tell a secret in a different setting. Put no secret in a record.
 
 ## The install of the system
 
@@ -322,6 +362,14 @@ The workflow `debian-image` prepares the netinst ISO of Debian for an install wi
 - The loader waits 60 seconds for the stick. With no stick, the installer asks each question, and it erases no disk without a question.
 - The loader removes the carriage returns of a file that Windows wrote.
 
+## The property tests
+
+The tests `src/*.property.test.ts` make stacks and layers from a seed. The name of each property gives its seed, so each run has the same cases.
+
+- A layer with no error gives a script. A layer with an error gives its faults and no script.
+- The order has each profile of a host one time, after each profile whose part it needs.
+- The script runs with `sh` on a false host in a temporary folder. The second start changes nothing, and the mode `check` changes nothing.
+
 ## The test on a host
 
 A unit test cannot tell if a shell operates the script correctly. The test `e2e/setup.e2e.ts` starts a script on a CI runner, which is a new machine for each job.
@@ -342,6 +390,12 @@ The test `e2e/openwrt-steps.e2e.ts` gives a package step, a file step and a serv
 
 ```sh
 OPENWRT_IMAGE=openwrt/rootfs:x86-64-24.10.8@sha256:<digest> pnpm --filter @mark1russell7/stack-setup run test:openwrt
+```
+
+The test `e2e/winget.e2e.ts` gives the sample file to a real WinGet. Then it applies and tests two Git settings. It needs a Windows host with WinGet and Git. It changes the global settings of Git, so start it only on a machine that you can discard.
+
+```sh
+pnpm --filter @mark1russell7/stack-setup run test:winget
 ```
 
 ## License
