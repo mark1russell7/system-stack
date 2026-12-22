@@ -287,7 +287,7 @@ export declare const SAMPLE_WINDOWS_SETUP: SetupLayer;
 export declare const SAMPLE_WINDOWS_STACK: Stack;
 
 ### build/index.d.ts#SETUP_CODES
-export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice", "setup-system", "setup-system-twice", "setup-uci", "setup-uci-twice", "setup-tool", "setup-tool-twice", "setup-service-twice", "setup-reload", "setup-template", "setup-template-twice", "setup-instance-twice", "setup-parameter", "setup-parameter-unused"];;
+export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice", "setup-system", "setup-system-twice", "setup-uci", "setup-uci-twice", "setup-tool", "setup-tool-twice", "setup-service-twice", "setup-reload", "setup-template", "setup-template-twice", "setup-instance-twice", "setup-parameter", "setup-parameter-unused"];
 
 ### build/index.d.ts#SETUP_EXIT
 export declare const SETUP_EXIT: {

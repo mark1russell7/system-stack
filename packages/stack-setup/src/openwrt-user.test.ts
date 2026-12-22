@@ -82,7 +82,7 @@ describe.skipIf(process.platform !== "linux")("a run of a user step on a false h
   });
 
   it("uses a group with the name of the user, and a line in /etc/shadow that is there", () => {
-    host.write("/etc/shadow", `${SHADOW}lab:*:1:0:99999:7:::\n`);
+    host.write("/etc/shadow", `${SHADOW}public:*:1:0:99999:7:::\n`);
     expect(host.run(scriptOf({ name: "public" }), "apply").status).toBe(SETUP_EXIT.ok);
     expect(table("passwd").at(-1)).toBe("public:x:1002:1001:public:/home/public:/bin/ash");
     expect(table("group").filter((line) => line.startsWith("public:"))).toEqual(["public:x:1001:"]);

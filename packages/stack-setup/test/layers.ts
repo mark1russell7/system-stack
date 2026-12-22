@@ -160,7 +160,7 @@ export function setups(options: SetupOptions): fc.Arbitrary<Setup> {
 
 /**
  * This function gives the same layer with a template and an instance in place of each profile. Each string of a step is a parameter, but for
- * the `id`, the `kind` and the package manager. Each profile `name` becomes the template `name` with the instance `i`, a number.
+ * the `id`, the `kind`, the package manager and the `state` of a service. Each profile `name` becomes the template `name` with the instance `i`, a number.
  */
 export function asTemplates(layer: SetupLayer): SetupLayer {
   const templates: Template[] = [];
@@ -169,7 +169,7 @@ export function asTemplates(layer: SetupLayer): SetupLayer {
     const values: Record<string, string> = {};
     const lift = (value: unknown, key = ""): unknown => {
       if (typeof value === "string") {
-        if (key === "id" || key === "kind" || key === "manager") return value;
+        if (key === "id" || key === "kind" || key === "manager" || key === "state") return value;
         const name = `p${String(Object.keys(values).length)}`;
         values[name] = value;
         return { $param: name };

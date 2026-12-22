@@ -105,8 +105,8 @@ export const GIT_VALUE_FORM: RegExp = /^[^\p{C}\p{Zl}\p{Zp}]*$/u;
 /** The mode of a file and of a download when a step has none. */
 export const DEFAULT_MODE = "644";
 
-/** The login shell of a user when a step has none, for each system of a host. OpenWrt has the shell of BusyBox, and no `bash`. */
-export const DEFAULT_SHELLS: { readonly [S in HostSystem]: string } = { debian: "/bin/bash", openwrt: "/bin/ash" };
+/** The login shell of a user when a step has none, for each system that a user step can run on. OpenWrt has the shell of BusyBox, and no `bash`. */
+export const DEFAULT_SHELLS: { readonly [S in Exclude<HostSystem, "windows">]: string } = { debian: "/bin/bash", openwrt: "/bin/ash" };
 
 /** The largest size of a swap file in MiB. */
 export const SWAP_MIB_LIMIT = 65536;

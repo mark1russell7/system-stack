@@ -88,7 +88,7 @@ const layer: SetupLayer = {
 };
 ```
 
-- `{ $param: "vmid" }` is the value of a parameter. It can take the place of each string of a step, but not of the `id`, the `kind`, the package manager or the `state` of a service. A number and a flag have no parameter.
+- `{ $param: "vmid" }` is the value of a parameter. It can take the place of each string of a step. The `id`, the `kind`, the package manager and the `state` of a service cannot have one. A number and a flag have no parameter.
 - `{ $text: ["vm", { $param: "vmid" }, "-nightly"] }` makes one string from its parts.
 - One instance can use more than one template, for example the machine and its backup.
 - The profile of an instance has the name of the template, `-` and the name of the instance, for example `vm-build-2`. The address of its step is `vm-build-2.create`.
