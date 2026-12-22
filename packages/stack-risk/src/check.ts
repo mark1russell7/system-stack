@@ -1,6 +1,7 @@
-import { dayNumber, partsById, stopSets, works, type CaseCuts, type Fault, type Stack } from "@mark1russell7/system-stack";
+import { dayNumber, needParts, partsById, pathSets, stopSets, works, type CaseCuts, type Fault, type Stack } from "@mark1russell7/system-stack";
 import { caseChances, chanceMemo, hasBounds, worksChance, type WorksChance } from "./chance.ts";
-import { delayFault, firstGoals, intervalValid, isChance, type Accepted, type RiskLayer } from "./layer.ts";
+import { withPaths } from "./delivery.ts";
+import { delayFault, firstGoals, intervalValid, isChance, pathFault, type Accepted, type RiskLayer } from "./layer.ts";
 
 // The gate of the risk layer. A gate that passes tells that each goal holds: no set of parts stops a part with fewer
 // failures than its goal permits, unless a record accepts the set, and each chance is not less than its goal.
@@ -29,6 +30,10 @@ export const RISK_CODES: readonly [
   "goal-hazard",
   "case-none",
   "case-low",
+  "path-duplicate",
+  "path-part",
+  "path-range",
+  "path-short",
 ] = [
   "goal-part",
   "goal-duplicate",
@@ -52,6 +57,10 @@ export const RISK_CODES: readonly [
   "goal-hazard",
   "case-none",
   "case-low",
+  "path-duplicate",
+  "path-part",
+  "path-range",
+  "path-short",
 ];
 
 /** A code of a fault of a risk layer. */
@@ -139,7 +148,13 @@ function setKey(parts: readonly string[]): string {
  * - `case-low`: in a hazard case, the low end of the chance that a part works is less than the field `hazard` of its goal.
  *   Each cut part of the case is down. A case with parts with no chance record gives `chance-none`, one time for each goal.
  *
- * The faults are in the sequence of the chance records, the kind records, the accepted risks and the goals. The function is pure.
+ * The paths of messages:
+ * - `path-duplicate`: two paths have one `id`.
+ * - `path-part`: a path serves a part that is not in the stack, or one of its needs names such a part.
+ * - `path-range`: the cost, the capacity or the time-out of a path is less than 0 or is not finite. Or its delay points are not in order.
+ * - `path-short`: the parts of a path work, and the function that the path serves does not. The path forgets a part, so its chance is too high.
+ *
+ * The faults are in the sequence of the chance records, the kind records, the accepted risks, the goals and the paths. The function is pure.
  *
  * @throws RangeError when `today` is not a date `YYYY-MM-DD`, or `maxSets` or `maxSteps` is not valid
  */
@@ -327,6 +342,34 @@ export function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions):
     if (entry.used || !read.has(at)) continue;
     const survives = goals.get(at)?.survives ?? 0;
     add("accept-unused", at, `An accepted risk of "${at}" names the set ${setText(entry.record.stop)}. It is no stop set of "${at}" of ${String(survives)} or fewer parts.`, { parts: entry.record.stop });
+  }
+
+  const paths = new Set<string>();
+  for (const path of layer.paths ?? []) {
+    const at = path.for;
+    if (paths.has(path.id)) {
+      add("path-duplicate", at, `Two paths have the id "${path.id}".`);
+      continue;
+    }
+    paths.add(path.id);
+    const fault = pathFault(path);
+    if (fault !== undefined) add("path-range", at, fault);
+    const unknown = [...new Set([at, ...path.needs.flatMap(needParts)])].filter((id) => !parts.has(id));
+    for (const id of unknown) add("path-part", at, `The path "${path.id}" names "${id}", which is no part of the stack.`, { other: id });
+    if (unknown.length > 0) continue;
+    const joined = withPaths(stack, [path]);
+    const sets = pathSets(joined.stack, joined.partOf(path), limits);
+    if (sets.kind === "budget") {
+      add("no-read", at, `The search of the parts of the path "${path.id}" passed its limit. The gate has no result for this path.`);
+      continue;
+    }
+    // The path must be sufficient: with only the parts of one of its sets in operation, the function works.
+    for (const set of sets.sets) {
+      const up = new Set([at, ...set]);
+      if (works(stack, at, stack.parts.map((part) => part.id).filter((id) => !up.has(id)))) continue;
+      add("path-short", at, `The parts ${setText(set)} of the path "${path.id}" work, and "${at}" does not. The path forgets a need of "${at}".`, { parts: set });
+      break;
+    }
   }
   return faults;
 }

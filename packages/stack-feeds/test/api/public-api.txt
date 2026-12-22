@@ -37,19 +37,230 @@ todayNumber: build/states.chunk.d.ts#todayNumber
 
 FeedParse: build/schema.d.ts#FeedParse
 FeedReadsParse: build/schema.d.ts#FeedReadsParse
+HealthParse: build/schema.d.ts#HealthParse
+HostAdmitInput: build/schema.d.ts#HostAdmitInput
+HostAdmitOutput: build/schema.d.ts#HostAdmitOutput
+HostHealthyInput: build/schema.d.ts#HostHealthyInput
+HostHealthyOutput: build/schema.d.ts#HostHealthyOutput
+HostLimitsInput: build/schema.d.ts#HostLimitsInput
+HostProbeInput: build/schema.d.ts#HostProbeInput
 feedReadsSchema: build/schema.d.ts#feedReadsSchema
 feedSchema: build/schema.d.ts#feedSchema
+healthSchema: build/schema.d.ts#healthSchema
+hostAdmitInputSchema: build/schema.d.ts#hostAdmitInputSchema
+hostAdmitOutputSchema: build/schema.d.ts#hostAdmitOutputSchema
+hostHealthSchema: build/schema.d.ts#hostHealthSchema
+hostHealthyInputSchema: build/schema.d.ts#hostHealthyInputSchema
+hostHealthyOutputSchema: build/schema.d.ts#hostHealthyOutputSchema
+hostProbeInputSchema: build/schema.d.ts#hostProbeInputSchema
+kernelLogSchema: build/schema.d.ts#kernelLogSchema
 parseFeedReads: build/schema.d.ts#parseFeedReads
 parseFeeds: build/schema.d.ts#parseFeeds
+parseHealth: build/schema.d.ts#parseHealth
 
 ## ./add-on (build/add-on.d.ts): names
 
 feedAddOn: build/add-on.d.ts#feedAddOn
+healthAddOn: build/add-on.d.ts#healthAddOn
+
+## ./health (build/health.d.ts): names
+
+HEALTH_CODES: build/gate.chunk.d.ts#HEALTH_CODES
+HEALTH_SCHEMA: build/gate.chunk.d.ts#HEALTH_SCHEMA
+HealthCode: build/gate.chunk.d.ts#HealthCode
+HealthFault: build/gate.chunk.d.ts#HealthFault
+HealthLayer: build/gate.chunk.d.ts#HealthLayer
+HealthOptions: build/gate.chunk.d.ts#HealthOptions
+HostHealth: build/gate.chunk.d.ts#HostHealth
+HostRefusedError: build/gate.chunk.d.ts#HostRefusedError
+HostUse: build/gate.chunk.d.ts#HostUse
+KernelFault: build/health.d.ts#KernelFault
+KernelLogCounts: build/health.d.ts#KernelLogCounts
+KernelLogRead: build/gate.chunk.d.ts#KernelLogRead
+LOG_AGE_MINUTES: build/gate.chunk.d.ts#LOG_AGE_MINUTES
+LOG_WINDOW_HOURS: build/gate.chunk.d.ts#LOG_WINDOW_HOURS
+MemoryTest: build/gate.chunk.d.ts#MemoryTest
+SAMPLE_HEALTH: build/gate.chunk.d.ts#SAMPLE_HEALTH
+SAMPLE_HEALTH_NOW: build/gate.chunk.d.ts#SAMPLE_HEALTH_NOW
+admitHost: build/gate.chunk.d.ts#admitHost
+checkHealth: build/gate.chunk.d.ts#checkHealth
+countKernelLog: build/health.d.ts#countKernelLog
+healthyHosts: build/gate.chunk.d.ts#healthyHosts
+hostFaults: build/gate.chunk.d.ts#hostFaults
+joinHealth: build/gate.chunk.d.ts#joinHealth
+kernelFault: build/health.d.ts#kernelFault
+withHealthLayer: build/gate.chunk.d.ts#withHealthLayer
+withHostHealth: build/gate.chunk.d.ts#withHostHealth
+
+## ./health-procedures (build/health-procedures.d.ts): names
+
+HEALTH_ATTRIBUTES: build/health-procedures.d.ts#HEALTH_ATTRIBUTES
+HEALTH_DURATION: build/health-procedures.d.ts#HEALTH_DURATION
+HEALTH_SCOPE: build/health-procedures.d.ts#HEALTH_SCOPE
+HostHealthOptions: build/health-procedures.d.ts#HostHealthOptions
+HostProbeError: build/health-procedures.d.ts#HostProbeError
+createHostHealthModule: build/health-procedures.d.ts#createHostHealthModule
+createHostHealthProcedures: build/health-procedures.d.ts#createHostHealthProcedures
 
 ## Declarations
 
 ### build/add-on.d.ts#feedAddOn
 export declare function feedAddOn(options: FeedOptions): StackJoiner<FeedLayer>;
+
+### build/add-on.d.ts#healthAddOn
+export declare function healthAddOn(options: HealthOptions): StackJoiner<HealthLayer>;
+
+### build/gate.chunk.d.ts#HEALTH_CODES
+export declare const HEALTH_CODES: readonly ["health-host", "health-twice", "health-none", "memory-none", "memory-date", "memory-fail", "memory-old", "log-none", "log-time", "log-counts", "log-old", "log-window", "log-segfault", "log-machine-check", "log-edac"];
+
+### build/gate.chunk.d.ts#HEALTH_SCHEMA
+export declare const HEALTH_SCHEMA = "health/1";
+
+### build/gate.chunk.d.ts#HealthCode
+export type HealthCode = (typeof HEALTH_CODES)[number];
+
+### build/gate.chunk.d.ts#HealthFault
+export interface HealthFault extends Fault {
+  readonly code: HealthCode;
+}
+
+### build/gate.chunk.d.ts#HealthLayer
+export interface HealthLayer {
+  readonly schema: typeof HEALTH_SCHEMA;
+  readonly hosts: readonly HostHealth[];
+}
+
+### build/gate.chunk.d.ts#HealthOptions
+export interface HealthOptions {
+  readonly now: string;
+  readonly logMinutes?: number | undefined;
+  readonly memoryDays?: number | undefined;
+}
+
+### build/gate.chunk.d.ts#HostHealth
+export interface HostHealth {
+  readonly host: string;
+  readonly memoryTest?: MemoryTest | undefined;
+  readonly kernelLog?: KernelLogRead | undefined;
+}
+
+### build/gate.chunk.d.ts#HostRefusedError
+export declare class HostRefusedError extends Error {
+  override readonly name: string;
+  readonly code: "HOST_REFUSED";
+  readonly retryable: false;
+  readonly host: string;
+  readonly use: HostUse;
+  readonly faults: readonly HealthFault[];
+  constructor(host: string, use: HostUse, faults: readonly HealthFault[]);
+}
+
+### build/gate.chunk.d.ts#HostUse
+export type HostUse = "copy" | "work";
+
+### build/gate.chunk.d.ts#KernelLogRead
+export interface KernelLogRead {
+  readonly at: string;
+  readonly hours: number;
+  readonly lines: number;
+  readonly segfaults: number;
+  readonly machineChecks: number;
+  readonly edac: number;
+}
+
+### build/gate.chunk.d.ts#LOG_AGE_MINUTES
+export declare const LOG_AGE_MINUTES = 60;
+
+### build/gate.chunk.d.ts#LOG_WINDOW_HOURS
+export declare const LOG_WINDOW_HOURS = 24;
+
+### build/gate.chunk.d.ts#MemoryTest
+export interface MemoryTest {
+  readonly date: string;
+  readonly result: "pass" | "fail";
+  readonly tool?: string | undefined;
+}
+
+### build/gate.chunk.d.ts#SAMPLE_HEALTH
+export declare const SAMPLE_HEALTH: HealthLayer;
+
+### build/gate.chunk.d.ts#SAMPLE_HEALTH_NOW
+export declare const SAMPLE_HEALTH_NOW = "2026-11-16T12:00:00Z";
+
+### build/gate.chunk.d.ts#admitHost
+export declare function admitHost(stack: Stack, layer: HealthLayer | undefined, host: string, use: HostUse, options: HealthOptions): void;
+
+### build/gate.chunk.d.ts#checkHealth
+export declare function checkHealth(layer: HealthLayer, stack: Stack, options: HealthOptions): HealthFault[];
+
+### build/gate.chunk.d.ts#healthyHosts
+export declare function healthyHosts(stack: Stack, layer: HealthLayer | undefined, options: HealthOptions): string[];
+
+### build/gate.chunk.d.ts#hostFaults
+export declare function hostFaults(stack: Stack, layer: HealthLayer | undefined, host: string, options: HealthOptions): HealthFault[];
+
+### build/gate.chunk.d.ts#joinHealth
+export declare function joinHealth(pieces: readonly LayerPiece<HealthLayer>[]): LayerParse<HealthLayer>;
+
+### build/gate.chunk.d.ts#withHealthLayer
+export declare function withHealthLayer(stack: Stack, layer: HealthLayer): Stack;
+
+### build/gate.chunk.d.ts#withHostHealth
+export declare function withHostHealth(layer: HealthLayer | undefined, record: HostHealth): HealthLayer;
+
+### build/health-procedures.d.ts#HEALTH_ATTRIBUTES
+export declare const HEALTH_ATTRIBUTES: {
+  readonly method: "rpc.method";
+  readonly errorType: "error.type";
+  readonly outcome: "stack.host.outcome";
+  readonly host: "stack.host.id";
+  readonly use: "stack.host.use";
+  readonly codes: "stack.host.fault.codes";
+  readonly lines: "stack.host.log.lines";
+  readonly segfaults: "stack.host.log.segfaults";
+  readonly machineChecks: "stack.host.log.machine_checks";
+  readonly edac: "stack.host.log.edac";
+};
+
+### build/health-procedures.d.ts#HEALTH_DURATION
+export declare const HEALTH_DURATION = "stack.host.duration";
+
+### build/health-procedures.d.ts#HEALTH_SCOPE
+export declare const HEALTH_SCOPE = "@mark1russell7/stack-feeds/health";
+
+### build/health-procedures.d.ts#HostHealthOptions
+export interface HostHealthOptions {
+  readonly now?: (() => Date) | undefined;
+}
+
+### build/health-procedures.d.ts#HostProbeError
+export declare class HostProbeError extends Error {
+  override readonly name: string;
+  readonly code: "HOST_PROBE_FAILED";
+}
+
+### build/health-procedures.d.ts#createHostHealthModule
+export declare function createHostHealthModule(settings?: HostHealthOptions): ProcedureModule;
+
+### build/health-procedures.d.ts#createHostHealthProcedures
+export declare function createHostHealthProcedures(settings?: HostHealthOptions): AnyProcedure[];
+
+### build/health.d.ts#KernelFault
+export type KernelFault = "segfault" | "machine-check" | "edac";
+
+### build/health.d.ts#KernelLogCounts
+export interface KernelLogCounts {
+  readonly lines: number;
+  readonly segfaults: number;
+  readonly machineChecks: number;
+  readonly edac: number;
+}
+
+### build/health.d.ts#countKernelLog
+export declare function countKernelLog(log: string): KernelLogCounts;
+
+### build/health.d.ts#kernelFault
+export declare function kernelFault(line: string): KernelFault | undefined;
 
 ### build/index.d.ts#FEED_CODES
 export declare const FEED_CODES: readonly ["feed-duplicate", "feed-days", "feed-scope", "key-feed", "key-part", "key-duplicate", "ignore-feed", "ignore-date", "ignore-part", "read-feed", "read-date", "feed-none", "feed-old", "feed-unknown", "feed-outside", "feed-gone", "ignore-unused", "ignore-old"];
@@ -146,17 +357,91 @@ export type FeedReadsParse = {
   readonly errors: readonly string[];
 };
 
+### build/schema.d.ts#HealthParse
+export type HealthParse = {
+  readonly ok: true;
+  readonly layer: HealthLayer;
+} | {
+  readonly ok: false;
+  readonly errors: readonly string[];
+};
+
+### build/schema.d.ts#HostAdmitInput
+export interface HostAdmitInput extends HostLimitsInput {
+  readonly stack: Stack;
+  readonly host: string;
+  readonly use: HostUse;
+  readonly kernelLog?: KernelLogRead | undefined;
+}
+
+### build/schema.d.ts#HostAdmitOutput
+export interface HostAdmitOutput {
+  readonly host: string;
+  readonly use: HostUse;
+  readonly record: HostHealth;
+}
+
+### build/schema.d.ts#HostHealthyInput
+export interface HostHealthyInput extends HostLimitsInput {
+  readonly stack: Stack;
+}
+
+### build/schema.d.ts#HostHealthyOutput
+export interface HostHealthyOutput {
+  readonly hosts: readonly string[];
+}
+
+### build/schema.d.ts#HostLimitsInput
+export interface HostLimitsInput {
+  readonly logMinutes?: number | undefined;
+  readonly memoryDays?: number | undefined;
+}
+
+### build/schema.d.ts#HostProbeInput
+export interface HostProbeInput {
+  readonly host: string;
+  readonly ssh?: string | undefined;
+  readonly timeout?: number | undefined;
+}
+
 ### build/schema.d.ts#feedReadsSchema
 export declare const feedReadsSchema: z.ZodType<readonly FeedRead[]>;
 
 ### build/schema.d.ts#feedSchema
 export declare const feedSchema: z.ZodType<FeedLayer>;
 
+### build/schema.d.ts#healthSchema
+export declare const healthSchema: z.ZodType<HealthLayer>;
+
+### build/schema.d.ts#hostAdmitInputSchema
+export declare const hostAdmitInputSchema: z.ZodType<HostAdmitInput>;
+
+### build/schema.d.ts#hostAdmitOutputSchema
+export declare const hostAdmitOutputSchema: z.ZodType<HostAdmitOutput>;
+
+### build/schema.d.ts#hostHealthSchema
+export declare const hostHealthSchema: z.ZodType<HostHealth>;
+
+### build/schema.d.ts#hostHealthyInputSchema
+export declare const hostHealthyInputSchema: z.ZodType<HostHealthyInput>;
+
+### build/schema.d.ts#hostHealthyOutputSchema
+export declare const hostHealthyOutputSchema: z.ZodType<HostHealthyOutput>;
+
+### build/schema.d.ts#hostProbeInputSchema
+export declare const hostProbeInputSchema: z.ZodType<HostProbeInput>;
+
+### build/schema.d.ts#kernelLogSchema
+export declare const kernelLogSchema: z.ZodType<KernelLogRead>;
+
 ### build/schema.d.ts#parseFeedReads
 export declare function parseFeedReads(value: unknown): FeedReadsParse;
 
 ### build/schema.d.ts#parseFeeds
 export declare function parseFeeds(value: unknown): FeedParse;
+
+### build/schema.d.ts#parseHealth
+export declare function parseHealth(value: unknown): HealthParse;
 
 ### build/states.chunk.d.ts#FeedOptions
 export interface FeedOptions {

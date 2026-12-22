@@ -20,6 +20,7 @@
     "freshness",
     "reconcile",
     "gate",
+    "host-health",
     "system-stack"
   ],
   "type": "module",
@@ -29,6 +30,8 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
     "./add-on": "./src/add-on.ts",
+    "./health": "./src/health.ts",
+    "./health-procedures": "./src/health-procedures.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -44,8 +47,38 @@
     "@mark1russell7/system-stack": "workspace:*",
     "zod": "^4.6.7"
   },
+  "peerDependencies": {
+    "@mark1russell7/otel-ts": "^0.16.9",
+    "@opentelemetry/api": "^1.10.0",
+    "@procedures/client": "^0.73.0",
+    "@procedures/shell": "^0.73.0"
+  },
+  "peerDependenciesMeta": {
+    "@mark1russell7/otel-ts": {
+      "optional": true
+    },
+    "@opentelemetry/api": {
+      "optional": true
+    },
+    "@procedures/client": {
+      "optional": true
+    },
+    "@procedures/shell": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@mark1russell7/cue": "^2.0.0",
+    "@mark1russell7/otel-ts": "^0.16.9",
+    "@mark1russell7/rigor-testkit": "^0.2.16",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/api-logs": "^0.223.0",
+    "@opentelemetry/context-async-hooks": "^3.2.0",
+    "@opentelemetry/sdk-logs": "^3.2.0",
+    "@opentelemetry/sdk-metrics": "^3.2.0",
+    "@opentelemetry/sdk-trace": "^3.2.0",
+    "@procedures/client": "^0.73.0",
+    "@procedures/shell": "^0.73.0",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.3",
     "fast-check": "^4.10.2",
@@ -75,6 +108,16 @@
         "types": "./build/add-on.d.ts",
         "import": "./build/add-on.js",
         "default": "./build/add-on.js"
+      },
+      "./health": {
+        "types": "./build/health.d.ts",
+        "import": "./build/health.js",
+        "default": "./build/health.js"
+      },
+      "./health-procedures": {
+        "types": "./build/health-procedures.d.ts",
+        "import": "./build/health-procedures.js",
+        "default": "./build/health-procedures.js"
       },
       "./package.json": "./package.json"
     }
