@@ -2,7 +2,7 @@
 // Each generator gives plain data, so a failed property shows the smallest stack and layer that break it.
 import { STACK_SCHEMA, type Need, type Stack } from "@mark1russell7/system-stack";
 import fc from "fast-check";
-import { SETUP_SCHEMA, type Profile, type SetupCode, type SetupLayer, type SetupText, type Step } from "../src/index.ts";
+import { SETUP_SCHEMA, type Instance, type Profile, type SetupCode, type SetupLayer, type SetupText, type Step, type Template } from "../src/index.ts";
 
 /** A stack and a setup layer for it. */
 export interface Setup {
@@ -158,6 +158,33 @@ export function setups(options: SetupOptions): fc.Arbitrary<Setup> {
   });
 }
 
+/**
+ * This function gives the same layer with a template and an instance in place of each profile. Each string of a step is a parameter, but for
+ * the `id`, the `kind` and the package manager. Each profile `name` becomes the template `name` with the instance `i`, a number.
+ */
+export function asTemplates(layer: SetupLayer): SetupLayer {
+  const templates: Template[] = [];
+  const instances: Instance[] = [];
+  for (const [at, profile] of layer.profiles.entries()) {
+    const values: Record<string, string> = {};
+    const lift = (value: unknown, key = ""): unknown => {
+      if (typeof value === "string") {
+        if (key === "id" || key === "kind" || key === "manager") return value;
+        const name = `p${String(Object.keys(values).length)}`;
+        values[name] = value;
+        return { $param: name };
+      }
+      if (Array.isArray(value)) return value.map((item) => lift(item));
+      if (typeof value !== "object" || value === null) return value;
+      return Object.fromEntries(Object.entries(value).map(([field, item]) => [field, lift(item, field)]));
+    };
+    const steps = lift(profile.steps) as Template["steps"];
+    templates.push({ name: profile.name, part: profile.part, parameters: Object.keys(values).map((name) => ({ name })), steps });
+    instances.push({ name: `i${String(at)}`, templates: [profile.name], hosts: profile.hosts, values });
+  }
+  return { ...layer, profiles: [], templates, instances };
+}
+
 /** A change that breaks a layer, and the code of the fault that the gate must give for it. */
 export interface Break {
   readonly code: SetupCode;
@@ -169,6 +196,13 @@ const withStep = (code: SetupCode, step: Step): Break => withProfile(code, { nam
 
 function withProfile(code: SetupCode, ...profiles: readonly Profile[]): Break {
   return { code, change: ({ stack, layer }) => ({ stack, layer: { ...layer, profiles: [...layer.profiles, ...profiles] } }) };
+}
+
+/** This function gives a break that adds a template with one parameter, one time or more, and one instance of it. */
+function withInstance(code: SetupCode, change: Partial<Instance>, times = 1): Break {
+  const template: Template = { name: "broken", part: "host-a", parameters: [{ name: "name" }], steps: [{ kind: "file", id: "x", path: { $text: ["/etc/", { $param: "name" }] }, text: "text" }] };
+  const instance: Instance = { name: "one", templates: ["broken"], hosts: ["host-a"], values: { name: "x" }, ...change };
+  return { code, change: ({ stack, layer }) => ({ stack, layer: { ...layer, templates: Array.from({ length: times }, () => template), instances: [instance] } }) };
 }
 
 const text = "text";
@@ -222,6 +256,14 @@ export const BREAKS: readonly Break[] = [
       },
     }),
   },
+  withInstance("setup-template", { templates: ["no-template"] }),
+  withInstance("setup-template-twice", {}, 2),
+  withInstance("setup-parameter", { values: {} }),
+  withInstance("setup-parameter", { values: { name: "x", other: "x" } }),
+  withInstance("setup-name", { name: "bad name" }),
+  // The gate examines a step with the values of its instance.
+  withInstance("setup-path", { values: { name: "../x" } }),
+  withInstance("setup-host", { hosts: ["no-host"] }),
   { code: "setup-variable-twice", change: ({ stack, layer }) => ({ stack, layer: { ...layer, variables: [...(layer.variables ?? []), { name: "FIRST" }] } }) },
   { code: "setup-system-twice", change: ({ stack, layer }) => ({ stack, layer: { ...layer, systems: HOSTS.flatMap((host) => [host, host]).map((host) => ({ host, system: "debian" as const })) } }) },
 ];

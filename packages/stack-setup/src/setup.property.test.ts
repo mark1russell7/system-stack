@@ -3,8 +3,9 @@ import { seedOf } from "@mark1russell7/rigor-generators";
 import { checkRelations, invariant } from "@mark1russell7/rigor-testkit/metamorphic";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { BREAKS, HOSTS, setups, type Setup } from "../test/layers.ts";
+import { asTemplates, BREAKS, HOSTS, setups, type Setup } from "../test/layers.ts";
 import { checkSetup, hasSetupError } from "./check.ts";
+import { expandSetup } from "./expand.ts";
 import { hostProfiles, profileOrder } from "./order.ts";
 import { parseSetup } from "./schema.ts";
 import { setupScript } from "./script.ts";
@@ -134,6 +135,24 @@ describe("the order of the profiles", () => {
       runs("stack-setup/cycle-names", 300),
     );
     expect(found).toBeGreaterThan(20);
+  });
+});
+
+describe("a template with one instance", () => {
+  it("gives the script of the plain profile, with a parameter in each string of its steps", () => {
+    let parameters = 0;
+    fc.assert(
+      fc.property(setups({ place: PLACE }), ({ stack, layer }) => {
+        const read = parseSetup(JSON.parse(JSON.stringify(asTemplates(layer))));
+        if (!read.ok) throw new Error(read.errors.join("\n"));
+        parameters += (read.layer.templates ?? []).reduce((sum, template) => sum + template.parameters.length, 0);
+        const plain = { ...layer, profiles: layer.profiles.map((profile, at) => ({ ...profile, name: `${profile.name}-i${String(at)}` })) };
+        expect(expandSetup(read.layer)).toEqual(plain);
+        for (const host of HOSTS) expect(setupScript(read.layer, stack, host)).toEqual(setupScript(plain, stack, host));
+      }),
+      runs("stack-setup/templates", 200),
+    );
+    expect(parameters).toBeGreaterThan(200);
   });
 });
 
