@@ -553,12 +553,21 @@ importers:
       '@mark1russell7/cue':
         specifier: ^2.0.0
         version: 2.1.5
+      '@mark1russell7/rigor-generators':
+        specifier: ^0.2.4
+        version: 0.2.10
+      '@mark1russell7/rigor-testkit':
+        specifier: ^0.2.17
+        version: 0.2.17(fast-check@4.11.0)(vitest@5.1.2)
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.11
       '@vitest/coverage-v8':
         specifier: ^5.0.3
         version: 5.1.2(vitest@5.1.2)
+      fast-check:
+        specifier: ^4.10.2
+        version: 4.11.0
       tsdown:
         specifier: ^0.23.1
         version: 0.23.8(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
@@ -568,6 +577,9 @@ importers:
       vitest:
         specifier: ^5.0.3
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.1
 
   packages/stack-spend:
     dependencies:
@@ -1163,6 +1175,43 @@ packages:
   '@mark1russell7/rigor-statistics@0.2.42':
     resolution: {integrity: sha512-u/C8EoqbIQk0lbb79lFaVOL0LzdvTo/T2BoPc+gwfMQsshsZ6dXDiCcyTjMC1CanpZEByV5ocNeaWaiE+z1wtA==}
     engines: {node: '>=22'}
+
+  '@mark1russell7/rigor-testkit@0.2.17':
+    resolution: {integrity: sha512-8a53fkEuwTrjcZdeeIZN3cdSxIfCQIGF5XkiBrP70U+WhBW32Qo7vrV2fKAMqZifkEIKQArWzT178ho+VlPZeA==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      '@mark1russell7/rigor-chaos': ^0.5.0
+      '@mark1russell7/rigor-proxy': ^0.5.3
+      '@opentelemetry/api': ^1.10.0
+      '@opentelemetry/api-logs': ^0.213.0 || ^0.223.0
+      '@opentelemetry/sdk-logs': ^3.0.0
+      '@opentelemetry/sdk-metrics': ^3.0.0
+      '@opentelemetry/sdk-trace': ^3.0.0
+      fast-check: ^4.0.0
+      ltx: ^3.1.2
+      vitest: ^5.0.0
+    peerDependenciesMeta:
+      '@mark1russell7/rigor-chaos':
+        optional: true
+      '@mark1russell7/rigor-proxy':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+      '@opentelemetry/api-logs':
+        optional: true
+      '@opentelemetry/sdk-logs':
+        optional: true
+      '@opentelemetry/sdk-metrics':
+        optional: true
+      '@opentelemetry/sdk-trace':
+        optional: true
+      fast-check:
+        optional: true
+      ltx:
+        optional: true
+      vitest:
+        optional: true
 
   '@mark1russell7/service@0.8.20':
     resolution: {integrity: sha512-8yo1hu4MMXCdzRk43tSvB1xqb9MBgOqAmKisspOGszqsRCZVjdmSbZ1Hgli6RtE5jrF7I7eaGEQLHADnhxxHGQ==}
@@ -2819,6 +2868,14 @@ snapshots:
   '@mark1russell7/rigor-statistics@0.2.42':
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.10
+
+  '@mark1russell7/rigor-testkit@0.2.17(fast-check@4.11.0)(vitest@5.1.2)':
+    dependencies:
+      '@mark1russell7/files': 0.0.13
+      '@mark1russell7/rigor-generators': 0.2.10
+    optionalDependencies:
+      fast-check: 4.11.0
+      vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   '@mark1russell7/service@0.8.20(zod@4.6.7)':
     dependencies:

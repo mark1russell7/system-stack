@@ -322,6 +322,14 @@ The workflow `debian-image` prepares the netinst ISO of Debian for an install wi
 - The loader waits 60 seconds for the stick. With no stick, the installer asks each question, and it erases no disk without a question.
 - The loader removes the carriage returns of a file that Windows wrote.
 
+## The property tests
+
+The tests `src/*.property.test.ts` make stacks and layers from a seed. The name of each property gives its seed, so each run has the same cases.
+
+- A layer with no error gives a script. A layer with an error gives its faults and no script.
+- The order has each profile of a host one time, after each profile whose part it needs.
+- The script runs with `sh` on a false host in a temporary folder. The second start changes nothing, and the mode `check` changes nothing.
+
 ## The test on a host
 
 A unit test cannot tell if a shell operates the script correctly. The test `e2e/setup.e2e.ts` starts a script on a CI runner, which is a new machine for each job.
