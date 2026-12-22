@@ -11,16 +11,17 @@
  * - The bin `rigor-stamp` of rigor-bench gives the stamp of a checkout from `bench/stamp.json` and compares two stamps (the action `stamp-gate` of `bench.yml`).
  *
  * `read` writes the report to the step summary and the gate line as an annotation. With `--enforce`, a gate that is not `pass` exits with 1.
+ * The variable `GATE_RECORD_DIR` names the folder of the gate record. Without it, `read` writes no record.
  */
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { gateLine, gateOf, writeGateLine, writeGateVerdict } from "@mark1russell7/rigor-bench";
+import { gateLine, gateOf, gateRecord, gateRunPlace, writeGateLine, writeGateRecord, writeGateVerdict } from "@mark1russell7/rigor-bench";
 import { freshArms } from "@mark1russell7/rigor-bench/fresh";
 import { configStamp, stampConfig, stampRecord } from "@mark1russell7/rigor-bench/stamp-gate";
 import { BENCH_CASES, BENCH_SEED } from "./inputs.ts";
-import { AA_ARM, AA_CASE, FREEZE_WINDOW, freezeLimits, jobGate, jobRead, limitFaults, readReport, RECORD_SCHEMA, recordFaults, runCases, runGate, stampNote, type FrozenLimits, type JobGate, type JobRecord } from "./read.ts";
+import { AA_ARM, AA_CASE, FREEZE_WINDOW, freezeLimits, jobGate, jobRead, limitFaults, readReport, RECORD_SCHEMA, recordCases, recordFaults, runCases, runGate, stampNote, type FrozenLimits, type JobGate, type JobRecord } from "./read.ts";
 
 /** The rounds of one job: 4 times the count of arms (the cases and the A/A copy), so the order of `armOrder` is balanced. */
 export const JOB_ROUNDS: number = 4 * (BENCH_CASES.length + 1);
@@ -141,7 +142,10 @@ function read(args: Record<string, string | boolean | undefined>): number {
   const gate = runGate(gates);
   const enforced = args["enforce"] === true;
   const models = [...new Set(reads.map((item) => item.cpu))].map((model) => ({ model, jobs: reads.filter((item) => item.cpu === model).length }));
-  writeGateLine(gateLine(runCases(gates), { title: "independentStop and bestEndurance cost", enforced, reason: gate.reason, models }));
+  const cases = runCases(gates);
+  const title = "independentStop and bestEndurance cost";
+  writeGateLine(gateLine(cases, { title, enforced, reason: gate.reason, models }));
+  writeGateRecord(gateRecord({ gate: "stack-endurance-independent", title, enforced, at: new Date(), ...gateRunPlace(process.env), cases: recordCases(cases) }));
   if (enforced) writeGateVerdict(gate.outcome);
   process.stdout.write(`gate: ${gate.outcome}. ${gate.reason}\n`);
   return enforced && gate.outcome !== "pass" ? 1 : 0;

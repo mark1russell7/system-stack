@@ -1,4 +1,4 @@
-import { CEILING_ONLY, runLimit } from "@mark1russell7/rigor-bench";
+import { CEILING_ONLY, gateRecord, runLimit } from "@mark1russell7/rigor-bench";
 import type { ArmProcess, BenchEnv, FreshRecord } from "@mark1russell7/rigor-bench/fresh";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -35,6 +35,7 @@ import {
   UNCOVERED_GROUP,
   readReport,
   RECORD_SCHEMA,
+  recordCases,
   recordFaults,
   runCases,
   runGate,
@@ -337,6 +338,30 @@ describe("the groups of a run", () => {
     const m12 = groupCases(run, "m12").filter((group) => group.outcome === "beyond");
     expect(m12.map((group) => [group.cpu, isLone(group)])).toEqual([["cpu-a", true], ["cpu-c", true]]);
     expect(runGate(run).outcome).toBe("block");
+  });
+
+  it("give the gate record the value and the limit of the group nearest to its limit", () => {
+    const run = runCases(gates([jobRecord("a-1", 1.4), jobRecord("a-2", 1.45), jobRecord("b-1", 0.6, () => 1, B)]));
+    const cases = recordCases(run);
+    expect(cases.map((item) => [item.case, item.outcome, item.unit])).toEqual(IDS.map((id) => [id, "beyond", "ms"]));
+    const group = run[0]?.groups.find((item) => item.cpu === "cpu-a");
+    expect(cases[0]).toMatchObject({ value: group?.ms, limit: group?.limit });
+    expect(group?.ms).toBeGreaterThan(group?.limit ?? 0);
+  });
+
+  it("do not give the gate record the value of a lone job beyond with no cover", () => {
+    const run = runCases(gates([jobRecord("a-1", 1.5), jobRecord("b-1", 0.6, () => 1, B), jobRecord("b-2", 0.6, () => 1, B)]));
+    expect(run.every((item) => item.uncovered.length === 1)).toBe(true);
+    for (const item of recordCases(run)) {
+      expect(item.outcome).toBe("within");
+      expect(item.value).toBeLessThan(item.limit ?? 0);
+    }
+  });
+
+  it("give the gate record no value for a case that no group reads", () => {
+    const cases = recordCases(runCases([]));
+    expect(cases).toEqual(IDS.map((id) => ({ case: id, outcome: "cannot decide", unit: "ms" })));
+    expect(gateRecord({ gate: "x", title: "x", enforced: true, at: new Date(0), cases }).outcome).toBe("no read");
   });
 
   it("replay only the runs that keep all their jobs in the file", () => {

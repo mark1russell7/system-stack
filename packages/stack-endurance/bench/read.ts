@@ -15,7 +15,7 @@
  * - A group of 2 jobs or more that is beyond also needs cover when its lowest value is in the shared range (`inSharedRange`).
  * - Some jobs of the freeze share their run with another job of their model. The shared range is up to the worst value of these jobs (`sharedWorst`).
  */
-import { aaStats, CEILING_ONLY, gateOf, limitOnModel, modelRuns, modelTable, recentRuns, runLimit, type CaseAaStat, type Gate, type LimitOutcome, type ModelTable, type RunLimit, type RunValue } from "@mark1russell7/rigor-bench";
+import { aaStats, CEILING_ONLY, gateOf, limitOnModel, modelRuns, modelTable, recentRuns, runLimit, type CaseAaStat, type Gate, type GateRecordCase, type LimitOutcome, type ModelTable, type RunLimit, type RunValue } from "@mark1russell7/rigor-bench";
 import { armTimes, type ArmProcess, type BenchEnv, type FreshRecord } from "@mark1russell7/rigor-bench/fresh";
 import { BENCH_CASES, BENCH_SEED, caseId } from "./inputs.ts";
 import { stampChanges, type StampRecord } from "@mark1russell7/rigor-bench/stamp-gate";
@@ -760,6 +760,22 @@ export function runCases(gates: readonly JobGate[]): RunCase[] {
 /** This function gives the gate of a run: `gateOf` over the outcome of each case in `runCases`. */
 export function runGate(gates: readonly JobGate[]): Gate {
   return gateOf(runCases(gates));
+}
+
+/**
+ * This function gives the cases of the gate record of a run, in milliseconds.
+ *
+ * - The value and the limit of a case come from the group that is the nearest to its limit, or the farthest above it.
+ * - A lone job beyond with no cover does not block its case (`covered`), so its value does not count when another group reads the case.
+ * - A case that no group reads has no value and no limit.
+ */
+export function recordCases(cases: readonly RunCase[]): GateRecordCase[] {
+  return cases.map((item) => {
+    const counted = item.groups.filter((group) => !item.uncovered.includes(group));
+    const groups = counted.length === 0 ? item.groups : counted;
+    const worst = groups.reduce<GroupCase | undefined>((most, group) => (most === undefined || group.ms / group.limit > most.ms / most.limit ? group : most), undefined);
+    return { case: item.case, outcome: item.outcome, ...(worst === undefined ? {} : { value: worst.ms, limit: worst.limit }), unit: "ms" };
+  });
 }
 
 /** The title of the column of the gate of each job in the report. It is the gate of the job alone: the gate of the run reads the groups. */
