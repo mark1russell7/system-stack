@@ -116,6 +116,25 @@ tofuSchema: build/schema.d.ts#tofuSchema
 
 tofuAddOn: build/add-on.d.ts#tofuAddOn
 
+## ./tailnet (build/tailnet.d.ts): names
+
+SAMPLE_TAILNET: build/tailnet.d.ts#SAMPLE_TAILNET
+TAILNET_CODES: build/tailnet.d.ts#TAILNET_CODES
+TailnetAccess: build/tailnet.d.ts#TailnetAccess
+TailnetCode: build/tailnet.d.ts#TailnetCode
+TailnetFault: build/tailnet.d.ts#TailnetFault
+TailnetFlow: build/tailnet.d.ts#TailnetFlow
+TailnetGrant: build/tailnet.d.ts#TailnetGrant
+TailnetPolicy: build/tailnet.d.ts#TailnetPolicy
+TailnetProtocol: build/tailnet.d.ts#TailnetProtocol
+TailnetResult: build/tailnet.d.ts#TailnetResult
+TailnetTag: build/tailnet.d.ts#TailnetTag
+TailnetTest: build/tailnet.d.ts#TailnetTest
+tailnetAllows: build/tailnet.d.ts#tailnetAllows
+tailnetPolicy: build/tailnet.d.ts#tailnetPolicy
+tailnetResource: build/tailnet.d.ts#tailnetResource
+tailnetTagsOf: build/tailnet.d.ts#tailnetTagsOf
+
 ## Declarations
 
 ### build/add-on.d.ts#tofuAddOn
@@ -549,3 +568,89 @@ export declare const planSchema: z.ZodType<TofuPlan>;
 
 ### build/schema.d.ts#tofuSchema
 export declare const tofuSchema: z.ZodType<TofuLayer>;
+
+### build/tailnet.d.ts#SAMPLE_TAILNET
+export declare const SAMPLE_TAILNET: TailnetAccess;
+
+### build/tailnet.d.ts#TAILNET_CODES
+export declare const TAILNET_CODES: readonly ["tailnet-part", "tailnet-tag", "tailnet-twice", "tailnet-port", "tailnet-accept", "tailnet-open", "tailnet-unknown", "tailnet-no-refused"];
+
+### build/tailnet.d.ts#TailnetAccess
+export interface TailnetAccess {
+  readonly owners: readonly string[];
+  readonly tags: readonly TailnetTag[];
+  readonly flows: readonly TailnetFlow[];
+  readonly refused?: readonly TailnetFlow[] | undefined;
+}
+
+### build/tailnet.d.ts#TailnetCode
+export type TailnetCode = (typeof TAILNET_CODES)[number];
+
+### build/tailnet.d.ts#TailnetFault
+export interface TailnetFault extends Fault {
+  readonly code: TailnetCode;
+}
+
+### build/tailnet.d.ts#TailnetFlow
+export interface TailnetFlow {
+  readonly from: string;
+  readonly to: string;
+  readonly port: number;
+  readonly proto?: TailnetProtocol | undefined;
+}
+
+### build/tailnet.d.ts#TailnetGrant
+export interface TailnetGrant {
+  readonly src: readonly string[];
+  readonly dst: readonly string[];
+  readonly ip?: readonly string[] | undefined;
+  readonly [field: string]: unknown;
+}
+
+### build/tailnet.d.ts#TailnetPolicy
+export interface TailnetPolicy {
+  readonly tagOwners?: Readonly<Record<string, readonly string[]>> | undefined;
+  readonly grants?: readonly TailnetGrant[] | undefined;
+  readonly tests?: readonly TailnetTest[] | undefined;
+  readonly [field: string]: unknown;
+}
+
+### build/tailnet.d.ts#TailnetProtocol
+export type TailnetProtocol = "tcp" | "udp";
+
+### build/tailnet.d.ts#TailnetResult
+export type TailnetResult = {
+  readonly ok: true;
+  readonly policy: TailnetPolicy;
+  readonly faults: readonly TailnetFault[];
+} | {
+  readonly ok: false;
+  readonly faults: readonly TailnetFault[];
+};
+
+### build/tailnet.d.ts#TailnetTag
+export interface TailnetTag {
+  readonly part: string;
+  readonly tag: string;
+}
+
+### build/tailnet.d.ts#TailnetTest
+export interface TailnetTest {
+  readonly src: string;
+  readonly proto?: string | undefined;
+  readonly accept?: readonly string[] | undefined;
+  readonly deny?: readonly string[] | undefined;
+  readonly [field: string]: unknown;
+}
+
+### build/tailnet.d.ts#tailnetAllows
+export declare function tailnetAllows(policy: TailnetPolicy, from: string, to: string, port: number, proto?: TailnetProtocol): boolean | undefined;
+
+### build/tailnet.d.ts#tailnetPolicy
+export declare function tailnetPolicy(access: TailnetAccess, stack: Stack, base?: TailnetPolicy): TailnetResult;
+
+### build/tailnet.d.ts#tailnetResource
+export declare function tailnetResource(part: string, policy: TailnetPolicy): Resource;
+
+### build/tailnet.d.ts#tailnetTagsOf
+export declare function tailnetTagsOf(access: TailnetAccess, stack: Stack, part: string): string[];

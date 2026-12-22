@@ -25,6 +25,7 @@ A gate that cannot read its input does not pass. An account with no budget is a 
 | `@mark1russell7/stack-tofu` | The records of a layer, the queries, the cost of each account, the gate, the generator, the gate of a plan and a sample. |
 | `@mark1russell7/stack-tofu/schema` | `tofuSchema` and `planSchema`, the zod schemas of a layer and of a plan, with `parseTofu` and `parsePlan`. |
 | `@mark1russell7/stack-tofu/add-on` | `tofuAddOn`, the add-on in the form of the layer contract of the core. |
+| `@mark1russell7/stack-tofu/tailnet` | `tailnetPolicy`, the access rules of a Tailscale network from the records, with a policy test. |
 
 The root entry has no schema library. Thus a page that only shows a document gets no zod.
 
@@ -470,6 +471,41 @@ joinTofu([
 The add-on of the entry `/add-on` has the function as `join`. `joinStacks` of the core uses it for a stack in two or more documents, and the gate `checkTofu` examines the joined layer afterward.
 
 The generator sorts the records. Thus it gives the same text of the file for each division of the records into fragments.
+
+## The access rules of a Tailscale network
+
+The entry `/tailnet` gives the policy of a tailnet from the records of a stack. Nobody writes a grant by hand.
+
+```ts
+import { SAMPLE_STACK } from "@mark1russell7/system-stack";
+import { tailnetPolicy } from "@mark1russell7/stack-tofu/tailnet";
+
+const access = {
+  owners: ["autogroup:admin"],
+  tags: [{ part: "home-host", tag: "tag:home" }, { part: "cloud-host", tag: "tag:cloud" }],
+  flows: [{ from: "program-home", to: "program-cloud", port: 4318 }],
+  refused: [{ from: "program-home", to: "cloud-host", port: 22 }],
+};
+const result = tailnetPolicy(access, SAMPLE_STACK);
+// result.policy.grants => [{ src: ["tag:home"], dst: ["tag:cloud"], ip: ["tcp:4318"] }]
+// result.policy.tests => [{ src: "tag:home", proto: "tcp", accept: ["tag:cloud:4318"], deny: ["tag:cloud:22"] }]
+```
+
+- A flow can name a service. The grant goes to the tags of the hosts that the service needs. Thus a service that moves takes its grants with it.
+- Each flow gives an `accept` line of a policy test, and each refused access gives a `deny` line. Tailscale starts these tests when it saves a policy.
+- `tailnetPolicy` examines the same lines first. When a line fails, it gives the faults and no policy.
+- A policy is one text for the full tailnet. Give the current policy as the third argument, as JSON with no comments. Its rules stay, and the rules of the records come after them.
+- `tailnetAllows` tells if a policy gives one access. It gives `undefined` when a rule has an address, a name or a posture check, or for the older block `acls`.
+
+| Code | The fault |
+| --- | --- |
+| `tailnet-part`, `tailnet-tag` | A record names no part of the stack, a tag does not have its form, or a part has no host with a tag. |
+| `tailnet-twice`, `tailnet-port` | A part has two tags, or a port is not an integer from 1 to 65535. |
+| `tailnet-open` | The policy gives an access that a record refuses. A wide grant of the current policy is a usual cause. |
+| `tailnet-accept`, `tailnet-unknown` | The policy does not give a flow, or its rules do not tell the answer. |
+| `tailnet-no-refused` | A warning: no record tells an access that the policy refuses to a source of a flow. |
+
+`tailnetResource(part, policy)` gives the policy as the resource `tailscale_acl` of a layer. The resource imports the current policy, and it has `keep`. Examine the plan before the apply, because the resource replaces the full policy.
 
 ## The add-on for one check of a stack
 

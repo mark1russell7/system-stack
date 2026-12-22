@@ -30,6 +30,7 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
     "./add-on": "./src/add-on.ts",
+    "./tailnet": "./src/tailnet.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -80,6 +81,11 @@
         "types": "./build/add-on.d.ts",
         "import": "./build/add-on.js",
         "default": "./build/add-on.js"
+      },
+      "./tailnet": {
+        "types": "./build/tailnet.d.ts",
+        "import": "./build/tailnet.js",
+        "default": "./build/tailnet.js"
       },
       "./package.json": "./package.json"
     }
