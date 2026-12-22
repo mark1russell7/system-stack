@@ -104,3 +104,21 @@ export function neededParts(stack: Stack, part: string): Set<string> {
   found.delete(part);
   return found;
 }
+
+/**
+ * This function gives the parts that a fault of a layer can be in. It reads the part itself and each part that it needs,
+ * and it keeps the kinds of the layer.
+ *
+ * - The layer is data, for example a layer of the entry `/catalog`. The core names no layer.
+ * - A need through an `any` list counts, because the fault can be in each copy.
+ * - An empty list tells that the records name no part of the layer. It does not tell that the fault touches nothing.
+ *
+ * @param stack - The stack.
+ * @param part - The `id` of the part with the fault, for example the service that a diagnosis examined.
+ * @param layer - The kinds of the parts of the layer.
+ * @returns The parts in the order of the stack.
+ */
+export function layerParts(stack: Stack, part: string, layer: { readonly kinds: readonly string[] }): Part[] {
+  const needed = neededParts(stack, part);
+  return [...partsById(stack).values()].filter((each) => (each.id === part || needed.has(each.id)) && layer.kinds.includes(each.kind));
+}
