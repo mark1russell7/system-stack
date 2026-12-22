@@ -188,6 +188,17 @@ await invokePath(["stack", "host", "admit"], { stack, host: "cloud-host", use: "
 - `stack.host.admit` is the gate. It fails with the code `HOST_REFUSED`. A `kernelLog` in its input replaces the read of the layer.
 - `stack.host.healthy` lists the hosts that pass.
 
+A program calls the two procedures before each copy and before each start of work. The function `replicate` of [`@mark1russell7/backup`](https://github.com/mark1russell7/backup) has the option `admit` for this gate. When the gate fails, the target gets no byte.
+
+```ts no-run
+await replicate(local, remote, {
+  admit: async () => {
+    const { kernelLog } = outputValue(await invokePath(["stack", "host", "probe"], { host, ssh }, { registry })) as HostHealth;
+    await invokePath(["stack", "host", "admit"], { stack, host, use: "copy", kernelLog }, { registry });
+  },
+});
+```
+
 Make sure that the user of the probe can read the log of the system. A member of the group `systemd-journal` can read it. If the user cannot read it, the probe fails with `HOST_PROBE_FAILED` and gives no record. A host that keeps its log only in memory loses the lines from before its last start.
 
 Each call has a span and a point in the histogram `stack.host.duration`. A failure and a refusal give an error record with the trace link.
