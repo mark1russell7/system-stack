@@ -24,7 +24,7 @@ const CHARACTERS = ["a", "b", " ", "'", '"', "$", "`", "\\", "%", "s", "\n", "\t
 export const literal: fc.Arbitrary<string> = fc.string({ unit: fc.constantFrom(...CHARACTERS), maxLength: 12 });
 
 /** A text of a step with literals and reads of the variables of a list. */
-const textOf = (names: readonly string[]): fc.Arbitrary<SetupText> => {
+const setupTextOf = (names: readonly string[]): fc.Arbitrary<SetupText> => {
   const read = fc.constantFrom(...names).map(($var) => ({ $var }));
   return fc.oneof(literal, read, fc.array(fc.oneof(literal, read), { maxLength: 4 }));
 };
@@ -48,11 +48,11 @@ type StepMaker = (number: number) => Step;
  * (`fake-host.ts`). Thus they have no service, no swap, no download and no archive. The end-to-end test in `e2e` starts those.
  */
 function safeSteps(place: Place): fc.Arbitrary<StepMaker>[] {
-  const file = fc.record({ text: textOf(PLAIN), mode: fc.constantFrom("644", "600", "0640", "755") }).map(
+  const file = fc.record({ text: setupTextOf(PLAIN), mode: fc.constantFrom("644", "600", "0640", "755") }).map(
     (item): StepMaker =>
       (n) => ({ kind: "file", id: `s${String(n)}`, path: `${place.root}/d${String(n)}/file`, owner: place.owner, group: place.group, ...item }),
   );
-  const secret = textOf(VARIABLES).map(
+  const secret = setupTextOf(VARIABLES).map(
     (text): StepMaker =>
       (n) => ({ kind: "file", id: `s${String(n)}`, path: `${place.root}/secret${String(n)}`, owner: place.owner, group: place.group, mode: "600", text }),
   );
@@ -70,7 +70,7 @@ function safeSteps(place: Place): fc.Arbitrary<StepMaker>[] {
     run: ["mkdir", `${place.root}/made${String(n)}`],
     check: ["test", "-d", `${place.root}/made${String(n)}`],
   }));
-  const input = textOf(VARIABLES).map(
+  const input = setupTextOf(VARIABLES).map(
     (text): StepMaker =>
       (n) => ({
         kind: "command",
@@ -97,7 +97,7 @@ function rootSteps(place: Place): fc.Arbitrary<StepMaker>[] {
     (mib): StepMaker =>
       (n) => ({ kind: "swap", id: `s${String(n)}`, path: `${place.root}/swap${String(n)}`, mib }),
   );
-  const service = fc.record({ unit: textOf(PLAIN), enable: fc.boolean() }).map(
+  const service = fc.record({ unit: setupTextOf(PLAIN), enable: fc.boolean() }).map(
     (item): StepMaker =>
       (n) => ({ kind: "service", id: `s${String(n)}`, name: `service${String(n)}`, ...item }),
   );
