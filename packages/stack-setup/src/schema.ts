@@ -83,7 +83,7 @@ function stepSchema<Value extends z.ZodType, Line extends z.ZodType, Text extend
     name: value,
     unit: text.optional(),
     state: z.enum(SERVICE_STATES).optional(),
-    reloadOn: z.array(z.string()).optional(),
+    reloadOn: z.array(line).readonly().optional(),
   });
 
   const archiveStep = z.strictObject({
