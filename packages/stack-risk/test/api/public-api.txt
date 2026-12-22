@@ -76,19 +76,19 @@ riskAddOn: build/add-on.d.ts#riskAddOn
 export declare function riskAddOn(options: RiskOptions): StackJoiner<RiskLayer>;
 
 ### build/check.chunk.d.ts#RISK_CODES
-declare const RISK_CODES: readonly ["goal-part", "goal-duplicate", "goal-survives", "goal-chance", "goal-within", "chance-part", "chance-duplicate", "chance-range", "chance-delay", "accept-part", "accept-stop", "accept-date", "stopped", "stop-set", "accept-old", "accept-unused", "chance-none", "chance-low", "no-read", "goal-hazard", "case-none", "case-low"];
+export declare const RISK_CODES: readonly ["goal-part", "goal-duplicate", "goal-survives", "goal-chance", "goal-within", "chance-part", "chance-duplicate", "chance-range", "chance-delay", "accept-part", "accept-stop", "accept-date", "stopped", "stop-set", "accept-old", "accept-unused", "chance-none", "chance-low", "no-read", "goal-hazard", "case-none", "case-low"];
 
 ### build/check.chunk.d.ts#RiskCode
-type RiskCode = (typeof RISK_CODES)[number];
+export type RiskCode = (typeof RISK_CODES)[number];
 
 ### build/check.chunk.d.ts#RiskFault
-interface RiskFault extends Fault {
+export interface RiskFault extends Fault {
   readonly code: RiskCode;
   readonly parts?: readonly string[] | undefined;
 }
 
 ### build/check.chunk.d.ts#RiskOptions
-interface RiskOptions {
+export interface RiskOptions {
   readonly today: string;
   readonly maxSets?: number | undefined;
   readonly maxSteps?: number | undefined;
@@ -97,7 +97,7 @@ interface RiskOptions {
 }
 
 ### build/check.chunk.d.ts#checkRisk
-declare function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions): RiskFault[];
+export declare function checkRisk(layer: RiskLayer, stack: Stack, options: RiskOptions): RiskFault[];
 
 ### build/index.d.ts#CaseChance
 export interface CaseChance {
@@ -204,7 +204,7 @@ export declare function worksChance(layer: RiskLayer, stack: Stack, part: string
 export declare function worstCase(results: readonly CaseChance[]): CaseChance | undefined;
 
 ### build/layer.chunk.d.ts#Accepted
-interface Accepted {
+export interface Accepted {
   readonly part: string;
   readonly stop: readonly string[];
   readonly reason: string;
@@ -212,7 +212,7 @@ interface Accepted {
 }
 
 ### build/layer.chunk.d.ts#Chance
-interface Chance {
+export interface Chance {
   readonly part: string;
   readonly works: number;
   readonly low?: number | undefined;
@@ -224,13 +224,13 @@ interface Chance {
 }
 
 ### build/layer.chunk.d.ts#DelayPoint
-interface DelayPoint {
+export interface DelayPoint {
   readonly within: number;
   readonly chance: number;
 }
 
 ### build/layer.chunk.d.ts#Goal
-interface Goal {
+export interface Goal {
   readonly part: string;
   readonly survives: number;
   readonly chance?: number | undefined;
@@ -239,7 +239,7 @@ interface Goal {
 }
 
 ### build/layer.chunk.d.ts#KindChance
-interface KindChance {
+export interface KindChance {
   readonly kind: string;
   readonly works: number;
   readonly low?: number | undefined;
@@ -251,10 +251,10 @@ interface KindChance {
 }
 
 ### build/layer.chunk.d.ts#RISK_SCHEMA
-declare const RISK_SCHEMA = "risk/1";
+export declare const RISK_SCHEMA = "risk/1";
 
 ### build/layer.chunk.d.ts#RiskLayer
-interface RiskLayer {
+export interface RiskLayer {
   readonly schema: typeof RISK_SCHEMA;
   readonly goals: readonly Goal[];
   readonly chances?: readonly Chance[] | undefined;
@@ -263,53 +263,53 @@ interface RiskLayer {
 }
 
 ### build/layer.chunk.d.ts#chancesByPart
-declare function chancesByPart(layer: RiskLayer): Map<string, Chance>;
+export declare function chancesByPart(layer: RiskLayer): Map<string, Chance>;
 
 ### build/layer.chunk.d.ts#delayFault
-declare function delayFault(chance: Chance): string | undefined;
+export declare function delayFault(chance: Chance): string | undefined;
 
 ### build/layer.chunk.d.ts#firstGoals
-declare function firstGoals(layer: RiskLayer): readonly Goal[];
+export declare function firstGoals(layer: RiskLayer): readonly Goal[];
 
 ### build/layer.chunk.d.ts#inTimeChance
-declare function inTimeChance(chance: Chance | undefined, within: number | undefined): number;
+export declare function inTimeChance(chance: Chance | undefined, within: number | undefined): number;
 
 ### build/layer.chunk.d.ts#intervalValid
-declare function intervalValid(record: {
+export declare function intervalValid(record: {
   readonly works: number;
   readonly low?: number | undefined;
   readonly high?: number | undefined;
 }): boolean;
 
 ### build/layer.chunk.d.ts#isChance
-declare function isChance(value: number): boolean;
+export declare function isChance(value: number): boolean;
 
 ### build/layer.chunk.d.ts#partChances
-declare function partChances(layer: RiskLayer, stack: Stack): Map<string, Chance>;
+export declare function partChances(layer: RiskLayer, stack: Stack): Map<string, Chance>;
 
 ### build/measured.chunk.d.ts#CHANCES_READ_SCHEMA
-declare const CHANCES_READ_SCHEMA = "chances-read/1";
+export declare const CHANCES_READ_SCHEMA = "chances-read/1";
 
 ### build/measured.chunk.d.ts#CHANCE_METHODS
-declare const CHANCE_METHODS: readonly ["status-page", "fetch-gaps", "channel-calls", "check-flips", "outage-list", "weekly-test"];
+export declare const CHANCE_METHODS: readonly ["status-page", "fetch-gaps", "channel-calls", "check-flips", "outage-list", "weekly-test"];
 
 ### build/measured.chunk.d.ts#CHANCE_READ_DAYS
-declare const CHANCE_READ_DAYS = 14;
+export declare const CHANCE_READ_DAYS = 14;
 
 ### build/measured.chunk.d.ts#CHANCE_TOLERANCE
-declare const CHANCE_TOLERANCE = 1e-9;
+export declare const CHANCE_TOLERANCE = 1e-9;
 
 ### build/measured.chunk.d.ts#CHANCE_UNITS
-declare const CHANCE_UNITS: readonly ["hour", "call", "fetch", "test"];
+export declare const CHANCE_UNITS: readonly ["hour", "call", "fetch", "test"];
 
 ### build/measured.chunk.d.ts#ChanceMethod
-type ChanceMethod = (typeof CHANCE_METHODS)[number];
+export type ChanceMethod = (typeof CHANCE_METHODS)[number];
 
 ### build/measured.chunk.d.ts#ChanceUnit
-type ChanceUnit = (typeof CHANCE_UNITS)[number];
+export type ChanceUnit = (typeof CHANCE_UNITS)[number];
 
 ### build/measured.chunk.d.ts#ChancesRead
-interface ChancesRead {
+export interface ChancesRead {
   readonly schema: typeof CHANCES_READ_SCHEMA;
   readonly date: string;
   readonly reader: string;
@@ -317,7 +317,7 @@ interface ChancesRead {
 }
 
 ### build/measured.chunk.d.ts#MeasuredChance
-interface MeasuredChance {
+export interface MeasuredChance {
   readonly part: string;
   readonly works: number;
   readonly mean: number;
@@ -331,19 +331,19 @@ interface MeasuredChance {
 }
 
 ### build/measured.chunk.d.ts#MeasuredFaultOptions
-interface MeasuredFaultOptions {
+export interface MeasuredFaultOptions {
   readonly maxDays?: number | undefined;
   readonly at?: string | undefined;
 }
 
 ### build/measured.chunk.d.ts#measuredChance
-declare function measuredChance(chance: MeasuredChance): Chance;
+export declare function measuredChance(chance: MeasuredChance): Chance;
 
 ### build/measured.chunk.d.ts#measuredFaults
-declare function measuredFaults(read: ChancesRead, today: string, options?: MeasuredFaultOptions): Fault[];
+export declare function measuredFaults(read: ChancesRead, today: string, options?: MeasuredFaultOptions): Fault[];
 
 ### build/measured.chunk.d.ts#withMeasured
-declare function withMeasured(chances: readonly Chance[], read: ChancesRead): Chance[];
+export declare function withMeasured(chances: readonly Chance[], read: ChancesRead): Chance[];
 
 ### build/schema.d.ts#ChancesReadParse
 export type ChancesReadParse = {

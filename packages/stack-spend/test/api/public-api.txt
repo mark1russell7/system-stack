@@ -284,23 +284,23 @@ export declare function optionCosts(option: SpendOption, currency?: string): Opt
 export declare function optionProblems(option: SpendOption, currency: string): string[];
 
 ### build/check.chunk.d.ts#SPEND_CODES
-declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old", "key-provider", "purchase-date"];
+export declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old", "key-provider", "purchase-date"];
 
 ### build/check.chunk.d.ts#SpendCode
-type SpendCode = (typeof SPEND_CODES)[number];
+export type SpendCode = (typeof SPEND_CODES)[number];
 
 ### build/check.chunk.d.ts#SpendFault
-interface SpendFault extends Fault {
+export interface SpendFault extends Fault {
   readonly code: SpendCode;
 }
 
 ### build/check.chunk.d.ts#SpendOptions
-interface SpendOptions {
+export interface SpendOptions {
   readonly today: string;
 }
 
 ### build/check.chunk.d.ts#checkSpend
-declare function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOptions): SpendFault[];
+export declare function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOptions): SpendFault[];
 
 ### build/gcp-stop.d.ts#BILLING_URL
 export declare const BILLING_URL = "https://cloudbilling.googleapis.com/v1";
@@ -700,25 +700,25 @@ export declare function useSpace(layer: SpendLayer, reads: readonly UseRead[], o
 export declare function useStates(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): UseState[];
 
 ### build/layer.chunk.d.ts#BILLINGS
-declare const BILLINGS: readonly ["free", "fixed", "metered"];
+export declare const BILLINGS: readonly ["free", "fixed", "metered"];
 
 ### build/layer.chunk.d.ts#Billing
-type Billing = (typeof BILLINGS)[number];
+export type Billing = (typeof BILLINGS)[number];
 
 ### build/layer.chunk.d.ts#END_DAYS
-declare const END_DAYS = 30;
+export declare const END_DAYS = 30;
 
 ### build/layer.chunk.d.ts#EndDecision
-interface EndDecision {
+export interface EndDecision {
   readonly date: string;
   readonly by: string;
 }
 
 ### build/layer.chunk.d.ts#LIMIT_KINDS
-declare const LIMIT_KINDS: readonly ["provider", "prepaid", "code", "alert"];
+export declare const LIMIT_KINDS: readonly ["provider", "prepaid", "code", "alert"];
 
 ### build/layer.chunk.d.ts#Limit
-interface Limit {
+export interface Limit {
   readonly kind: LimitKind;
   readonly amount: number;
   readonly recharge?: boolean | undefined;
@@ -726,10 +726,10 @@ interface Limit {
 }
 
 ### build/layer.chunk.d.ts#LimitKind
-type LimitKind = (typeof LIMIT_KINDS)[number];
+export type LimitKind = (typeof LIMIT_KINDS)[number];
 
 ### build/layer.chunk.d.ts#NextPlan
-interface NextPlan {
+export interface NextPlan {
   readonly plan?: string | undefined;
   readonly billing: Billing;
   readonly price?: number | undefined;
@@ -737,31 +737,31 @@ interface NextPlan {
 }
 
 ### build/layer.chunk.d.ts#PlanEnd
-interface PlanEnd {
+export interface PlanEnd {
   readonly date: string;
   readonly next?: NextPlan | undefined;
   readonly decided?: EndDecision | undefined;
 }
 
 ### build/layer.chunk.d.ts#Proof
-interface Proof {
+export interface Proof {
   readonly date: string;
   readonly by: string;
   readonly source?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#Purchase
-interface Purchase {
+export interface Purchase {
   readonly amount: number;
   readonly date: string;
   readonly what?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#SPEND_SCHEMA
-declare const SPEND_SCHEMA = "spend/1";
+export declare const SPEND_SCHEMA = "spend/1";
 
 ### build/layer.chunk.d.ts#Service
-interface Service {
+export interface Service {
   readonly part: string;
   readonly plan?: string | undefined;
   readonly billing: Billing;
@@ -776,13 +776,13 @@ interface Service {
 }
 
 ### build/layer.chunk.d.ts#SpendKeys
-interface SpendKeys {
+export interface SpendKeys {
   readonly kinds: readonly string[];
   readonly providers: readonly string[];
 }
 
 ### build/layer.chunk.d.ts#SpendLayer
-interface SpendLayer {
+export interface SpendLayer {
   readonly schema: typeof SPEND_SCHEMA;
   readonly currency: string;
   readonly kinds: readonly string[];
@@ -793,16 +793,16 @@ interface SpendLayer {
 }
 
 ### build/reads.chunk.d.ts#RATE_DAYS
-declare const RATE_DAYS = 7;
+export declare const RATE_DAYS = 7;
 
 ### build/reads.chunk.d.ts#USE_LEVELS
-declare const USE_LEVELS: readonly number[];
+export declare const USE_LEVELS: readonly number[];
 
 ### build/reads.chunk.d.ts#USE_SOURCES
-declare const USE_SOURCES: readonly ["count", "provider"];
+export declare const USE_SOURCES: readonly ["count", "provider"];
 
 ### build/reads.chunk.d.ts#UseOptions
-interface UseOptions {
+export interface UseOptions {
   readonly today: string;
   readonly levels?: readonly number[] | undefined;
   readonly readDays?: number | undefined;
@@ -810,7 +810,7 @@ interface UseOptions {
 }
 
 ### build/reads.chunk.d.ts#UseRead
-interface UseRead {
+export interface UseRead {
   readonly part: string;
   readonly source: UseSource;
   readonly amount: number;
@@ -819,7 +819,7 @@ interface UseRead {
 }
 
 ### build/reads.chunk.d.ts#UseSource
-type UseSource = (typeof USE_SOURCES)[number];
+export type UseSource = (typeof USE_SOURCES)[number];
 
 ### build/schema.d.ts#ReadsParse
 export type ReadsParse = {
