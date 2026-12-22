@@ -466,6 +466,72 @@ export interface Profile {
   readonly steps: readonly Step[];
 }
 
+/** A read of a parameter in a template. The value of the instance takes its place, before the script exists. */
+export interface ParameterRead {
+  /** The name of a parameter of the template. */
+  readonly $param: string;
+}
+
+/** Some parts that make one string in a template, for example `{ "$text": ["vm", { "$param": "vmid" }, "-nightly"] }`. */
+export interface ParameterText {
+  readonly $text: readonly (string | ParameterRead)[];
+}
+
+/** A field of a step in a template. Each string of the field can also be a read of a parameter, or a text with such reads. */
+export type Parametric<T> = T extends string
+  ? string extends T
+    ? T | ParameterRead | ParameterText
+    : T
+  : T extends readonly (infer Item)[]
+    ? readonly Parametric<Item>[]
+    : T extends object
+      ? { readonly [Key in keyof T]: Parametric<T[Key]> }
+      : T;
+
+/** A step of a template. Its `id` is a plain string, so each instance has the same step names. A number and a flag have no parameter. */
+export type TemplateStep<S extends Step = Step> = S extends Step ? { readonly [Key in keyof S]: Key extends "id" | "kind" | "description" ? S[Key] : Parametric<S[Key]> } : never;
+
+/** A parameter of a template. Each instance of the template gives its value. A parameter has no default. */
+export interface Parameter {
+  /** The name: letters, digits, `_` and `-`. */
+  readonly name: string;
+  readonly description?: string | undefined;
+}
+
+/**
+ * A profile with parameters and with no host. Each instance of the template makes one profile, so two machines of one kind need no copy
+ * of the steps.
+ */
+export interface Template {
+  /** The name of the template. The name of the profile of an instance is this name, `-` and the name of the instance. */
+  readonly name: string;
+  /** The `id` of the part of the stack that the steps set up. An instance can name a different part. */
+  readonly part: string;
+  readonly parameters: readonly Parameter[];
+  /** The steps, in order. */
+  readonly steps: readonly TemplateStep[];
+}
+
+/**
+ * One use of one or more templates: the hosts that run the steps, and the values of the parameters. Two instances can have the same host,
+ * for example two virtual machines on one hypervisor.
+ */
+export interface Instance {
+  /** The name of the instance. */
+  readonly name: string;
+  /** The names of the templates. Where the needs give no order, the profiles of the instance have this order. */
+  readonly templates: readonly string[];
+  /** The `id` of each host part that runs the steps. */
+  readonly hosts: readonly string[];
+  /** The part that the profiles of the instance set up, in place of the part of each template. */
+  readonly part?: string | undefined;
+  /**
+   * The value of each parameter of the templates, by its name. A value is a literal that the script holds, so it is not a secret.
+   * For a secret, a template reads a variable. The value of a parameter can be the name of that variable.
+   */
+  readonly values: Readonly<Record<string, string>>;
+}
+
 /** The setup layer of a stack. */
 export interface SetupLayer {
   readonly schema: typeof SETUP_SCHEMA;
@@ -475,6 +541,10 @@ export interface SetupLayer {
   readonly installs?: readonly Install[] | undefined;
   /** The system of each host that does not have the system `debian`. A host has one system record or none. */
   readonly systems?: readonly SystemRecord[] | undefined;
+  /** The profiles with parameters. Only an instance puts the steps of a template on a host. */
+  readonly templates?: readonly Template[] | undefined;
+  /** The instances of the templates. `expandSetup` makes their profiles. */
+  readonly instances?: readonly Instance[] | undefined;
 }
 
 /** This function gives the system of a host: the system of its first system record, or `debian`. */

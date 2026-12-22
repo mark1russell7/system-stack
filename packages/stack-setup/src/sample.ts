@@ -62,6 +62,43 @@ export const SAMPLE_SETUP: SetupLayer = {
   ],
 };
 
+/** A sample stack with two hypervisors and the virtual machines on them, for `SAMPLE_VMS_SETUP`. Each name is an example. */
+export const SAMPLE_VMS_STACK: Stack = {
+  schema: STACK_SCHEMA,
+  parts: [
+    { id: "node-1", kind: "host", name: "The first hypervisor" },
+    { id: "node-2", kind: "host", name: "The second hypervisor" },
+    { id: "build-machines", kind: "service", name: "The virtual machines for builds", needs: [{ any: ["node-1", "node-2"] }] },
+  ],
+};
+
+/**
+ * A sample setup layer with a template of a virtual machine and two instances of it. A third machine needs only one more instance.
+ * Each instance gives the name and the number of its machine.
+ */
+export const SAMPLE_VMS_SETUP: SetupLayer = {
+  schema: SETUP_SCHEMA,
+  profiles: [],
+  templates: [
+    {
+      name: "vm",
+      part: "build-machines",
+      parameters: [
+        { name: "vmid", description: "The number of the machine" },
+        { name: "name", description: "The host name of the machine" },
+      ],
+      steps: [
+        { kind: "file", id: "vendor", path: { $text: ["/var/lib/vz/snippets/", { $param: "name" }, ".yml"] }, text: ["#cloud-config\nhostname: ", { $param: "name" }, "\n"] },
+        { kind: "command", id: "create", run: ["qm", "create", { $param: "vmid" }, "--name", { $param: "name" }, "--memory", "4096"], check: ["qm", "status", { $param: "vmid" }] },
+      ],
+    },
+  ],
+  instances: [
+    { name: "build-1", templates: ["vm"], hosts: ["node-1"], values: { vmid: "100", name: "build-1" } },
+    { name: "build-2", templates: ["vm"], hosts: ["node-2"], values: { vmid: "101", name: "build-2" } },
+  ],
+};
+
 /** A sample stack with one Windows host, for `SAMPLE_WINDOWS_SETUP`. Each name is an example. */
 export const SAMPLE_WINDOWS_STACK: Stack = {
   schema: STACK_SCHEMA,

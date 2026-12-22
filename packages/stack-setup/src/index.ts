@@ -1,4 +1,5 @@
 export * from "./layer.ts";
+export { expandSetup } from "./expand.ts";
 export * from "./order.ts";
 export * from "./check.ts";
 export * from "./join.ts";

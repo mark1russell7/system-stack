@@ -50,6 +50,7 @@ import {
   type UciStep,
   type Variable,
 } from "./layer.ts";
+import { expandSetup, instanceProfileName, parametersOf, valueOf } from "./expand.ts";
 import { hostProfiles, profileOrder, profilesBefore, setupHosts } from "./order.ts";
 
 // The gate of the setup layer. A gate with no error tells that the script of each host is safe to write:
@@ -88,6 +89,11 @@ export const SETUP_CODES: readonly [
   "setup-tool-twice",
   "setup-service-twice",
   "setup-reload",
+  "setup-template",
+  "setup-template-twice",
+  "setup-instance-twice",
+  "setup-parameter",
+  "setup-parameter-unused",
 ] = [
   "setup-name",
   "setup-variable-twice",
@@ -120,6 +126,11 @@ export const SETUP_CODES: readonly [
   "setup-tool-twice",
   "setup-service-twice",
   "setup-reload",
+  "setup-template",
+  "setup-template-twice",
+  "setup-instance-twice",
+  "setup-parameter",
+  "setup-parameter-unused",
 ];
 
 /** A code of a fault of a setup layer. */
@@ -132,6 +143,8 @@ export type SetupCode = (typeof SETUP_CODES)[number];
  * - For a profile, `at` is the name of the profile.
  * - For a variable, `at` is `var.` and its name.
  * - For a host with no profile, `at` is the `id` of the host.
+ * - For a template, `at` is `template.` and its name. For a step of it, a point and the `id` of the step come after.
+ * - For an instance, `at` is `instance.` and its name. A step of its profile has the address of a step.
  */
 export interface SetupFault extends Fault {
   readonly code: SetupCode;
@@ -607,6 +620,63 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
   }
 }
 
+/** This function examines the templates: their names, their parameters, and the parameters that the steps read. */
+function checkTemplates(faults: Faults, layer: SetupLayer): void {
+  const templates = new Set<string>();
+  const inUse = new Set((layer.instances ?? []).flatMap((instance) => instance.templates));
+  for (const template of layer.templates ?? []) {
+    const at = `template.${template.name}`;
+    if (!NAME_FORM.test(template.name)) faults.error("setup-name", at, `The name of the template "${template.name}" does not have the form of a name: letters, digits, "_" and "-".`);
+    if (templates.has(template.name)) faults.error("setup-template-twice", at, `The layer has two templates with the name "${template.name}".`);
+    templates.add(template.name);
+    const parameters = new Set<string>();
+    for (const { name } of template.parameters) {
+      if (!NAME_FORM.test(name)) faults.error("setup-name", at, `The name of the parameter "${name}" does not have the form of a name: letters, digits, "_" and "-".`);
+      if (parameters.has(name)) faults.error("setup-parameter", at, `The template has two parameters with the name "${name}".`);
+      parameters.add(name);
+    }
+    for (const step of template.steps) {
+      for (const name of parametersOf(step)) {
+        if (!parameters.has(name)) faults.error("setup-parameter", `${at}.${step.id}`, `The step reads the parameter "${name}", and the template has no parameter with that name.`);
+      }
+    }
+    const read = new Set(parametersOf(template.steps));
+    for (const name of parameters) if (!read.has(name)) faults.add("warning", "setup-parameter-unused", at, `No step of the template reads the parameter "${name}".`);
+    if (!inUse.has(template.name)) faults.add("warning", "setup-empty", at, "No instance has the template, so the gate does not examine its steps.");
+  }
+}
+
+/** This function examines the instances: their names, their templates and their values. The gate then examines the profile of each instance. */
+function checkInstances(faults: Faults, layer: SetupLayer): void {
+  const instances = new Set<string>();
+  for (const instance of layer.instances ?? []) {
+    const at = `instance.${instance.name}`;
+    if (!NAME_FORM.test(instance.name)) faults.error("setup-name", at, `The name of the instance "${instance.name}" does not have the form of a name: letters, digits, "_" and "-".`);
+    if (instances.has(instance.name)) faults.error("setup-instance-twice", at, `The layer has two instances with the name "${instance.name}".`);
+    instances.add(instance.name);
+    if (instance.templates.length === 0) faults.add("warning", "setup-empty", at, "The instance names no template.");
+    const wanted = new Set<string>();
+    let known = true;
+    for (const name of new Set(instance.templates)) {
+      const template = layer.templates?.find((item) => item.name === name);
+      if (template === undefined) {
+        known = false;
+        faults.error("setup-template", at, `The instance names the template "${name}", and the layer has no template with that name.`);
+        continue;
+      }
+      for (const parameter of template.parameters) {
+        wanted.add(parameter.name);
+        if (valueOf(instance, parameter.name) !== undefined) continue;
+        faults.error("setup-parameter", at, `The instance has no value for the parameter "${parameter.name}" of the template "${name}", so the profile "${instanceProfileName(template, instance)}" is not there.`);
+      }
+    }
+    // With a template that the layer does not have, a value can be for a parameter of that template.
+    if (!known) continue;
+    // The message does not repeat the value.
+    for (const name of Object.keys(instance.values)) if (!wanted.has(name)) faults.error("setup-parameter", at, `The instance has a value for "${name}", and no template of it has a parameter with that name.`);
+  }
+}
+
 /**
  * This function gives each fault of a setup layer for a stack. A list with no error tells that the gate passes.
  *
@@ -635,10 +705,16 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
  * - `setup-tool-twice`: two items of the tool steps of one host set up the same thing.
  * - `setup-service-twice`: two service steps of one host set one service to different states.
  * - `setup-reload`: a service step reloads on a step that is not a `file` or `download` step before it, or its state is not `running`.
+ * - `setup-template`: an instance names a template that the layer does not have.
+ * - `setup-template-twice`, `setup-instance-twice`: two templates or two instances have one name.
+ * - `setup-parameter`: a step reads a parameter that its template does not have, or a template has one parameter two times. Or an instance has no value for a parameter, or a value that no template of it reads.
+ *
+ * The gate examines the profile of each instance as each other profile. Thus a value that breaks a form is a fault at the address of the step.
  *
  * The warnings:
  * - `setup-variable-unused`: no step reads a variable.
- * - `setup-empty`: a profile has no step, a package step names no package, a UCI step names no section, or a tool step names nothing. Or a service step has no unit and the state `unchanged`.
+ * - `setup-parameter-unused`: no step of a template reads a parameter.
+ * - `setup-empty`: a profile has no step, a package step names no package, a UCI step names no section, or a tool step names nothing. Or a template has no instance, or an instance names no template. Or a service step has no unit and the state `unchanged`.
  *
  * @param layer - The setup layer.
  * @param stack - The stack. Its parts and their needs give the hosts and the order.
@@ -646,6 +722,14 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
  */
 export function checkSetup(layer: SetupLayer, stack: Stack): SetupFault[] {
   const faults = faultList();
+  checkTemplates(faults, layer);
+  checkInstances(faults, layer);
+  checkPlain(faults, expandSetup(layer), stack);
+  return faults.list;
+}
+
+/** This function examines a layer with no template and no instance. */
+function checkPlain(faults: Faults, layer: SetupLayer, stack: Stack): void {
   const parts = partsById(stack);
   const variables = new Map<string, Variable>();
   for (const variable of layer.variables ?? []) {
@@ -667,7 +751,6 @@ export function checkSetup(layer: SetupLayer, stack: Stack): SetupFault[] {
     if (!used.has(variable.name)) faults.add("warning", "setup-variable-unused", `var.${variable.name}`, `No step reads the variable "${variable.name}".`);
   }
   checkHosts(faults, layer, stack);
-  return faults.list;
 }
 
 /** This function tells if a list of faults has an error. */

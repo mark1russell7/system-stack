@@ -60,6 +60,46 @@ const layer: SetupLayer = {
 };
 ```
 
+## A template and its instances
+
+Two machines of one kind have the same steps, with different values: a number, a name and a host. A template has these steps one time, with parameters. An instance gives the values and the hosts. Thus a third machine needs one record, not a copy of each profile.
+
+```ts
+import type { SetupLayer } from "@mark1russell7/stack-setup";
+
+const layer: SetupLayer = {
+  schema: "setup/1",
+  profiles: [],
+  templates: [
+    {
+      name: "vm",
+      part: "build-machines",
+      parameters: [{ name: "vmid" }, { name: "name" }],
+      steps: [
+        { kind: "file", id: "vendor", path: { $text: ["/var/lib/vz/snippets/", { $param: "name" }, ".yml"] }, text: "#cloud-config\n" },
+        { kind: "command", id: "create", run: ["qm", "create", { $param: "vmid" }, "--name", { $param: "name" }], check: ["qm", "status", { $param: "vmid" }] },
+      ],
+    },
+  ],
+  instances: [
+    { name: "build-1", templates: ["vm"], hosts: ["node-1"], values: { vmid: "100", name: "build-1" } },
+    { name: "build-2", templates: ["vm"], hosts: ["node-2"], values: { vmid: "101", name: "build-2" } },
+  ],
+};
+```
+
+- `{ $param: "vmid" }` is the value of a parameter. It can take the place of each string of a step, but not of the `id`, the `kind` or the package manager. A number and a flag have no parameter.
+- `{ $text: ["vm", { $param: "vmid" }, "-nightly"] }` makes one string from its parts.
+- One instance can use more than one template, for example the machine and its backup.
+- The profile of an instance has the name of the template, `-` and the name of the instance, for example `vm-build-2`. The address of its step is `vm-build-2.create`.
+- An instance can name a different part with the field `part`.
+
+`expandSetup` gives the layer with a plain profile for each instance. The gate and the writers do this themselves. Thus the gate examines each value in its place, for example the form of a path.
+
+A value is not a secret, because the script holds it. For a secret, a step reads a variable. The value can be the name of the variable, as `{ $var: { $param: "token" } }`. Thus each instance can have a secret of its own.
+
+The sample `SAMPLE_VMS_SETUP` has the two machines, with its stack `SAMPLE_VMS_STACK`.
+
 ## The steps
 
 | Kind | The change | The check |
@@ -304,8 +344,13 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-tool-twice` | error | Two items of the steps of one Windows host set up the same thing. |
 | `setup-service-twice` | error | Two `service` steps of one host set one service to different states. |
 | `setup-reload` | error | A `service` step reloads on a step that is not a `file` or `download` step before it in the profile. Or the state of the step is not `running`. |
+| `setup-template` | error | An instance names a template that the layer does not have. |
+| `setup-template-twice` | error | The layer has two templates with one name. |
+| `setup-instance-twice` | error | The layer has two instances with one name. |
+| `setup-parameter` | error | A step reads a parameter that its template does not have, or a template has one parameter two times. Or an instance has no value for a parameter, or a value for no parameter. |
 | `setup-variable-unused` | warning | No step reads a variable. |
-| `setup-empty` | warning | A profile has no step, a package step names no package, a `uci` step names no section, or a step of Windows names nothing. Or a `service` step has no unit and the state `unchanged`. |
+| `setup-parameter-unused` | warning | No step of a template reads a parameter. |
+| `setup-empty` | warning | A profile has no step, a package step names no package, a `uci` step names no section, or a step of Windows names nothing. Or a template has no instance, or an instance names no template. Or a `service` step has no unit and the state `unchanged`. |
 
 ## The script
 
@@ -442,6 +487,7 @@ The workflow `debian-image` prepares the netinst ISO of Debian for an install wi
 The tests `src/*.property.test.ts` make stacks and layers from a seed. The name of each property gives its seed, so each run has the same cases.
 
 - A layer with no error gives a script. A layer with an error gives its faults and no script.
+- A template with one instance gives the script of the plain profile, with a parameter in each string of its steps.
 - The order has each profile of a host one time, after each profile whose part it needs.
 - The script runs with `sh` on a false host in a temporary folder. The second start changes nothing, and the mode `check` changes nothing.
 

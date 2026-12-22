@@ -1,5 +1,6 @@
 import { stronglyConnectedComponents } from "@mark1russell7/collections/graph";
 import { neededParts, type Stack } from "@mark1russell7/system-stack";
+import { expandSetup } from "./expand.ts";
 import type { Profile, SetupLayer } from "./layer.ts";
 
 // The order of the profiles of a host. The needs of the stack give it: a profile comes after each profile
@@ -13,16 +14,16 @@ export interface ProfileOrder {
   readonly cycles: readonly (readonly string[])[];
 }
 
-/** This function gives each host of a layer once, in the order of its first profile. */
+/** This function gives each host of a layer once, in the order of its first profile. The profiles of the instances are last. */
 export function setupHosts(layer: SetupLayer): string[] {
   const hosts: string[] = [];
-  for (const profile of layer.profiles) for (const host of profile.hosts) if (!hosts.includes(host)) hosts.push(host);
+  for (const profile of expandSetup(layer).profiles) for (const host of profile.hosts) if (!hosts.includes(host)) hosts.push(host);
   return hosts;
 }
 
-/** This function gives the profiles of a layer that name a host, in the layer order. */
+/** This function gives the profiles of a layer that name a host, in the layer order. The profiles of the instances are last. */
 export function hostProfiles(layer: SetupLayer, host: string): Profile[] {
-  return layer.profiles.filter((profile) => profile.hosts.includes(host));
+  return expandSetup(layer).profiles.filter((profile) => profile.hosts.includes(host));
 }
 
 /**
