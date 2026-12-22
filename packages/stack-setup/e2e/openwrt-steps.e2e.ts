@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
-import { SETUP_EXIT, SETUP_SCHEMA, setupScript, type SetupLayer } from "../src/index.ts";
+import { reloadMarkPath, SETUP_EXIT, SETUP_SCHEMA, setupScript, type SetupLayer } from "../src/index.ts";
 
 const IMAGE = process.env["OPENWRT_IMAGE"] ?? "";
 const HOST = "ci-router";
@@ -19,7 +19,7 @@ const PACKAGE = "ethtool";
 const CONF = "/etc/stack-setup-e2e/app.conf";
 const SERVICE = "stack-setup-e2e";
 const INIT = `/etc/init.d/${SERVICE}`;
-/** The file where the init script writes `start` and `stop`, and the file that tells that the service runs. */
+/** The file where the init script writes `start`, `stop` and `reload`, and the file that tells that the service runs. */
 const LOG = "/tmp/stack-setup-e2e.log";
 const RUNNING = "/tmp/stack-setup-e2e.running";
 /** The value of the variable. It is an example. */
@@ -41,6 +41,9 @@ const UNIT = [
   `  echo stop >>${LOG}`,
   `  rm -f ${RUNNING}`,
   "}",
+  "reload() {",
+  `  echo reload >>${LOG}`,
+  "}",
   "running() {",
   `  [ -f ${RUNNING} ]`,
   "}",
@@ -61,7 +64,7 @@ const LAYER: SetupLayer = {
       steps: [
         { kind: "package", id: "tools", manager: "openwrt", names: ["uci", PACKAGE] },
         { kind: "file", id: "conf", path: CONF, text: ["key=", { $var: "KEY" }, "\n"], mode: "640", owner: "nobody", group: "nogroup" },
-        { kind: "service", id: "svc", name: SERVICE, unit: UNIT },
+        { kind: "service", id: "svc", name: SERVICE, unit: UNIT, reloadOn: ["conf"] },
       ],
     },
   ],
@@ -104,7 +107,7 @@ function owned(path: string): string {
   return inside(["ls", "-ln", path]).trim().split(/\s+/).filter((_, index) => [0, 2, 3].includes(index)).join(" ");
 }
 
-/** This function gives the lines that the init script wrote: `start` and `stop`. */
+/** This function gives the lines that the init script wrote: `start`, `stop` and `reload`. */
 function log(): string[] {
   return inside(["sh", "-c", `cat ${LOG} 2>/dev/null || true`]).split("\n").filter((line) => line !== "");
 }
@@ -173,37 +176,42 @@ test("the second apply changes nothing, and the mode check passes", () => {
   assert.equal(check.status, SETUP_EXIT.ok, check.stdout + check.stderr);
 });
 
-test("the script repairs the mode, the owner and the text of the file", () => {
+test("the script repairs the mode, the owner and the text of the file, and reloads the service of the file", () => {
   inside(["chmod", "644", CONF]);
   const check = setup("check");
   assert.equal(check.status, SETUP_EXIT.changes, check.stdout + check.stderr);
   assert.match(check.stdout, /^change: net\.conf$/m);
+  assert.match(check.stdout, /^change: net\.svc$/m);
   const mode = setup("apply");
   assert.equal(mode.status, SETUP_EXIT.ok, mode.stdout + mode.stderr);
-  assert.equal(changes(mode.stdout), 1);
+  assert.equal(changes(mode.stdout), 2);
+  assert.deepEqual(log(), ["stop", "start", "reload"]);
+  assert.equal(status(["test", "-e", reloadMarkPath(SERVICE)]), 1, "no reload waits");
   assert.equal(owned(CONF), "-rw-r----- 65534 65534");
   inside(["chown", "root:root", CONF]);
   inside(["sh", "-c", `echo extra >>${CONF}`]);
   const repair = setup("apply");
   assert.equal(repair.status, SETUP_EXIT.ok, repair.stdout + repair.stderr);
-  assert.equal(changes(repair.stdout), 1);
+  assert.equal(changes(repair.stdout), 2);
+  assert.deepEqual(log(), ["stop", "start", "reload", "reload"]);
   assert.equal(inside(["cat", CONF]), `key=${KEY}\n`);
   assert.equal(owned(CONF), "-rw-r----- 65534 65534");
 });
 
 test("the script starts a stopped service, and enables a disabled service with no restart", () => {
+  inside(["rm", "-f", LOG]);
   inside([INIT, "stop"]);
   const started = setup("apply");
   assert.equal(started.status, SETUP_EXIT.ok, started.stdout + started.stderr);
   assert.equal(changes(started.stdout), 1);
-  assert.deepEqual(log(), ["stop", "start", "stop", "start"]);
+  assert.deepEqual(log(), ["stop", "start"]);
   inside([INIT, "disable"]);
   assert.equal(status([INIT, "enabled"]), 1);
   const enabled = setup("apply");
   assert.equal(enabled.status, SETUP_EXIT.ok, enabled.stdout + enabled.stderr);
   assert.equal(changes(enabled.stdout), 1);
   assert.equal(status([INIT, "enabled"]), 0);
-  assert.deepEqual(log(), ["stop", "start", "stop", "start"], "an enable starts nothing");
+  assert.deepEqual(log(), ["stop", "start"], "an enable starts nothing");
 });
 
 test("the script restarts the service after a change of its init script", () => {
@@ -212,6 +220,6 @@ test("the script restarts the service after a change of its init script", () => 
   assert.equal(run.status, SETUP_EXIT.ok, run.stdout + run.stderr);
   assert.equal(changes(run.stdout), 1);
   assert.deepEqual(log().slice(-2), ["stop", "start"]);
-  assert.equal(log().length, 6);
+  assert.equal(log().length, 4);
   assert.equal(owned(INIT), "-rwxr-xr-x 0 0");
 });

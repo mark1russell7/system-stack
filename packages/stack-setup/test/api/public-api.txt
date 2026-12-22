@@ -81,6 +81,7 @@ isVariableRead: build/layer.chunk.d.ts#isVariableRead
 joinSetup: build/index.d.ts#joinSetup
 profileOrder: build/index.d.ts#profileOrder
 profilesBefore: build/index.d.ts#profilesBefore
+reloadMarkPath: build/layer.chunk.d.ts#reloadMarkPath
 routerFaults: build/index.d.ts#routerFaults
 routerSteps: build/index.d.ts#routerSteps
 setupHosts: build/index.d.ts#setupHosts
@@ -93,6 +94,7 @@ textParts: build/layer.chunk.d.ts#textParts
 textVariables: build/layer.chunk.d.ts#textVariables
 uciPath: build/layer.chunk.d.ts#uciPath
 unitPath: build/layer.chunk.d.ts#unitPath
+writesConfig: build/layer.chunk.d.ts#writesConfig
 
 ## ./schema (build/schema.d.ts): names
 
@@ -229,7 +231,7 @@ export interface RouterZone {
 export declare const SAMPLE_SETUP: SetupLayer;
 
 ### build/index.d.ts#SETUP_CODES
-export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice", "setup-system", "setup-system-twice", "setup-uci", "setup-uci-twice"];
+export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice", "setup-system", "setup-system-twice", "setup-uci", "setup-uci-twice", "setup-reload"];
 
 ### build/index.d.ts#SETUP_EXIT
 export declare const SETUP_EXIT: {
@@ -449,6 +451,7 @@ interface ServiceStep extends StepBase {
   readonly name: string;
   readonly unit: SetupText;
   readonly enable?: boolean | undefined;
+  readonly reloadOn?: readonly string[] | undefined;
 }
 
 ### build/layer.chunk.d.ts#SetupLayer
@@ -535,6 +538,9 @@ declare function initPath(name: string): string;
 ### build/layer.chunk.d.ts#isVariableRead
 declare function isVariableRead(value: unknown): value is VariableRead;
 
+### build/layer.chunk.d.ts#reloadMarkPath
+declare function reloadMarkPath(name: string): string;
+
 ### build/layer.chunk.d.ts#stepAddress
 declare function stepAddress(profile: Profile, step: Step): string;
 
@@ -555,6 +561,9 @@ declare function uciPath(config: string): string;
 
 ### build/layer.chunk.d.ts#unitPath
 declare function unitPath(name: string): string;
+
+### build/layer.chunk.d.ts#writesConfig
+declare function writesConfig(step: Step): step is FileStep | DownloadStep;
 
 ### build/schema.d.ts#SetupParse
 export type SetupParse = {

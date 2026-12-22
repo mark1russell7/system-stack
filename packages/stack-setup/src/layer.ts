@@ -161,6 +161,14 @@ export interface ServiceStep extends StepBase {
   readonly unit: SetupText;
   /** `false`: the step writes the unit only. The default is `true`: the service starts with the script and at each boot. */
   readonly enable?: boolean | undefined;
+  /**
+   * The `id` of each `file` or `download` step that writes a config of the service. The steps are in the same profile, before this step.
+   * After a change of one of these files, the step reloads the service. A new unit restarts the service, so it needs no reload.
+   *
+   * - On `debian`, the reload is `systemctl reload-or-restart`. Thus a unit with no `ExecReload` restarts.
+   * - On `openwrt`, the reload is the command `reload` of the init script.
+   */
+  readonly reloadOn?: readonly string[] | undefined;
 }
 
 /**
@@ -435,12 +443,17 @@ export function stepPaths(step: Step, system: HostSystem = "debian"): string[] {
   }
 }
 
+/** This function tells if a service step can reload on a step: the step writes one file. */
+export function writesConfig(step: Step): step is FileStep | DownloadStep {
+  return step.kind === "file" || step.kind === "download";
+}
+
 /** The folders of the sources and the keys of `apt`. A change of a file in them makes the next package step read the lists again. */
 export const APT_SOURCE_FOLDERS: readonly ["/etc/apt/", "/usr/share/keyrings/"] = ["/etc/apt/", "/usr/share/keyrings/"];
 
 /** This function tells if a step changes a source or a key of `apt`: a file or a download in a folder of `APT_SOURCE_FOLDERS`. */
 export function changesAptSources(step: Step): boolean {
-  if (step.kind !== "file" && step.kind !== "download") return false;
+  if (!writesConfig(step)) return false;
   return APT_SOURCE_FOLDERS.some((folder) => step.path.startsWith(folder));
 }
 
@@ -460,6 +473,15 @@ export function uciPath(config: string): string {
 /** This function gives the path of the unit file of a service. */
 export function unitPath(name: string): string {
   return `/etc/systemd/system/${name}.service`;
+}
+
+/**
+ * This function gives the path of the reload mark of a service. The step of a config makes the mark before it changes the file, and the
+ * service step removes it after the reload. Thus a run that stops between the two steps does not lose the reload. The folder is
+ * empty after a boot, and a boot reads the new config.
+ */
+export function reloadMarkPath(name: string): string {
+  return `/var/run/stack-setup-${name}.reload`;
 }
 
 /** This function gives the path of the init script of a service of OpenWrt. */

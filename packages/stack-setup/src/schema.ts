@@ -71,6 +71,7 @@ const serviceStep = z.strictObject({
   name: id,
   unit: text,
   enable: z.boolean().optional(),
+  reloadOn: z.array(z.string()).optional(),
 });
 
 const archiveStep = z.strictObject({

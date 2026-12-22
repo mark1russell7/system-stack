@@ -70,7 +70,7 @@ const layer: SetupLayer = {
 | `download` | It downloads a file over HTTPS, and it compares the SHA-256. After a transient error, it tries again 4 times in 120 seconds or less. | The file has the SHA-256 and the mode. |
 | `archive` | It downloads an archive over HTTPS, and it compares the SHA-256. It extracts the archive into a new folder that only root can change, and puts this folder in the place of the old folder. | The mark file has its SHA-256. Root owns each file of the folder, and only root can change it and each folder above it. |
 | `swap` | It makes a swap file of a size in MiB. It turns it on and adds it to `/etc/fstab`. | The file has the size, the swap is on, and `/etc/fstab` has it. |
-| `service` | It writes the unit of a `systemd` service, and it enables and starts the service. On OpenWrt, the unit is the init script of a `procd` service. | The unit has the text, and the service is enabled and active. |
+| `service` | It writes the unit of a `systemd` service, and it enables and starts the service. After a change of its config, it reloads the service. On OpenWrt, the unit is the init script of a `procd` service. | The unit has the text, the service is enabled and active, and no reload waits. |
 | `command` | It starts a program with its arguments, as root or as a user. It can give a text on the standard input of the program. | Its own check command passes. |
 | `uci` | It writes the named sections of one UCI config of OpenWrt, commits the config and reloads the services. | Each section has its type, and only its options and lists. |
 
@@ -91,6 +91,28 @@ The step removes the write of the group and of other users, and the set-user-ID 
 An `archive` step keeps a program of the old folder that operates. The old folder moves away before the new folder takes its place. The host needs `tar` and the program of the compression, for example `xz-utils` for a `.tar.xz` file.
 
 After a `file` or `download` step changes a file in `/etc/apt/` or `/usr/share/keyrings/`, the next `package` step reads the lists of `apt` again. Thus the `package` step must come after the source step. Put it later in the same profile, or in a profile whose part needs the part of the source step.
+
+### The reload of a service
+
+A service reads its config when it starts. The field `reloadOn` of a `service` step names the `file` and `download` steps that write this config.
+
+```ts
+import type { Step } from "@mark1russell7/stack-setup";
+
+const steps: Step[] = [
+  { kind: "file", id: "config", path: "/etc/proxy/proxy.conf", text: "listen 8080\n" },
+  { kind: "service", id: "service", name: "proxy", unit: "[Service]\nExecStart=/usr/bin/proxy\n", reloadOn: ["config"] },
+];
+```
+
+- Each step of `reloadOn` is in the same profile, before the `service` step. The gate gives the fault `setup-reload` for each other name.
+- On Debian, the reload is `systemctl reload-or-restart`. A unit with no `ExecReload` restarts.
+- On OpenWrt, the reload is the command `reload` of the init script. A `procd` service sees a new config only when its init script names the file with `procd_set_param file`, or has a function `reload_service`.
+- A new unit restarts the service, and a restart reads the config. Thus the step does not also reload the service.
+- The config step makes the file `/var/run/stack-setup-<name>.reload` before it changes the config. The `service` step removes this file after the reload.
+- Thus a run that stops between the two steps loses no reload: the next run does it. A boot empties the folder, and it reads the new config.
+- When a reload fails, the step fails and the file stays.
+- The mode `check` reports the `service` step as a change when it finds a change of the config.
 
 ## The systems of the hosts
 
@@ -221,6 +243,7 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-system-twice` | error | The layer has two system records for one host. |
 | `setup-uci` | error | A name of a `uci` step does not have its form, a list has no item, or a literal text has a line break. |
 | `setup-uci-twice` | error | Two `uci` steps of one host set one section. Or a step holds a whole config, and another step of the host writes the same config. |
+| `setup-reload` | error | A `service` step reloads on a step that is not a `file` or `download` step before it in the profile. Or the step has `enable: false`. |
 | `setup-variable-unused` | warning | No step reads a variable. |
 | `setup-empty` | warning | A profile has no step, a package step names no package, or a `uci` step names no section. |
 
@@ -326,7 +349,7 @@ The workflow `debian-image` prepares the netinst ISO of Debian for an install wi
 
 A unit test cannot tell if a shell operates the script correctly. The test `e2e/setup.e2e.ts` starts a script on a CI runner, which is a new machine for each job.
 
-The test examines `shellcheck` and the exit codes. It examines a first start with changes, and a second start with no change. It also examines the records on the host and the repair of a changed file.
+The test examines `shellcheck` and the exit codes. It examines a first start with changes, and a second start with no change. It also examines the records on the host, the repair of a changed file and the reload of its service.
 
 ```sh
 pnpm --filter @mark1russell7/stack-setup run test:setup

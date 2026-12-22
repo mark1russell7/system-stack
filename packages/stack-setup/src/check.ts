@@ -25,10 +25,12 @@ import {
   stepTexts,
   textParts,
   uciPath,
+  writesConfig,
   MANAGER_SYSTEMS,
   STEP_SYSTEMS,
   type Install,
   type Profile,
+  type ServiceStep,
   type SetupLayer,
   type SetupText,
   type Step,
@@ -69,6 +71,7 @@ export const SETUP_CODES: readonly [
   "setup-system-twice",
   "setup-uci",
   "setup-uci-twice",
+  "setup-reload",
 ] = [
   "setup-name",
   "setup-variable-twice",
@@ -97,6 +100,7 @@ export const SETUP_CODES: readonly [
   "setup-system-twice",
   "setup-uci",
   "setup-uci-twice",
+  "setup-reload",
 ];
 
 /** A code of a fault of a setup layer. */
@@ -394,6 +398,16 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
   }
 }
 
+/** This function examines the steps that a service step reloads on: each one is a `file` or `download` step before it in the profile. */
+function checkReload(faults: Faults, at: string, step: ServiceStep, before: readonly Step[]): void {
+  const reloadOn = step.reloadOn ?? [];
+  if (reloadOn.length > 0 && step.enable === false) faults.error("setup-reload", at, "The step has `enable: false`, so it does not reload the service. Remove `reloadOn`.");
+  for (const id of reloadOn) {
+    if (before.some((other) => other.id === id && writesConfig(other))) continue;
+    faults.error("setup-reload", at, `The step reloads on "${id}", and no "file" or "download" step before it in the profile has that id.`);
+  }
+}
+
 /** This function examines a profile and its steps. */
 function checkProfile(faults: Faults, profile: Profile, parts: ReadonlyMap<string, unknown>, variables: ReadonlyMap<string, Variable>, used: Set<string>): void {
   if (!NAME_FORM.test(profile.name)) faults.error("setup-name", profile.name, `The name of the profile "${profile.name}" does not have the form of a name: letters, digits, "_" and "-".`);
@@ -402,13 +416,14 @@ function checkProfile(faults: Faults, profile: Profile, parts: ReadonlyMap<strin
   for (const host of profile.hosts) if (!parts.has(host)) faults.error("setup-host", profile.name, `The host "${host}" of the profile is not a part of the stack.`, { host });
   if (profile.steps.length === 0) faults.add("warning", "setup-empty", profile.name, "The profile has no step.");
   const ids = new Set<string>();
-  for (const step of profile.steps) {
+  for (const [index, step] of profile.steps.entries()) {
     const at = stepAddress(profile, step);
     if (!NAME_FORM.test(step.id)) faults.error("setup-name", at, `The id of the step "${step.id}" does not have the form of a name: letters, digits, "_" and "-".`);
     if (ids.has(step.id)) faults.error("setup-step-twice", at, `The profile "${profile.name}" has two steps with the id "${step.id}".`);
     ids.add(step.id);
     checkStep(faults, at, step);
     checkTexts(faults, at, step, variables, used);
+    if (step.kind === "service") checkReload(faults, at, step, profile.steps.slice(0, index));
   }
 }
 
@@ -469,6 +484,7 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
  * - `setup-system-twice`: the layer has two system records for one host.
  * - `setup-uci`: a name of a UCI step does not have its form, a list has no item, or a literal text has a line break.
  * - `setup-uci-twice`: two UCI steps of one host set one section, or a whole UCI step and another UCI step have one config.
+ * - `setup-reload`: a service step reloads on a step that is not a `file` or `download` step before it, or it has `enable: false`.
  *
  * The warnings:
  * - `setup-variable-unused`: no step reads a variable.

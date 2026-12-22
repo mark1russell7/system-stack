@@ -8,6 +8,7 @@ import {
   changesOpenWrtSources,
   hostSystem,
   initPath,
+  reloadMarkPath,
   stepAddress,
   stepTexts,
   textParts,
@@ -21,6 +22,7 @@ import {
   type FileStep,
   type HostSystem,
   type PackageStep,
+  type Profile,
   type ServiceStep,
   type SetupLayer,
   type SetupText,
@@ -501,8 +503,27 @@ function swapCode(step: SwapStep): StepCode {
   };
 }
 
-function serviceCode(step: ServiceStep, system: HostSystem): StepCode {
-  if (system === "openwrt") return procdCode(step);
+/** The reload of a service after a change of its config. */
+interface Reload {
+  /** The path of the reload mark, as a word of the shell. */
+  readonly mark: string;
+  /** The variable of the script that is 1 when the mode `check` finds a change of a config of the service. */
+  readonly variable: string;
+}
+
+/** This function gives the reload of a service step at a place in the script, or `undefined` when the step names no config. */
+function reloadOf(step: Step, number: number): Reload | undefined {
+  if (step.kind !== "service" || (step.reloadOn ?? []).length === 0) return undefined;
+  return { mark: q(reloadMarkPath(step.name)), variable: `reload_${String(number)}` };
+}
+
+/** This function gives the conditions of a service with a reload: no config has a change, and no reload waits. */
+function reloadConditions(reload: Reload | undefined): string[] {
+  return reload === undefined ? [] : [`[ "$${reload.variable}" -eq 0 ]`, `[ ! -e ${reload.mark} ]`];
+}
+
+function serviceCode(step: ServiceStep, system: HostSystem, reload: Reload | undefined): StepCode {
+  if (system === "openwrt") return procdCode(step, reload);
   const name = q(step.name);
   const unit = q(unitPath(step.name));
   const write = writeTmp(step.unit);
@@ -517,7 +538,7 @@ function serviceCode(step: ServiceStep, system: HostSystem): StepCode {
   }
   return {
     helpers: ["file_is"],
-    check: [write, file, `systemctl is-enabled --quiet ${name}`, `systemctl is-active --quiet ${name}`],
+    check: [write, file, `systemctl is-enabled --quiet ${name}`, `systemctl is-active --quiet ${name}`, ...reloadConditions(reload)],
     apply: [
       "unit_new=0",
       `${write} || return 1`,
@@ -529,9 +550,12 @@ function serviceCode(step: ServiceStep, system: HostSystem): StepCode {
       `systemctl enable --quiet ${name} || return 1`,
       'if [ "$unit_new" -eq 1 ]; then',
       `  systemctl restart ${name} || return 1`,
+      // A unit with no ExecReload restarts, and a unit that does not operate starts.
+      ...(reload === undefined ? [] : [`elif [ -e ${reload.mark} ]; then`, `  systemctl reload-or-restart ${name} || return 1`]),
       "else",
       `  systemctl start ${name} || return 1`,
       "fi",
+      ...(reload === undefined ? [] : [`rm -f ${reload.mark} || return 1`]),
     ],
     tmp: true,
   };
@@ -540,9 +564,9 @@ function serviceCode(step: ServiceStep, system: HostSystem): StepCode {
 /**
  * The code of a service of procd on OpenWrt. The step writes the init script with the mode 755. Then the init script enables the
  * service and starts it, or restarts it after a new init script. The check asks the init script with `enabled` and `running`.
- * A step with `enable: false` writes the init script only.
+ * After a change of its config, the init script reloads the service. A step with `enable: false` writes the init script only.
  */
-function procdCode(step: ServiceStep): StepCode {
+function procdCode(step: ServiceStep, reload: Reload | undefined): StepCode {
   const path = initPath(step.name);
   const script = q(path);
   const write = writeTmp(step.unit);
@@ -553,7 +577,7 @@ function procdCode(step: ServiceStep): StepCode {
   }
   return {
     helpers: ["group_id", "file_is_ls"],
-    check: [write, file, `${script} enabled`, `${script} running`],
+    check: [write, file, `${script} enabled`, `${script} running`, ...reloadConditions(reload)],
     apply: [
       "script_new=0",
       `${write} || return 1`,
@@ -568,7 +592,9 @@ function procdCode(step: ServiceStep): StepCode {
       `  ${script} restart || return 1`,
       `elif ! ${script} running; then`,
       `  ${script} start || return 1`,
+      ...(reload === undefined ? [] : [`elif [ -e ${reload.mark} ]; then`, `  ${script} reload || return 1`]),
       "fi",
+      ...(reload === undefined ? [] : [`rm -f ${reload.mark} || return 1`]),
     ],
     tmp: true,
   };
@@ -684,7 +710,7 @@ function checkTexts(step: Step): readonly SetupText[] {
 }
 
 /** This function gives the code of a step on a system. `secret` tells if a text of the step reads a sensitive variable. */
-function stepCode(step: Step, secret: boolean, system: HostSystem): StepCode {
+function stepCode(step: Step, secret: boolean, system: HostSystem, reload: Reload | undefined): StepCode {
   switch (step.kind) {
     case "package":
       return packageCode(step);
@@ -699,7 +725,7 @@ function stepCode(step: Step, secret: boolean, system: HostSystem): StepCode {
     case "swap":
       return swapCode(step);
     case "service":
-      return serviceCode(step, system);
+      return serviceCode(step, system, reload);
     case "command":
       return commandCode(step);
     case "uci":
@@ -711,8 +737,11 @@ function stepCode(step: Step, secret: boolean, system: HostSystem): StepCode {
  * This function gives the lines of one step: its two functions and the report.
  * The exit code of the check is the number of its first condition that fails. Thus a change in the mode `check` and a fault after the change name the condition.
  * They print no value.
+ *
+ * `reloads` has the reload of each service that reads the file of the step. The change makes each reload mark first. Thus the mark is there
+ * before the file is different. The mode `check` makes no mark, so it sets the variable of the reload.
  */
-function stepLines(number: number, address: string, code: StepCode, sources: string | undefined): string[] {
+function stepLines(number: number, address: string, code: StepCode, sources: string | undefined, reloads: readonly Reload[]): string[] {
   const check = `check_${String(number)}`;
   const apply = `apply_${String(number)}`;
   const at = q(address);
@@ -723,6 +752,7 @@ function stepLines(number: number, address: string, code: StepCode, sources: str
     ...conditions,
     "}",
     `${apply}() {`,
+    ...reloads.flatMap(({ mark }) => [`  mkdir -p ${q(folderOf(reloadMarkPath("")))} || return 1`, `  : >${mark} || return 1`]),
     ...code.apply.map((line) => `  ${line}`),
     "}",
     // `||` keeps a failing check from a stop of `set -e`, and it keeps the exit code of the check.
@@ -732,6 +762,7 @@ function stepLines(number: number, address: string, code: StepCode, sources: str
     `  ok ${at}`,
     'elif [ "$mode" = check ]; then',
     `  change ${at} "$condition"`,
+    ...reloads.map(({ variable }) => `  ${variable}=1`),
     "else",
     `  ${apply} >&2 || fail ${at} "the change failed"`,
     `  ${check} >/dev/null 2>&1 || fail ${at} "the condition $? of the check fails after the change"`,
@@ -772,7 +803,14 @@ export function setupScript(layer: SetupLayer, stack: Stack, host: string): Setu
   const sensitive = new Set((layer.variables ?? []).filter((variable) => variable.sensitive === true).map((variable) => variable.name));
   const secret = (step: Step): boolean => stepTexts(step).some((text) => textVariables(text).some((name) => sensitive.has(name)));
   const system = hostSystem(layer, host);
-  const steps = profiles.flatMap((profile) => profile.steps.map((step) => ({ address: stepAddress(profile, step), step, code: stepCode(step, secret(step), system) })));
+  const placed = profiles.flatMap((profile) => profile.steps.map((step) => ({ profile, step })));
+  const steps = placed.map(({ profile, step }, index) => {
+    const reload = reloadOf(step, index + 1);
+    return { profile, step, address: stepAddress(profile, step), reload, code: stepCode(step, secret(step), system, reload) };
+  });
+  /** This function gives the reload of each service of a profile that reads the file of a step. */
+  const reloadsOn = (profile: Profile, step: Step): Reload[] =>
+    steps.flatMap((other) => (other.profile === profile && other.step.kind === "service" && other.reload !== undefined && other.step.reloadOn?.includes(step.id) === true ? [other.reload] : []));
   const variables: string[] = [];
   for (const { step } of steps) for (const text of stepTexts(step)) for (const name of textVariables(text)) if (!variables.includes(name)) variables.push(name);
   const checked = new Set(steps.flatMap(({ step }) => checkTexts(step).flatMap((text) => textVariables(text))));
@@ -810,6 +848,7 @@ export function setupScript(layer: SetupLayer, stack: Stack, host: string): Setu
   lines.push("changes=0");
   if (helpers.has("apt_install")) lines.push("apt_updated=0");
   if (helpers.has("pkg_install")) lines.push("pkg_updated=0");
+  for (const { reload } of steps) if (reload !== undefined) lines.push(`${reload.variable}=0`);
   for (const [name, text] of HELPERS) if (helpers.has(name)) lines.push("", ...text);
   if (steps.length > 0) lines.push("", ...REPORTS);
   const sources = (step: Step): string | undefined => {
@@ -817,7 +856,7 @@ export function setupScript(layer: SetupLayer, stack: Stack, host: string): Setu
     if (helpers.has("pkg_install") && changesOpenWrtSources(step)) return "pkg_updated";
     return undefined;
   };
-  steps.forEach(({ address, step, code }, index) => lines.push("", ...stepLines(index + 1, address, code, sources(step))));
+  steps.forEach(({ profile, address, step, code }, index) => lines.push("", ...stepLines(index + 1, address, code, sources(step), reloadsOn(profile, step))));
   lines.push(
     "",
     'echo "changes: $changes"',

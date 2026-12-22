@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
-import { SETUP_EXIT, SETUP_SCHEMA, setupScript, type SetupLayer } from "../src/index.ts";
+import {reloadMarkPath, SETUP_EXIT, SETUP_SCHEMA, setupScript, type SetupLayer } from "../src/index.ts";
 
 const HOST = "ci-host";
 const USER = "stack-setup-e2e";
@@ -47,7 +47,9 @@ const STACK: Stack = {
   ],
 };
 
-const UNIT = ["[Unit]", "Description=The service of the end-to-end test of the setup", "", "[Service]", "ExecStart=/bin/sleep infinity", "", "[Install]", "WantedBy=multi-user.target", ""].join("\n");
+/** The unit writes this file at each reload. */
+const RELOADED = "/run/stack-setup-e2e.reloaded";
+const UNIT = ["[Unit]", "Description=The service of the end-to-end test of the setup", "", "[Service]", "ExecStart=/bin/sleep infinity", `ExecReload=/usr/bin/touch ${RELOADED}`, "", "[Install]", "WantedBy=multi-user.target", ""].join("\n");
 
 // The profile of the program comes first in the layer. Its part needs the host, so the script has the profile base first.
 const LAYER: SetupLayer = {
@@ -63,7 +65,7 @@ const LAYER: SetupLayer = {
         { kind: "file", id: "greeting", path: `${FOLDER}/greeting`, text: [{ $var: "GREETING" }, "\n"] },
         { kind: "download", id: "license", url: LICENSE_URL, sha256: LICENSE_SHA256, path: DOWNLOAD },
         { kind: "archive", id: "node", url: NODE_URL, sha256: NODE_SHA256, into: ARCHIVE, strip: 1, mark: { path: NODE_MARK, sha256: NODE_MARK_SHA256 } },
-        { kind: "service", id: "service", name: USER, unit: UNIT },
+        { kind: "service", id: "service", name: USER, unit: UNIT, reloadOn: ["greeting"] },
         { kind: "command", id: "data", run: ["install", "-d", "-m", "755", "/srv/stack-setup-e2e"], check: ["test", "-d", "/srv/stack-setup-e2e"] },
         // The command reads the sensitive variable on its standard input, so no argument of a process holds it.
         { kind: "command", id: "input", run: ["dd", `of=${INPUT}`, "status=none"], check: ["test", "-s", INPUT], input: { $var: "INPUT_TOKEN" } },
@@ -233,19 +235,25 @@ test("the host has each record of the layer", () => {
   assert.ok(asRoot(["cat", "/etc/fstab"]).split("\n").includes(`${SWAP} none swap sw 0 0`));
 });
 
-test("the script repairs a file that changed, and only that file", () => {
+test("the script repairs a file that changed, and only that file, and reloads the service of the file", () => {
+  assert.equal(start("test", ["-e", RELOADED]).status, 1, "a new unit starts, and does not reload");
+  const pid = start("systemctl", ["show", "--property=MainPID", USER]).stdout;
   asRoot(["sh", "-c", `printf 'changed\\n' > ${FOLDER}/greeting`]);
   const check = setup(script, "check");
   assert.equal(check.status, SETUP_EXIT.changes, check.stdout + check.stderr);
   assert.deepEqual(
     reports(check.stdout).filter((line) => !line.startsWith("ok: ")),
-    ["change: app.greeting"],
+    ["change: app.greeting", "change: app.service"],
   );
   assert.match(check.stderr, /^check: app\.greeting: the condition 2 of the check fails$/m);
   const apply = setup(script, "apply");
   assert.equal(apply.status, SETUP_EXIT.ok, apply.stdout + apply.stderr);
-  assert.equal(changes(apply.stdout), 1);
+  assert.equal(changes(apply.stdout), 2);
   assert.equal(asRoot(["cat", `${FOLDER}/greeting`]), `${GREETING}\n`);
+  assert.equal(start("test", ["-e", RELOADED]).status, 0, "the service reloads");
+  assert.equal(start("systemctl", ["show", "--property=MainPID", USER]).stdout, pid, "the service does not restart");
+  assert.equal(start("test", ["-e", reloadMarkPath(USER)]).status, 1, "no reload waits");
+  assert.equal(changes(setup(script, "apply").stdout), 0);
 });
 
 test("the script extracts the archive again when a file of its folder has an owner that is not root", () => {
