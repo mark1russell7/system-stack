@@ -20,7 +20,21 @@ describe("the root entry", () => {
 });
 
 describe("the entry /schema", () => {
-  it("has the schemas and the reads of a feed layer and of its reads", () => {
-    expect(Object.keys(schema).sort()).toEqual(["feedReadsSchema", "feedSchema", "parseFeedReads", "parseFeeds"]);
+  it("has the schemas and the reads of the two layers, of the feed reads and of the procedures", () => {
+    expect(Object.keys(schema).sort()).toEqual([
+      "feedReadsSchema",
+      "feedSchema",
+      "healthSchema",
+      "hostAdmitInputSchema",
+      "hostAdmitOutputSchema",
+      "hostHealthSchema",
+      "hostHealthyInputSchema",
+      "hostHealthyOutputSchema",
+      "hostProbeInputSchema",
+      "kernelLogSchema",
+      "parseFeedReads",
+      "parseFeeds",
+      "parseHealth",
+    ]);
   });
 });
