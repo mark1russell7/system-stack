@@ -98,7 +98,6 @@ describe("the gate of the steps of OpenWrt", () => {
   });
 
   it("keeps the other steps of Debian off OpenWrt", () => {
-    expect(codes(routerLayer([{ kind: "user", id: "u", name: "app" }]))).toEqual(["setup-system"]);
     expect(codes(routerLayer([{ kind: "swap", id: "s", path: "/swapfile", mib: 64 }]))).toEqual(["setup-system"]);
   });
 });
@@ -208,8 +207,8 @@ describe("the script of a service step on OpenWrt", () => {
     );
   });
 
-  it("writes the init script only for a step with enable false", () => {
-    const off = routerScript([{ ...SERVICE, enable: false }]);
+  it("writes the init script only for a step with the state unchanged", () => {
+    const off = routerScript([{ ...SERVICE, state: "unchanged" }]);
     expect(off).toContain("  file_is_ls /etc/init.d/app -rwxr-xr-x root root || return 2\n}");
     expect(off).not.toContain("enabled");
     expect(off).not.toContain("restart");

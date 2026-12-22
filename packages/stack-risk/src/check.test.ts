@@ -29,6 +29,14 @@ describe("checkRisk", () => {
     expect(faults[1]?.message).toMatch(/^The chance that "alert" works is 0\.96\d+\. The goal is 0\.99\.$/);
   });
 
+  it("counts the vote of a host outside a cluster of two nodes", () => {
+    const nodes: Part[] = [{ id: "node-a", kind: "host" }, { id: "node-b", kind: "host" }, { id: "vote", kind: "host" }];
+    const cluster = (any: string[]): Stack => stack(...nodes, { id: "cluster", kind: "service", needs: [{ any, count: 2 }] });
+    const layer = risk({ goals: [{ part: "cluster", survives: 1 }] });
+    expect(check(layer, cluster(["node-a", "node-b"])).map((fault) => fault.parts)).toEqual([["node-a"], ["node-b"]]);
+    expect(check(layer, cluster(["node-a", "node-b", "vote"]))).toEqual([]);
+  });
+
   it("passes for a layer with no record", () => {
     expect(check(risk({}), SAMPLE_STACK)).toEqual([]);
   });
@@ -40,7 +48,7 @@ describe("checkRisk", () => {
 
   it("has a code for each fault", () => {
     expect(new Set(RISK_CODES).size).toBe(RISK_CODES.length);
-    expect(RISK_CODES).toHaveLength(22);
+    expect(RISK_CODES).toHaveLength(26);
   });
 
   describe("the limit of time", () => {

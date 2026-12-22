@@ -9,6 +9,7 @@
 APT_SOURCE_FOLDERS: build/layer.chunk.d.ts#APT_SOURCE_FOLDERS
 ArchiveMark: build/layer.chunk.d.ts#ArchiveMark
 ArchiveStep: build/layer.chunk.d.ts#ArchiveStep
+ClusterVote: build/index.d.ts#ClusterVote
 CommandStep: build/layer.chunk.d.ts#CommandStep
 DebianInstall: build/layer.chunk.d.ts#DebianInstall
 DownloadStep: build/layer.chunk.d.ts#DownloadStep
@@ -23,6 +24,7 @@ InstallAnswer: build/index.d.ts#InstallAnswer
 InstallDisks: build/layer.chunk.d.ts#InstallDisks
 InstallNetwork: build/layer.chunk.d.ts#InstallNetwork
 InstallSystem: build/layer.chunk.d.ts#InstallSystem
+Instance: build/layer.chunk.d.ts#Instance
 MANAGER_SYSTEMS: build/layer.chunk.d.ts#MANAGER_SYSTEMS
 NodeStep: build/layer.chunk.d.ts#NodeStep
 NpmPackage: build/layer.chunk.d.ts#NpmPackage
@@ -32,6 +34,10 @@ PACKAGE_MANAGERS: build/layer.chunk.d.ts#PACKAGE_MANAGERS
 PROXMOX_KEYBOARDS: build/index.d.ts#PROXMOX_KEYBOARDS
 PackageManager: build/layer.chunk.d.ts#PackageManager
 PackageStep: build/layer.chunk.d.ts#PackageStep
+Parameter: build/layer.chunk.d.ts#Parameter
+ParameterRead: build/layer.chunk.d.ts#ParameterRead
+ParameterText: build/layer.chunk.d.ts#ParameterText
+Parametric: build/layer.chunk.d.ts#Parametric
 Profile: build/layer.chunk.d.ts#Profile
 ProfileOrder: build/index.d.ts#ProfileOrder
 ProxmoxInstall: build/layer.chunk.d.ts#ProxmoxInstall
@@ -48,14 +54,18 @@ RouterStepOptions: build/index.d.ts#RouterStepOptions
 RouterWifi: build/index.d.ts#RouterWifi
 RouterZone: build/index.d.ts#RouterZone
 SAMPLE_SETUP: build/index.d.ts#SAMPLE_SETUP
+SAMPLE_VMS_SETUP: build/index.d.ts#SAMPLE_VMS_SETUP
+SAMPLE_VMS_STACK: build/index.d.ts#SAMPLE_VMS_STACK
 SAMPLE_WINDOWS_SETUP: build/index.d.ts#SAMPLE_WINDOWS_SETUP
 SAMPLE_WINDOWS_STACK: build/index.d.ts#SAMPLE_WINDOWS_STACK
+SERVICE_STATES: build/layer.chunk.d.ts#SERVICE_STATES
 SETUP_CODES: build/index.d.ts#SETUP_CODES
 SETUP_EXIT: build/index.d.ts#SETUP_EXIT
 SETUP_MODES: build/index.d.ts#SETUP_MODES
 SETUP_SCHEMA: build/layer.chunk.d.ts#SETUP_SCHEMA
 STEP_KINDS: build/layer.chunk.d.ts#STEP_KINDS
 STEP_SYSTEMS: build/layer.chunk.d.ts#STEP_SYSTEMS
+ServiceState: build/layer.chunk.d.ts#ServiceState
 ServiceStep: build/layer.chunk.d.ts#ServiceStep
 SetupCode: build/index.d.ts#SetupCode
 SetupFault: build/index.d.ts#SetupFault
@@ -66,11 +76,17 @@ Step: build/layer.chunk.d.ts#Step
 StepKind: build/layer.chunk.d.ts#StepKind
 SwapStep: build/layer.chunk.d.ts#SwapStep
 SystemRecord: build/layer.chunk.d.ts#SystemRecord
+Template: build/layer.chunk.d.ts#Template
+TemplateStep: build/layer.chunk.d.ts#TemplateStep
 UciSection: build/layer.chunk.d.ts#UciSection
 UciStep: build/layer.chunk.d.ts#UciStep
 UserStep: build/layer.chunk.d.ts#UserStep
+VOTE_CODES: build/index.d.ts#VOTE_CODES
+VOTE_PORT: build/index.d.ts#VOTE_PORT
 Variable: build/layer.chunk.d.ts#Variable
 VariableRead: build/layer.chunk.d.ts#VariableRead
+VoteCode: build/index.d.ts#VoteCode
+VoteFault: build/index.d.ts#VoteFault
 VscodeExtension: build/layer.chunk.d.ts#VscodeExtension
 VscodeStep: build/layer.chunk.d.ts#VscodeStep
 WINGET_CONFIGURATION_VERSION: build/index.d.ts#WINGET_CONFIGURATION_VERSION
@@ -81,6 +97,7 @@ WingetStep: build/layer.chunk.d.ts#WingetStep
 changesAptSources: build/layer.chunk.d.ts#changesAptSources
 changesOpenWrtSources: build/layer.chunk.d.ts#changesOpenWrtSources
 checkSetup: build/index.d.ts#checkSetup
+expandSetup: build/index.d.ts#expandSetup
 hasSetupError: build/index.d.ts#hasSetupError
 hostProfiles: build/index.d.ts#hostProfiles
 hostSystem: build/layer.chunk.d.ts#hostSystem
@@ -94,6 +111,7 @@ isVariableRead: build/layer.chunk.d.ts#isVariableRead
 joinSetup: build/index.d.ts#joinSetup
 profileOrder: build/index.d.ts#profileOrder
 profilesBefore: build/index.d.ts#profilesBefore
+reloadMarkPath: build/layer.chunk.d.ts#reloadMarkPath
 routerFaults: build/index.d.ts#routerFaults
 routerSteps: build/index.d.ts#routerSteps
 setupHosts: build/index.d.ts#setupHosts
@@ -106,7 +124,11 @@ textParts: build/layer.chunk.d.ts#textParts
 textVariables: build/layer.chunk.d.ts#textVariables
 uciPath: build/layer.chunk.d.ts#uciPath
 unitPath: build/layer.chunk.d.ts#unitPath
+voteFaults: build/index.d.ts#voteFaults
+voteNeed: build/index.d.ts#voteNeed
+voteProfiles: build/index.d.ts#voteProfiles
 wingetConfiguration: build/index.d.ts#wingetConfiguration
+writesConfig: build/layer.chunk.d.ts#writesConfig
 
 ## ./schema (build/schema.d.ts): names
 
@@ -122,6 +144,14 @@ setupAddOn: build/add-on.d.ts#setupAddOn
 
 ### build/add-on.d.ts#setupAddOn
 export declare function setupAddOn(): StackJoiner<SetupLayer>;
+
+### build/index.d.ts#ClusterVote
+export interface ClusterVote {
+  readonly cluster: string;
+  readonly nodes: readonly string[];
+  readonly host: string;
+  readonly address: string;
+}
 
 ### build/index.d.ts#FirewallTarget
 export type FirewallTarget = "ACCEPT" | "REJECT" | "DROP";
@@ -177,6 +207,7 @@ export interface RouterFault {
 export interface RouterForwarding {
   readonly from: string;
   readonly to: string;
+  readonly private?: boolean | undefined;
 }
 
 ### build/index.d.ts#RouterInterface
@@ -237,10 +268,17 @@ export interface RouterZone {
   readonly output: FirewallTarget;
   readonly forward: FirewallTarget;
   readonly masquerade?: boolean | undefined;
+  readonly behind?: readonly string[] | undefined;
 }
 
 ### build/index.d.ts#SAMPLE_SETUP
 export declare const SAMPLE_SETUP: SetupLayer;
+
+### build/index.d.ts#SAMPLE_VMS_SETUP
+export declare const SAMPLE_VMS_SETUP: SetupLayer;
+
+### build/index.d.ts#SAMPLE_VMS_STACK
+export declare const SAMPLE_VMS_STACK: Stack;
 
 ### build/index.d.ts#SAMPLE_WINDOWS_SETUP
 export declare const SAMPLE_WINDOWS_SETUP: SetupLayer;
@@ -249,7 +287,7 @@ export declare const SAMPLE_WINDOWS_SETUP: SetupLayer;
 export declare const SAMPLE_WINDOWS_STACK: Stack;
 
 ### build/index.d.ts#SETUP_CODES
-export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice", "setup-system", "setup-system-twice", "setup-uci", "setup-uci-twice", "setup-tool", "setup-tool-twice"];
+export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice", "setup-system", "setup-system-twice", "setup-uci", "setup-uci-twice", "setup-tool", "setup-tool-twice", "setup-service-twice", "setup-reload", "setup-template", "setup-template-twice", "setup-instance-twice", "setup-parameter", "setup-parameter-unused"];
 
 ### build/index.d.ts#SETUP_EXIT
 export declare const SETUP_EXIT: {
@@ -280,6 +318,20 @@ export type SetupScript = {
   readonly faults: readonly SetupFault[];
 };
 
+### build/index.d.ts#VOTE_CODES
+export declare const VOTE_CODES: readonly ["vote-part", "vote-twice", "vote-count", "vote-inside", "vote-need", "vote-address"];
+
+### build/index.d.ts#VOTE_PORT
+export declare const VOTE_PORT = 5403;
+
+### build/index.d.ts#VoteCode
+export type VoteCode = (typeof VOTE_CODES)[number];
+
+### build/index.d.ts#VoteFault
+export interface VoteFault extends Fault {
+  readonly code: VoteCode;
+}
+
 ### build/index.d.ts#WINGET_CONFIGURATION_VERSION
 export declare const WINGET_CONFIGURATION_VERSION = "0.2.0";
 
@@ -297,6 +349,9 @@ export type WingetConfiguration = {
 
 ### build/index.d.ts#checkSetup
 export declare function checkSetup(layer: SetupLayer, stack: Stack): SetupFault[];
+
+### build/index.d.ts#expandSetup
+export declare function expandSetup(layer: SetupLayer): SetupLayer;
 
 ### build/index.d.ts#hasSetupError
 export declare function hasSetupError(faults: readonly SetupFault[]): boolean;
@@ -342,6 +397,15 @@ export declare function setupScript(layer: SetupLayer, stack: Stack, host: strin
 
 ### build/index.d.ts#shellWord
 export declare function shellWord(text: SetupText): string;
+
+### build/index.d.ts#voteFaults
+export declare function voteFaults(vote: ClusterVote, stack: Stack): VoteFault[];
+
+### build/index.d.ts#voteNeed
+export declare function voteNeed(vote: Pick<ClusterVote, "nodes" | "host">): AnyOf;
+
+### build/index.d.ts#voteProfiles
+export declare function voteProfiles(vote: ClusterVote): Profile[];
 
 ### build/index.d.ts#wingetConfiguration
 export declare function wingetConfiguration(layer: SetupLayer, stack: Stack, host: string): WingetConfiguration;
@@ -441,6 +505,15 @@ type InstallNetwork = {
 ### build/layer.chunk.d.ts#InstallSystem
 type InstallSystem = (typeof INSTALL_SYSTEMS)[number];
 
+### build/layer.chunk.d.ts#Instance
+interface Instance {
+  readonly name: string;
+  readonly templates: readonly string[];
+  readonly hosts: readonly string[];
+  readonly part?: string | undefined;
+  readonly values: Readonly<Record<string, string>>;
+}
+
 ### build/layer.chunk.d.ts#MANAGER_SYSTEMS
 declare const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem; };
 
@@ -480,6 +553,25 @@ interface PackageStep extends StepBase {
   readonly names: readonly string[];
 }
 
+### build/layer.chunk.d.ts#Parameter
+interface Parameter {
+  readonly name: string;
+  readonly description?: string | undefined;
+}
+
+### build/layer.chunk.d.ts#ParameterRead
+interface ParameterRead {
+  readonly $param: string;
+}
+
+### build/layer.chunk.d.ts#ParameterText
+interface ParameterText {
+  readonly $text: readonly (string | ParameterRead)[];
+}
+
+### build/layer.chunk.d.ts#Parametric
+type Parametric<T> = T extends string ? string extends T ? T | ParameterRead | ParameterText : T : T extends readonly (infer Item)[] ? readonly Parametric<Item>[] : T extends object ? { readonly [Key in keyof T]: Parametric<T[Key]>; } : T;
+
 ### build/layer.chunk.d.ts#Profile
 interface Profile {
   readonly name: string;
@@ -498,6 +590,9 @@ interface ProxmoxInstall extends InstallBase {
   readonly mailto: string;
 }
 
+### build/layer.chunk.d.ts#SERVICE_STATES
+declare const SERVICE_STATES: readonly ["running", "stopped", "unchanged"];
+
 ### build/layer.chunk.d.ts#SETUP_SCHEMA
 declare const SETUP_SCHEMA = "setup/1";
 
@@ -507,12 +602,16 @@ declare const STEP_KINDS: readonly ["package", "user", "file", "download", "arch
 ### build/layer.chunk.d.ts#STEP_SYSTEMS
 declare const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[]; };
 
+### build/layer.chunk.d.ts#ServiceState
+type ServiceState = (typeof SERVICE_STATES)[number];
+
 ### build/layer.chunk.d.ts#ServiceStep
 interface ServiceStep extends StepBase {
   readonly kind: "service";
   readonly name: string;
-  readonly unit: SetupText;
-  readonly enable?: boolean | undefined;
+  readonly unit?: SetupText | undefined;
+  readonly state?: ServiceState | undefined;
+  readonly reloadOn?: readonly string[] | undefined;
 }
 
 ### build/layer.chunk.d.ts#SetupLayer
@@ -522,6 +621,8 @@ interface SetupLayer {
   readonly profiles: readonly Profile[];
   readonly installs?: readonly Install[] | undefined;
   readonly systems?: readonly SystemRecord[] | undefined;
+  readonly templates?: readonly Template[] | undefined;
+  readonly instances?: readonly Instance[] | undefined;
 }
 
 ### build/layer.chunk.d.ts#SetupText
@@ -545,6 +646,17 @@ interface SystemRecord {
   readonly host: string;
   readonly system: HostSystem;
 }
+
+### build/layer.chunk.d.ts#Template
+interface Template {
+  readonly name: string;
+  readonly part: string;
+  readonly parameters: readonly Parameter[];
+  readonly steps: readonly TemplateStep[];
+}
+
+### build/layer.chunk.d.ts#TemplateStep
+type TemplateStep<S extends Step = Step> = S extends Step ? { readonly [Key in keyof S]: Key extends "id" | "kind" | "description" ? S[Key] : Parametric<S[Key]>; } : never;
 
 ### build/layer.chunk.d.ts#UciSection
 interface UciSection {
@@ -623,6 +735,9 @@ declare function initPath(name: string): string;
 ### build/layer.chunk.d.ts#isVariableRead
 declare function isVariableRead(value: unknown): value is VariableRead;
 
+### build/layer.chunk.d.ts#reloadMarkPath
+declare function reloadMarkPath(name: string): string;
+
 ### build/layer.chunk.d.ts#stepAddress
 declare function stepAddress(profile: Profile, step: Step): string;
 
@@ -643,6 +758,9 @@ declare function uciPath(config: string): string;
 
 ### build/layer.chunk.d.ts#unitPath
 declare function unitPath(name: string): string;
+
+### build/layer.chunk.d.ts#writesConfig
+declare function writesConfig(step: Step): step is FileStep | DownloadStep;
 
 ### build/schema.d.ts#SetupParse
 export type SetupParse = {
