@@ -1,6 +1,8 @@
 export * from "./layer.ts";
 export * from "./states.ts";
 export * from "./chance.ts";
+export { deliveryOrder, pathsFor } from "./delivery.ts";
+export type { DeliveryOptions, DeliveryOrder, DeliveryStep, LeftOut } from "./delivery.ts";
 export * from "./check.ts";
 export * from "./join.ts";
 export * from "./sample.ts";

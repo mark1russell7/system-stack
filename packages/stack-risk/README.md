@@ -34,7 +34,7 @@ npm install @mark1russell7/stack-risk @mark1russell7/system-stack
 
 ## A layer
 
-A risk layer is one record with goals, chances, kind records and accepted risks. Its format has the name `risk/1`. A stack keeps it in `Stack.layers`, with the key `risk/1`.
+A risk layer is one record with goals, chances, kind records, accepted risks and paths of messages. Its format has the name `risk/1`. A stack keeps it in `Stack.layers`, with the key `risk/1`.
 
 ```ts
 import type { RiskLayer } from "@mark1russell7/stack-risk";
@@ -154,6 +154,10 @@ The gate examines the design: each part of the stack is in operation. A fault of
 | `goal-hazard` | The chance of a goal in each hazard case is not from 0 to 1. |
 | `case-none` | A goal has a chance in each hazard case, and the gate got no case. |
 | `case-low` | In a hazard case, the low end of the chance that a part works is less than the field `hazard` of its goal. |
+| `path-duplicate` | Two paths of a message have one `id`. |
+| `path-part` | A path serves a part that is not in the stack, or one of its needs names such a part. |
+| `path-range` | The cost, the capacity or the time-out of a path is less than 0 or is not finite, or its delay points are not in order. |
+| `path-short` | The parts of a path work, and the function that the path serves does not. |
 
 The gate reports only the smallest sets. When the failure of one part stops a part, each larger set with that part is not a second fault.
 
@@ -303,6 +307,61 @@ worksChance(layer, stack, "send", { within: 90 });
 
 For one copy or more, the result is equal to `sendChance` of [`@mark1russell7/algebra/availability`](https://www.npmjs.com/package/@mark1russell7/algebra). A cause of a placement is a part, and a copy is a part that needs its causes. A property test holds this equivalence.
 
+## The order of the paths of a message
+
+A message can have more than one path to its reader: a push message, a call, a second carrier or a radio. The field `paths` of a layer has one record for each path. `deliveryOrder(layer, stack, part, options)` gives the order of the tries.
+
+| Field of a path | What it is |
+| --- | --- |
+| `id` | The `id` of the path. |
+| `for` | The `id` of the part that the path serves, for example the function "an alert gets to its reader". |
+| `needs` | The needs of the path from the sender to the reader. The path works when each one holds. |
+| `cost` | The cost of one message, from 0. Each path of a layer uses one currency. |
+| `capacity` | The largest message in bytes. A path without it has no limit. |
+| `delay` | The points of the distribution of the time from the send to the confirmation, as in a chance record. |
+| `timeout` | The time in seconds to wait for a confirmation. The default is the time of the last delay point. |
+| `source` | The source of the numbers. |
+
+The health of a path is not in its record. It comes from the chance of each part and from the parts that are down at this time.
+
+```ts
+import { deliveryOrder, SAMPLE_RISK, type RiskLayer } from "@mark1russell7/stack-risk";
+import { SAMPLE_STACK } from "@mark1russell7/system-stack";
+
+const layer: RiskLayer = {
+  ...SAMPLE_RISK,
+  paths: [
+    { id: "push-cloud", for: "alert", needs: ["program-cloud", "push", "phone", "reader"], cost: 0 },
+    { id: "push-home", for: "alert", needs: ["program-home", "push", "phone", "reader"], cost: 0 },
+    { id: "call-home", for: "alert", needs: ["program-home", "call", "phone", "reader"], cost: 0.02 },
+  ],
+};
+deliveryOrder(layer, SAMPLE_STACK, "alert");
+// => {
+//   kind: "exact",
+//   steps: [
+//     { path: "push-cloud", start: 0, timeout: 0, alone: 0.9555322223940581, given: 0.9555322223940581, after: 0.9555322223940581 },
+//     { path: "call-home", start: 0, timeout: 0, alone: 0.9421892048741412, given: 0.1901430292766063, after: 0.9639874603332503 },
+//     { path: "push-home", start: 0, timeout: 0, alone: 0.9431323372113525, given: 0.02655451937639747, after: 0.9649437560156243 },
+//   ],
+//   left: [], chance: 0.9649437560156243, low: 0.9649437560156243, high: 0.9649437560156243, cost: 0.0008893555521188379, assumed: [],
+// }
+```
+
+- The first path has the largest chance. Each next path has the largest chance when all the paths before it failed.
+- In the sample, the push message from home is better alone than the call from home. But the call is second. It does not share the push service with the first path.
+- `given` is the chance of a path after those failures. A value much smaller than `alone` tells that the paths share parts. More such paths do not help.
+- `start` and `timeout` give the times of each try. With the option `within`, a path that has no time left is not used.
+- `left` names each path with no try, and the reason: `capacity`, `down`, `late` or `covered`.
+- `cost` is the expected cost of one message. A path costs money only when the message gets to it.
+- With `within`, the query takes the best path at each step. A different order can then have a larger chance. Without `within`, no order has a larger chance.
+
+Give the parts that are down in the option `down`, and the size of the message in `bytes`. Call the function again when a part changes. The function sends no message.
+
+The gate examines each path. The fault `path-short` tells that the parts of a path are not sufficient for its function. Such a path forgets a part, and its chance is too high.
+
+## The functions of the core
+
 The paths, the stop sets and the smallest stop set are functions of the core: `pathSets`, `stopSets` and `smallestStop`.
 
 ## The read of JSON
@@ -325,6 +384,7 @@ The schema examines the form of a record. `checkRisk` examines the meaning of a 
 - The goals and the chance records are in the order of the fragments. The record of a part is in one fragment.
 - A part with a goal in two or more fragments is a fault. Equal goals give the fault too.
 - A part with a chance record in two or more fragments is a fault. Equal records give the fault too.
+- A path with one `id` in two or more fragments is a fault.
 - The accepted risks are in the order of the fragments. A fragment can accept a risk of a goal of a different fragment.
 
 ```ts
