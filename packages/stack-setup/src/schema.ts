@@ -1,6 +1,6 @@
 import { formErrors } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
-import { HOST_SYSTEMS, PACKAGE_MANAGERS, SETUP_SCHEMA, type SetupLayer } from "./layer.ts";
+import { HOST_SYSTEMS, PACKAGE_MANAGERS, SERVICE_STATES, SETUP_SCHEMA, type SetupLayer } from "./layer.ts";
 
 // The zod schema of a setup layer and the read of its JSON. This module is the entry `/schema` of the package.
 // The root entry has no zod, so a host that only generates a script gets no schema library.
@@ -69,8 +69,8 @@ const serviceStep = z.strictObject({
   id,
   description,
   name: id,
-  unit: text,
-  enable: z.boolean().optional(),
+  unit: text.optional(),
+  state: z.enum(SERVICE_STATES).optional(),
 });
 
 const archiveStep = z.strictObject({

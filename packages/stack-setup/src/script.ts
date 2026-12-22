@@ -59,6 +59,7 @@ type Helper =
   | "file_is_ls"
   | "swap_on"
   | "in_fstab"
+  | "service_down"
   | "root_folder"
   | "uci_word"
   | "file_mode"
@@ -151,6 +152,18 @@ const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
       "  # The path of each step has only safe characters, so ls gives it with no change.",
       "  # shellcheck disable=SC2012",
       `  [ -f "$1" ] && cmp -s "$tmp" "$1" && [ "$(ls -ln "$1" | awk '{ print $1, $3, $4 }')" = "$2 $(id -u "$3") $(group_id "$4")" ]`,
+      "}",
+    ],
+  ],
+  [
+    "service_down",
+    [
+      "# This function tells if the service $1 of systemd does not operate. A service that restarts has the state activating.",
+      "service_down() {",
+      '  case "$(systemctl is-active "$1")" in',
+      "    inactive | failed) return 0 ;;",
+      "    *) return 1 ;;",
+      "  esac",
       "}",
     ],
   ],
@@ -501,76 +514,159 @@ function swapCode(step: SwapStep): StepCode {
   };
 }
 
+/** The code of a service step that has no unit and keeps the state of its service. The gate gives a warning for it. */
+const NO_SERVICE_CODE: StepCode = { helpers: [], check: ["true"], apply: [":"], tmp: false };
+
+/**
+ * The code of a service of systemd. With a unit, the step writes it and systemd reads it again. Then the step sets the state.
+ * The check of the state `stopped` asks first if systemd knows the service. Else a name with a fault passes as a stopped service.
+ */
 function serviceCode(step: ServiceStep, system: HostSystem): StepCode {
   if (system === "openwrt") return procdCode(step);
   const name = q(step.name);
+  const state = step.state ?? "running";
+  if (step.unit === undefined) {
+    switch (state) {
+      case "unchanged":
+        return NO_SERVICE_CODE;
+      case "stopped":
+        return { helpers: ["service_down"], ...systemdStop(name), tmp: false };
+      case "running":
+        return {
+          helpers: [],
+          check: [`systemctl is-enabled --quiet ${name}`, `systemctl is-active --quiet ${name}`],
+          apply: [`systemctl enable --quiet ${name} || return 1`, `systemctl start ${name} || return 1`],
+          tmp: false,
+        };
+    }
+  }
   const unit = q(unitPath(step.name));
   const write = writeTmp(step.unit);
   const file = `file_is ${unit} 644 root root`;
-  if (step.enable === false) {
-    return {
-      helpers: ["file_is"],
-      check: [write, file],
-      apply: [`${write} || return 1`, `if ! ${file}; then`, `  install -D -m 644 -o root -g root "$tmp" ${unit} || return 1`, "  systemctl daemon-reload || return 1", "fi"],
-      tmp: true,
-    };
+  const install = [`  install -D -m 644 -o root -g root "$tmp" ${unit} || return 1`, "  systemctl daemon-reload || return 1"];
+  switch (state) {
+    case "unchanged":
+      return { helpers: ["file_is"], check: [write, file], apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi"], tmp: true };
+    case "stopped": {
+      const stop = systemdStop(name);
+      return {
+        helpers: ["file_is", "service_down"],
+        check: [write, file, ...stop.check],
+        apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi", ...stop.apply],
+        tmp: true,
+      };
+    }
+    case "running":
+      return {
+        helpers: ["file_is"],
+        check: [write, file, `systemctl is-enabled --quiet ${name}`, `systemctl is-active --quiet ${name}`],
+        apply: [
+          "unit_new=0",
+          `${write} || return 1`,
+          `if ! ${file}; then`,
+          ...install,
+          "  unit_new=1",
+          "fi",
+          `systemctl enable --quiet ${name} || return 1`,
+          'if [ "$unit_new" -eq 1 ]; then',
+          `  systemctl restart ${name} || return 1`,
+          "else",
+          `  systemctl start ${name} || return 1`,
+          "fi",
+        ],
+        tmp: true,
+      };
   }
+}
+
+/** This function gives the check and the change of a stopped service of systemd. `name` is a word of the shell. */
+function systemdStop(name: string): Pick<StepCode, "check" | "apply"> {
   return {
-    helpers: ["file_is"],
-    check: [write, file, `systemctl is-enabled --quiet ${name}`, `systemctl is-active --quiet ${name}`],
-    apply: [
-      "unit_new=0",
-      `${write} || return 1`,
-      `if ! ${file}; then`,
-      `  install -D -m 644 -o root -g root "$tmp" ${unit} || return 1`,
-      "  systemctl daemon-reload || return 1",
-      "  unit_new=1",
-      "fi",
-      `systemctl enable --quiet ${name} || return 1`,
-      'if [ "$unit_new" -eq 1 ]; then',
-      `  systemctl restart ${name} || return 1`,
-      "else",
-      `  systemctl start ${name} || return 1`,
-      "fi",
-    ],
-    tmp: true,
+    check: [`systemctl cat ${name}`, `! systemctl is-enabled --quiet ${name}`, `service_down ${name}`],
+    apply: [`systemctl disable --quiet ${name} || return 1`, `systemctl stop ${name} || return 1`],
   };
 }
 
 /**
- * The code of a service of procd on OpenWrt. The step writes the init script with the mode 755. Then the init script enables the
- * service and starts it, or restarts it after a new init script. The check asks the init script with `enabled` and `running`.
- * A step with `enable: false` writes the init script only.
+ * The code of a service of procd on OpenWrt. With a unit, the step writes the init script with the mode 755. Then the init script
+ * sets the state. For `running`, it enables the service and starts it, or restarts it after a new init script.
+ * For `stopped`, it disables the service and stops it. The check asks the init script with `enabled` and `running`.
  */
 function procdCode(step: ServiceStep): StepCode {
   const path = initPath(step.name);
   const script = q(path);
+  const state = step.state ?? "running";
+  const enable = [`if ! ${script} enabled; then`, `  ${script} enable || return 1`, "fi"];
+  if (step.unit === undefined) {
+    switch (state) {
+      case "unchanged":
+        return NO_SERVICE_CODE;
+      case "stopped":
+        return { helpers: [], check: [`[ -x ${script} ]`, ...procdStop(script).check], apply: procdStop(script).apply, tmp: false };
+      case "running":
+        return {
+          helpers: [],
+          check: [`${script} enabled`, `${script} running`],
+          apply: [...enable, `if ! ${script} running; then`, `  ${script} start || return 1`, "fi"],
+          tmp: false,
+        };
+    }
+  }
   const write = writeTmp(step.unit);
   const file = `file_is_ls ${script} ${q(lsMode("755"))} root root`;
   const install = busyBoxInstall(path, "755", "root", "root").map((line) => `  ${line}`);
-  if (step.enable === false) {
-    return { helpers: ["group_id", "file_is_ls"], check: [write, file], apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi"], tmp: true };
+  const helpers: readonly Helper[] = ["group_id", "file_is_ls"];
+  switch (state) {
+    case "unchanged":
+      return { helpers, check: [write, file], apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi"], tmp: true };
+    case "stopped": {
+      const stop = procdStop(script);
+      return { helpers, check: [write, file, ...stop.check], apply: [`${write} || return 1`, `if ! ${file}; then`, ...install, "fi", ...stop.apply], tmp: true };
+    }
+    case "running":
+      return {
+        helpers,
+        check: [write, file, `${script} enabled`, `${script} running`],
+        apply: [
+          "script_new=0",
+          `${write} || return 1`,
+          `if ! ${file}; then`,
+          ...install,
+          "  script_new=1",
+          "fi",
+          ...enable,
+          'if [ "$script_new" -eq 1 ]; then',
+          `  ${script} restart || return 1`,
+          `elif ! ${script} running; then`,
+          `  ${script} start || return 1`,
+          "fi",
+        ],
+        tmp: true,
+      };
   }
+}
+
+/**
+ * This function gives the check and the change of a stopped service of procd. `script` is the init script as a word of the shell.
+ * procd stops a process after the command `stop` ends, in 5 seconds or less. Thus the change waits 10 seconds or less.
+ */
+function procdStop(script: string): Pick<StepCode, "check" | "apply"> {
   return {
-    helpers: ["group_id", "file_is_ls"],
-    check: [write, file, `${script} enabled`, `${script} running`],
+    check: [`! ${script} enabled`, `! ${script} running`],
     apply: [
-      "script_new=0",
-      `${write} || return 1`,
-      `if ! ${file}; then`,
-      ...install,
-      "  script_new=1",
+      `if ${script} enabled; then`,
+      `  ${script} disable || return 1`,
       "fi",
-      `if ! ${script} enabled; then`,
-      `  ${script} enable || return 1`,
+      `if ${script} running; then`,
+      `  ${script} stop || return 1`,
       "fi",
-      'if [ "$script_new" -eq 1 ]; then',
-      `  ${script} restart || return 1`,
-      `elif ! ${script} running; then`,
-      `  ${script} start || return 1`,
-      "fi",
+      "left=10",
+      `while ${script} running; do`,
+      '  [ "$left" -gt 0 ] || return 1',
+      "  left=$((left - 1))",
+      "  sleep 1",
+      "done",
     ],
-    tmp: true,
   };
 }
 

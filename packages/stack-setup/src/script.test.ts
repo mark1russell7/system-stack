@@ -209,8 +209,8 @@ describe("setupScript", () => {
     expect(scriptOf(steps.filter((step) => step.kind !== "package"))).not.toContain("apt_updated");
   });
 
-  it("writes only the unit of a service that does not start", () => {
-    const unit = scriptOf([{ kind: "service", id: "s", name: "app", unit: "[Unit]\n", enable: false }]);
+  it("writes only the unit of a service with the state unchanged", () => {
+    const unit = scriptOf([{ kind: "service", id: "s", name: "app", unit: "[Unit]\n", state: "unchanged" }]);
     expect(unit).toContain("systemctl daemon-reload");
     expect(unit).not.toContain("systemctl enable");
     expect(unit).not.toContain("unit_new");
