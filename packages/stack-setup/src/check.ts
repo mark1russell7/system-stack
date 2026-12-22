@@ -29,6 +29,7 @@ import {
   STEP_SYSTEMS,
   type Install,
   type Profile,
+  type ServiceState,
   type SetupLayer,
   type SetupText,
   type Step,
@@ -69,6 +70,7 @@ export const SETUP_CODES: readonly [
   "setup-system-twice",
   "setup-uci",
   "setup-uci-twice",
+  "setup-service-twice",
 ] = [
   "setup-name",
   "setup-variable-twice",
@@ -97,6 +99,7 @@ export const SETUP_CODES: readonly [
   "setup-system-twice",
   "setup-uci",
   "setup-uci-twice",
+  "setup-service-twice",
 ];
 
 /** A code of a fault of a setup layer. */
@@ -250,6 +253,7 @@ function checkStep(faults: Faults, at: string, step: Step): void {
       return;
     case "service":
       if (!isServiceName(step.name)) faults.error("setup-name", at, `The name "${step.name}" does not have the form of the name of a service, with no ".service".`);
+      if (step.unit === undefined && step.state === "unchanged") faults.add("warning", "setup-empty", at, "The step has no unit, and it does not change the state of the service.");
       return;
     case "command":
       checkProgram(faults, at, "run", step.run);
@@ -317,6 +321,7 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
     const users = new Map<string, string>();
     const sections = new Map<string, string>();
     const configs = new Map<string, string>();
+    const states = new Map<string, readonly [state: ServiceState, at: string]>();
     let swap: string | undefined;
     let fstab: string | undefined;
     const archives: (readonly [folder: string, at: string])[] = [];
@@ -351,6 +356,15 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
           if (path === "/etc/fstab") fstab ??= at;
         }
         if (step.kind === "swap") swap ??= at;
+        // Two steps with different states of one service change the service at each run. A step with the state `unchanged` sets no state.
+        const state = step.kind === "service" ? (step.state ?? "running") : "unchanged";
+        if (step.kind === "service" && state !== "unchanged") {
+          const first = states.get(step.name);
+          if (first === undefined) states.set(step.name, [state, at]);
+          else if (first[0] !== state) {
+            faults.error("setup-service-twice", at, `The step "${first[1]}" sets the service "${step.name}" to "${first[0]}", and the step "${at}" sets it to "${state}" on the host "${host}".`, { other: first[1], host });
+          }
+        }
         if (step.kind === "archive") archives.push([step.into, at]);
         if (step.kind === "user") {
           const first = users.get(step.name);
@@ -469,10 +483,11 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
  * - `setup-system-twice`: the layer has two system records for one host.
  * - `setup-uci`: a name of a UCI step does not have its form, a list has no item, or a literal text has a line break.
  * - `setup-uci-twice`: two UCI steps of one host set one section, or a whole UCI step and another UCI step have one config.
+ * - `setup-service-twice`: two service steps of one host set one service to different states.
  *
  * The warnings:
  * - `setup-variable-unused`: no step reads a variable.
- * - `setup-empty`: a profile has no step, a package step names no package, or a UCI step names no section.
+ * - `setup-empty`: a profile has no step, a package step names no package, or a UCI step names no section. Or a service step has no unit and the state `unchanged`.
  *
  * @param layer - The setup layer.
  * @param stack - The stack. Its parts and their needs give the hosts and the order.

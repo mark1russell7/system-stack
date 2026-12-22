@@ -89,6 +89,18 @@ const FAILING: SetupLayer = {
   profiles: [{ name: "fail", part: HOST, hosts: [HOST], steps: [{ kind: "command", id: "never", run: ["true"], check: ["false"] }] }],
 };
 
+/** A layer that stops the service of the end-to-end test. The step has no unit, as for a service of a package. */
+const STOPPED: SetupLayer = {
+  schema: SETUP_SCHEMA,
+  profiles: [{ name: "stop", part: HOST, hosts: [HOST], steps: [{ kind: "service", id: "service", name: USER, state: "stopped" }] }],
+};
+
+/** A layer that stops a service that the host does not have. */
+const MISSING: SetupLayer = {
+  schema: SETUP_SCHEMA,
+  profiles: [{ name: "stop", part: HOST, hosts: [HOST], steps: [{ kind: "service", id: "service", name: `${USER}-missing`, state: "stopped" }] }],
+};
+
 /** A layer with an archive in a folder that a user can change. */
 const REFUSED: SetupLayer = {
   schema: SETUP_SCHEMA,
@@ -106,6 +118,8 @@ let folder = "";
 let script = "";
 let failing = "";
 let refused = "";
+let stopped = "";
+let missing = "";
 
 /** This function gives the text of a script, or stops the test with the faults of the gate. */
 function scriptText(layer: SetupLayer): string {
@@ -151,6 +165,10 @@ before(() => {
   writeFileSync(failing, scriptText(FAILING));
   refused = join(folder, "refused.sh");
   writeFileSync(refused, scriptText(REFUSED));
+  stopped = join(folder, "stopped.sh");
+  writeFileSync(stopped, scriptText(STOPPED));
+  missing = join(folder, "missing.sh");
+  writeFileSync(missing, scriptText(MISSING));
   // On the hosted runner image, root is not the only user that can change /opt, so the archive step refuses each folder in it.
   // The log keeps the owner and the mode of /opt. The runner is a new machine for each job, so the repair of the README is safe here.
   process.stdout.write(`# /opt before the test: ${asRoot(["stat", "-c", "%U:%G %a", "/opt"])}`);
@@ -170,7 +188,7 @@ test("the script holds no value of a variable", () => {
 });
 
 test("shellcheck finds nothing in the script", () => {
-  const run = start("shellcheck", ["-s", "sh", script, failing, refused]);
+  const run = start("shellcheck", ["-s", "sh", script, failing, refused, stopped, missing]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 
@@ -296,4 +314,24 @@ test("a step whose check fails after the change stops the script", () => {
   const run = setup(failing, "apply", {});
   assert.equal(run.status, SETUP_EXIT.failed, run.stdout + run.stderr);
   assert.match(run.stderr, /^failed: fail\.never: the condition 1 of the check fails after the change$/m);
+});
+
+test("a service step with no unit stops and disables the service, and keeps its unit", () => {
+  const check = setup(stopped, "check", {});
+  assert.equal(check.status, SETUP_EXIT.changes, check.stdout + check.stderr);
+  assert.equal(start("systemctl", ["is-active", USER]).stdout, "active\n", "the mode check stops nothing");
+  const first = setup(stopped, "apply", {});
+  assert.equal(first.status, SETUP_EXIT.ok, first.stdout + first.stderr);
+  assert.equal(changes(first.stdout), 1);
+  assert.equal(start("systemctl", ["is-active", USER]).stdout, "inactive\n");
+  assert.equal(start("systemctl", ["is-enabled", USER]).stdout, "disabled\n");
+  assert.equal(asRoot(["cat", `/etc/systemd/system/${USER}.service`]), UNIT);
+  const second = setup(stopped, "apply", {});
+  assert.equal(second.status, SETUP_EXIT.ok, second.stdout + second.stderr);
+  assert.equal(changes(second.stdout), 0);
+});
+
+test("the script fails for a stopped service that the host does not have", () => {
+  const run = setup(missing, "apply", {});
+  assert.equal(run.status, SETUP_EXIT.failed, run.stdout + run.stderr);
 });

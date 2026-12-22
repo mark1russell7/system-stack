@@ -208,8 +208,8 @@ describe("the script of a service step on OpenWrt", () => {
     );
   });
 
-  it("writes the init script only for a step with enable false", () => {
-    const off = routerScript([{ ...SERVICE, enable: false }]);
+  it("writes the init script only for a step with the state unchanged", () => {
+    const off = routerScript([{ ...SERVICE, state: "unchanged" }]);
     expect(off).toContain("  file_is_ls /etc/init.d/app -rwxr-xr-x root root || return 2\n}");
     expect(off).not.toContain("enabled");
     expect(off).not.toContain("restart");

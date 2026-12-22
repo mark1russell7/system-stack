@@ -70,11 +70,25 @@ const layer: SetupLayer = {
 | `download` | It downloads a file over HTTPS, and it compares the SHA-256. After a transient error, it tries again 4 times in 120 seconds or less. | The file has the SHA-256 and the mode. |
 | `archive` | It downloads an archive over HTTPS, and it compares the SHA-256. It extracts the archive into a new folder that only root can change, and puts this folder in the place of the old folder. | The mark file has its SHA-256. Root owns each file of the folder, and only root can change it and each folder above it. |
 | `swap` | It makes a swap file of a size in MiB. It turns it on and adds it to `/etc/fstab`. | The file has the size, the swap is on, and `/etc/fstab` has it. |
-| `service` | It writes the unit of a `systemd` service, and it enables and starts the service. On OpenWrt, the unit is the init script of a `procd` service. | The unit has the text, and the service is enabled and active. |
+| `service` | It writes the unit of a `systemd` service when the step has one, and it sets the state of the service. On OpenWrt, the unit is the init script of a `procd` service. | The unit has the text, and the service has the state. |
 | `command` | It starts a program with its arguments, as root or as a user. It can give a text on the standard input of the program. | Its own check command passes. |
 | `uci` | It writes the named sections of one UCI config of OpenWrt, commits the config and reloads the services. | Each section has its type, and only its options and lists. |
 
 A `command` step starts its program through `env` or `runuser`. Thus no function or builtin of the shell is the program.
+
+A `service` step has a `state`. The default is `running`.
+
+| State | The service after the step |
+| --- | --- |
+| `running` | It is enabled, so it starts at each boot. It also operates after the step. |
+| `stopped` | It is disabled, and it does not operate. |
+| `unchanged` | The step does not change the state. It only writes the unit. |
+
+A `service` step with no `unit` writes no file. Use it for a service that a package installs, for example `{ kind: "service", id: "mail", name: "exim4", state: "stopped" }`.
+
+- The script fails when the host does not have the service. Put the `package` step before the `service` step.
+- A `systemd` unit with no `[Install]` section has no enabled state, so the state `stopped` fails for it.
+- Two steps of one host cannot set one service to different states.
 
 The `input` of a `command` step goes to the program through the builtin `printf`. Other users cannot read the input of a process. Thus the input can hold a sensitive variable, for example a key to join a network.
 
@@ -161,8 +175,9 @@ A service step of a router writes the init script `/etc/init.d/<name>` with the 
 
 - The check asks the init script with `enabled` and `running`. Each `procd` service has these commands.
 - The change starts `enable` when the service is not enabled. After a new init script, it starts `restart`. Else it starts `start` when the service does not operate.
-- A step with `enable: false` writes the init script only.
-- A service of a package has its own init script. To enable it, use a `command` step, for example `["/etc/init.d/sqm", "enable"]` with the check `["/etc/init.d/sqm", "enabled"]`.
+- For the state `stopped`, the change starts `disable` and `stop`. Then it waits 10 seconds or less, because `procd` stops a process after the command ends.
+- A service of a package has its own init script. Use a step with no `unit` for it.
+- An init script that does not use `procd` has no true answer for `running`. Use a `command` step for it, for example `["/etc/init.d/app", "enable"]` with the check `["/etc/init.d/app", "enabled"]`.
 
 ### The network of a router
 
@@ -221,8 +236,9 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-system-twice` | error | The layer has two system records for one host. |
 | `setup-uci` | error | A name of a `uci` step does not have its form, a list has no item, or a literal text has a line break. |
 | `setup-uci-twice` | error | Two `uci` steps of one host set one section. Or a step holds a whole config, and another step of the host writes the same config. |
+| `setup-service-twice` | error | Two `service` steps of one host set one service to different states. |
 | `setup-variable-unused` | warning | No step reads a variable. |
-| `setup-empty` | warning | A profile has no step, a package step names no package, or a `uci` step names no section. |
+| `setup-empty` | warning | A profile has no step, a package step names no package, or a `uci` step names no section. Or a `service` step has no unit and the state `unchanged`. |
 
 ## The script
 

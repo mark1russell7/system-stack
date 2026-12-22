@@ -67,8 +67,16 @@ const LAYER: SetupLayer = {
   ],
 };
 
+/** A layer that stops the service. The step has no unit, as for a service of a package. */
+const STOPPED: SetupLayer = {
+  schema: SETUP_SCHEMA,
+  systems: [{ host: HOST, system: "openwrt" }],
+  profiles: [{ name: "net", part: HOST, hosts: [HOST], steps: [{ kind: "service", id: "svc", name: SERVICE, state: "stopped" }] }],
+};
+
 let folder = "";
 let script = "";
+let stopped = "";
 
 /** This function starts a program, and gives its exit code and its output. */
 function start(program: string, args: readonly string[]): SpawnSyncReturns<string> {
@@ -88,8 +96,8 @@ function status(args: readonly string[]): number | null {
 }
 
 /** This function starts the setup script in the container, with the value of the variable. */
-function setup(mode: string): SpawnSyncReturns<string> {
-  return start("docker", ["exec", "-e", `KEY=${KEY}`, CONTAINER, "sh", "/root/setup.sh", mode]);
+function setup(mode: string, file = "setup.sh"): SpawnSyncReturns<string> {
+  return start("docker", ["exec", "-e", `KEY=${KEY}`, CONTAINER, "sh", `/root/${file}`, mode]);
 }
 
 /** This function gives the count of the changes in the last line of the output of a script. */
@@ -116,10 +124,16 @@ before(() => {
   const result = setupScript(LAYER, STACK, HOST);
   if (!result.ok) throw new Error(`The gate has faults: ${JSON.stringify(result.faults)}`);
   writeFileSync(script, result.script);
+  stopped = join(folder, "stopped.sh");
+  const stop = setupScript(STOPPED, STACK, HOST);
+  if (!stop.ok) throw new Error(`The gate has faults: ${JSON.stringify(stop.faults)}`);
+  writeFileSync(stopped, stop.script);
   const run = start("docker", ["run", "-d", "--rm", "--name", CONTAINER, IMAGE, "sleep", "3600"]);
   assert.equal(run.status, 0, run.stderr);
   const copy = start("docker", ["cp", script, `${CONTAINER}:/root/setup.sh`]);
   assert.equal(copy.status, 0, copy.stderr);
+  const copyStopped = start("docker", ["cp", stopped, `${CONTAINER}:/root/stopped.sh`]);
+  assert.equal(copyStopped.status, 0, copyStopped.stderr);
   // The boot of OpenWrt makes /var/lock, where opkg keeps its lock. The container has no boot.
   inside(["mkdir", "-p", "/var/lock"]);
   process.stdout.write(`# ${inside(["sh", "-c", ". /etc/openwrt_release && echo \"$DISTRIB_DESCRIPTION\""])}`);
@@ -132,7 +146,7 @@ after(() => {
 });
 
 test("shellcheck finds nothing in the script", () => {
-  const run = start("shellcheck", ["-s", "sh", script]);
+  const run = start("shellcheck", ["-s", "sh", script, stopped]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 
@@ -214,4 +228,17 @@ test("the script restarts the service after a change of its init script", () => 
   assert.deepEqual(log().slice(-2), ["stop", "start"]);
   assert.equal(log().length, 6);
   assert.equal(owned(INIT), "-rwxr-xr-x 0 0");
+});
+
+test("a service step with no unit stops and disables the service, and keeps its init script", () => {
+  const first = setup("apply", "stopped.sh");
+  assert.equal(first.status, SETUP_EXIT.ok, first.stdout + first.stderr);
+  assert.equal(changes(first.stdout), 1);
+  assert.equal(status([INIT, "enabled"]), 1);
+  assert.notEqual(status([INIT, "running"]), 0);
+  assert.equal(log().at(-1), "stop");
+  assert.equal(inside(["cat", INIT]), UNIT);
+  const second = setup("apply", "stopped.sh");
+  assert.equal(second.status, SETUP_EXIT.ok, second.stdout + second.stderr);
+  assert.equal(changes(second.stdout), 0);
 });

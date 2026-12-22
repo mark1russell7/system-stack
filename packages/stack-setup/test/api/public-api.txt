@@ -44,12 +44,14 @@ RouterStepOptions: build/index.d.ts#RouterStepOptions
 RouterWifi: build/index.d.ts#RouterWifi
 RouterZone: build/index.d.ts#RouterZone
 SAMPLE_SETUP: build/index.d.ts#SAMPLE_SETUP
+SERVICE_STATES: build/layer.chunk.d.ts#SERVICE_STATES
 SETUP_CODES: build/index.d.ts#SETUP_CODES
 SETUP_EXIT: build/index.d.ts#SETUP_EXIT
 SETUP_MODES: build/index.d.ts#SETUP_MODES
 SETUP_SCHEMA: build/layer.chunk.d.ts#SETUP_SCHEMA
 STEP_KINDS: build/layer.chunk.d.ts#STEP_KINDS
 STEP_SYSTEMS: build/layer.chunk.d.ts#STEP_SYSTEMS
+ServiceState: build/layer.chunk.d.ts#ServiceState
 ServiceStep: build/layer.chunk.d.ts#ServiceStep
 SetupCode: build/index.d.ts#SetupCode
 SetupFault: build/index.d.ts#SetupFault
@@ -229,7 +231,7 @@ export interface RouterZone {
 export declare const SAMPLE_SETUP: SetupLayer;
 
 ### build/index.d.ts#SETUP_CODES
-export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice", "setup-system", "setup-system-twice", "setup-uci", "setup-uci-twice"];
+export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice", "setup-system", "setup-system-twice", "setup-uci", "setup-uci-twice", "setup-service-twice"];
 
 ### build/index.d.ts#SETUP_EXIT
 export declare const SETUP_EXIT: {
@@ -434,6 +436,9 @@ interface ProxmoxInstall extends InstallBase {
   readonly mailto: string;
 }
 
+### build/layer.chunk.d.ts#SERVICE_STATES
+declare const SERVICE_STATES: readonly ["running", "stopped", "unchanged"];
+
 ### build/layer.chunk.d.ts#SETUP_SCHEMA
 declare const SETUP_SCHEMA = "setup/1";
 
@@ -443,12 +448,15 @@ declare const STEP_KINDS: readonly ["package", "user", "file", "download", "arch
 ### build/layer.chunk.d.ts#STEP_SYSTEMS
 declare const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[]; };
 
+### build/layer.chunk.d.ts#ServiceState
+type ServiceState = (typeof SERVICE_STATES)[number];
+
 ### build/layer.chunk.d.ts#ServiceStep
 interface ServiceStep extends StepBase {
   readonly kind: "service";
   readonly name: string;
-  readonly unit: SetupText;
-  readonly enable?: boolean | undefined;
+  readonly unit?: SetupText | undefined;
+  readonly state?: ServiceState | undefined;
 }
 
 ### build/layer.chunk.d.ts#SetupLayer

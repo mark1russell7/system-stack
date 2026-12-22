@@ -12,6 +12,8 @@ describe("the root entry", () => {
     expect(entry.STEP_KINDS).toEqual(["package", "user", "file", "download", "archive", "swap", "service", "command", "uci"]);
     expect(entry.HOST_SYSTEMS).toEqual(["debian", "openwrt"]);
     expect(entry.SETUP_CODES).toContain("setup-uci");
+    expect(entry.SETUP_CODES).toContain("setup-service-twice");
+    expect(entry.SERVICE_STATES).toEqual(["running", "stopped", "unchanged"]);
     expect(entry.SETUP_CODES).toContain("setup-system");
     expect(entry.SETUP_CODES).toContain("setup-archive");
     expect(entry.SETUP_CODES).toContain("setup-secret-exposed");
