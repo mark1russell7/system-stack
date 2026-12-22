@@ -116,10 +116,158 @@ tofuSchema: build/schema.d.ts#tofuSchema
 
 tofuAddOn: build/add-on.d.ts#tofuAddOn
 
+## ./anthropic (build/anthropic.d.ts): names
+
+ANTHROPIC_CODES: build/anthropic.d.ts#ANTHROPIC_CODES
+ANTHROPIC_ROLES: build/anthropic.d.ts#ANTHROPIC_ROLES
+ANTHROPIC_SCOPES: build/anthropic.d.ts#ANTHROPIC_SCOPES
+ANTHROPIC_SOURCE: build/anthropic.d.ts#ANTHROPIC_SOURCE
+ANTHROPIC_TOKEN_SECONDS: build/anthropic.d.ts#ANTHROPIC_TOKEN_SECONDS
+ANTHROPIC_VERSION: build/anthropic.d.ts#ANTHROPIC_VERSION
+AnthropicAccess: build/anthropic.d.ts#AnthropicAccess
+AnthropicAccount: build/anthropic.d.ts#AnthropicAccount
+AnthropicCode: build/anthropic.d.ts#AnthropicCode
+AnthropicFault: build/anthropic.d.ts#AnthropicFault
+AnthropicIssuer: build/anthropic.d.ts#AnthropicIssuer
+AnthropicMember: build/anthropic.d.ts#AnthropicMember
+AnthropicPieces: build/anthropic.d.ts#AnthropicPieces
+AnthropicResult: build/anthropic.d.ts#AnthropicResult
+AnthropicRole: build/anthropic.d.ts#AnthropicRole
+AnthropicRule: build/anthropic.d.ts#AnthropicRule
+AnthropicScope: build/anthropic.d.ts#AnthropicScope
+AnthropicSpendLimit: build/anthropic.d.ts#AnthropicSpendLimit
+AnthropicWorkspace: build/anthropic.d.ts#AnthropicWorkspace
+SAMPLE_ANTHROPIC: build/anthropic.d.ts#SAMPLE_ANTHROPIC
+anthropicFaults: build/anthropic.d.ts#anthropicFaults
+anthropicLayer: build/anthropic.d.ts#anthropicLayer
+
 ## Declarations
 
 ### build/add-on.d.ts#tofuAddOn
 export declare function tofuAddOn(options?: TofuOptions): StackJoiner<TofuLayer>;
+
+### build/anthropic.d.ts#ANTHROPIC_CODES
+export declare const ANTHROPIC_CODES: readonly ["anthropic-name", "anthropic-twice", "anthropic-none", "anthropic-member", "anthropic-open", "anthropic-issuer", "anthropic-token", "anthropic-amount", "anthropic-limit", "anthropic-import"];
+
+### build/anthropic.d.ts#ANTHROPIC_ROLES
+export declare const ANTHROPIC_ROLES: readonly ["workspace_admin", "workspace_developer", "workspace_restricted_developer", "workspace_user"];
+
+### build/anthropic.d.ts#ANTHROPIC_SCOPES
+export declare const ANTHROPIC_SCOPES: readonly ["workspace:developer", "workspace:inference"];
+
+### build/anthropic.d.ts#ANTHROPIC_SOURCE
+export declare const ANTHROPIC_SOURCE = "anthropics/anthropic";
+
+### build/anthropic.d.ts#ANTHROPIC_TOKEN_SECONDS
+export declare const ANTHROPIC_TOKEN_SECONDS: {
+  readonly least: number;
+  readonly most: number;
+};
+
+### build/anthropic.d.ts#ANTHROPIC_VERSION
+export declare const ANTHROPIC_VERSION = "~> 0.5.0";
+
+### build/anthropic.d.ts#AnthropicAccess
+export interface AnthropicAccess {
+  readonly part: string;
+  readonly organization: string | {
+    readonly $var: string;
+  };
+  readonly workspaces: readonly AnthropicWorkspace[];
+  readonly accounts: readonly AnthropicAccount[];
+  readonly issuers: readonly AnthropicIssuer[];
+  readonly members: readonly AnthropicMember[];
+  readonly rules: readonly AnthropicRule[];
+}
+
+### build/anthropic.d.ts#AnthropicAccount
+export interface AnthropicAccount {
+  readonly name: string;
+  readonly description?: string | undefined;
+  readonly import?: string | undefined;
+}
+
+### build/anthropic.d.ts#AnthropicCode
+export type AnthropicCode = (typeof ANTHROPIC_CODES)[number];
+
+### build/anthropic.d.ts#AnthropicFault
+export interface AnthropicFault extends Fault {
+  readonly code: AnthropicCode;
+}
+
+### build/anthropic.d.ts#AnthropicIssuer
+export interface AnthropicIssuer {
+  readonly name: string;
+  readonly url: string;
+  readonly import?: string | undefined;
+}
+
+### build/anthropic.d.ts#AnthropicMember
+export interface AnthropicMember {
+  readonly workspace: string;
+  readonly account: string;
+  readonly role: AnthropicRole;
+  readonly exists?: boolean | undefined;
+}
+
+### build/anthropic.d.ts#AnthropicPieces
+export interface AnthropicPieces {
+  readonly provider: Provider;
+  readonly resources: readonly Resource[];
+}
+
+### build/anthropic.d.ts#AnthropicResult
+export type AnthropicResult = {
+  readonly ok: true;
+  readonly pieces: AnthropicPieces;
+  readonly faults: readonly AnthropicFault[];
+} | {
+  readonly ok: false;
+  readonly faults: readonly AnthropicFault[];
+};
+
+### build/anthropic.d.ts#AnthropicRole
+export type AnthropicRole = (typeof ANTHROPIC_ROLES)[number];
+
+### build/anthropic.d.ts#AnthropicRule
+export interface AnthropicRule {
+  readonly name: string;
+  readonly issuer: string;
+  readonly subject: string;
+  readonly audience?: string | undefined;
+  readonly claims?: Readonly<Record<string, string>> | undefined;
+  readonly account: string;
+  readonly workspace: string;
+  readonly scope: AnthropicScope;
+  readonly tokenSeconds?: number | undefined;
+  readonly import?: string | undefined;
+}
+
+### build/anthropic.d.ts#AnthropicScope
+export type AnthropicScope = (typeof ANTHROPIC_SCOPES)[number];
+
+### build/anthropic.d.ts#AnthropicSpendLimit
+export interface AnthropicSpendLimit {
+  readonly amount: number;
+  readonly period?: "daily" | "weekly" | "monthly" | undefined;
+  readonly import?: string | undefined;
+}
+
+### build/anthropic.d.ts#AnthropicWorkspace
+export interface AnthropicWorkspace {
+  readonly name: string;
+  readonly limit?: AnthropicSpendLimit | undefined;
+  readonly import?: string | undefined;
+}
+
+### build/anthropic.d.ts#SAMPLE_ANTHROPIC
+export declare const SAMPLE_ANTHROPIC: AnthropicAccess;
+
+### build/anthropic.d.ts#anthropicFaults
+export declare function anthropicFaults(access: AnthropicAccess): AnthropicFault[];
+
+### build/anthropic.d.ts#anthropicLayer
+export declare function anthropicLayer(access: AnthropicAccess): AnthropicResult;
 
 ### build/check.chunk.d.ts#AccountState
 interface AccountState {

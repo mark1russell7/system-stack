@@ -25,6 +25,7 @@ A gate that cannot read its input does not pass. An account with no budget is a 
 | `@mark1russell7/stack-tofu` | The records of a layer, the queries, the cost of each account, the gate, the generator, the gate of a plan and a sample. |
 | `@mark1russell7/stack-tofu/schema` | `tofuSchema` and `planSchema`, the zod schemas of a layer and of a plan, with `parseTofu` and `parsePlan`. |
 | `@mark1russell7/stack-tofu/add-on` | `tofuAddOn`, the add-on in the form of the layer contract of the core. |
+| `@mark1russell7/stack-tofu/anthropic` | `anthropicLayer`, the access of programs to the Claude API with no API key, with a spend limit for each workspace. |
 
 The root entry has no schema library. Thus a page that only shows a document gets no zod.
 
@@ -470,6 +471,43 @@ joinTofu([
 The add-on of the entry `/add-on` has the function as `join`. `joinStacks` of the core uses it for a stack in two or more documents, and the gate `checkTofu` examines the joined layer afterward.
 
 The generator sorts the records. Thus it gives the same text of the file for each division of the records into fragments.
+
+## The access of programs to the Claude API
+
+The entry `/anthropic` gives the resources of the provider `anthropics/anthropic` from access records. A program proves its identity with a token of its own issuer, so no host holds an API key.
+
+```ts
+import { anthropicLayer } from "@mark1russell7/stack-tofu/anthropic";
+
+const result = anthropicLayer({
+  part: "cloud-account",
+  organization: { $var: "anthropic_organization" },
+  workspaces: [{ name: "news", limit: { amount: 500 }, import: "wrkspc_example" }],
+  accounts: [{ name: "news-reader", import: "svac_example" }],
+  issuers: [{ name: "cloud", url: "https://issuer.example.com" }],
+  members: [{ workspace: "news", account: "news-reader", role: "workspace_user", exists: true }],
+  rules: [{ name: "news-reader", issuer: "cloud", subject: "program:news", account: "news-reader", workspace: "news", scope: "workspace:inference" }],
+});
+// result.pieces.provider => the provider configuration, with the organization and no key
+// result.pieces.resources => a workspace, its spend limit, an account, an issuer, a membership and a rule
+```
+
+- Put `result.pieces` in a layer. The records and the gate of the layer stay the same.
+- An `amount` is in the smallest unit of the currency. For dollars, 500 is $5.00.
+- The provider reads the key of the administrator from the environment. No record holds it.
+- To take an object of a hand setup, put its id in the field `import`. For a membership, set `exists`: its import id comes from the ids of its workspace and its account.
+- Then examine the plan with `checkPlan` and the option `noChange`. A plan with no change tells that the records agree with the objects.
+- The spend limit is the resource `anthropic_beta_spend_limit`. One scope and one period have one limit, and an apply takes over a limit that exists.
+- The provider is a beta. Thus `ANTHROPIC_VERSION` accepts only the patch versions of 0.5.
+
+| Code | The fault |
+| --- | --- |
+| `anthropic-name`, `anthropic-twice` | A name is empty, or two records of one kind have one name in the files. |
+| `anthropic-none`, `anthropic-member` | A record names a record that does not exist, or a rule gives a workspace to an account that is not a member. |
+| `anthropic-open` | A subject is empty, is only `*`, or has a `*` before its end. |
+| `anthropic-issuer`, `anthropic-token`, `anthropic-amount` | An address of an issuer, the life of a token or the amount of a limit does not have its form. |
+| `anthropic-import` | A membership exists, and its workspace or its account has no import id. |
+| `anthropic-limit` | A warning: a workspace has a member and no spend limit. |
 
 ## The add-on for one check of a stack
 

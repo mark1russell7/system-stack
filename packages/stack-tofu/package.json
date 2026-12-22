@@ -30,6 +30,7 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
     "./add-on": "./src/add-on.ts",
+    "./anthropic": "./src/anthropic.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -80,6 +81,11 @@
         "types": "./build/add-on.d.ts",
         "import": "./build/add-on.js",
         "default": "./build/add-on.js"
+      },
+      "./anthropic": {
+        "types": "./build/anthropic.d.ts",
+        "import": "./build/anthropic.js",
+        "default": "./build/anthropic.js"
       },
       "./package.json": "./package.json"
     }
