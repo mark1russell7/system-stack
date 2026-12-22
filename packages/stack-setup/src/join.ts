@@ -6,8 +6,8 @@ import { SETUP_SCHEMA, type SetupLayer } from "./layer.ts";
 /**
  * This function joins the setup layers of the fragments of a stack into one layer.
  *
- * - The variables, the profiles and the install records are in the order of the fragments.
- * - A variable name, a profile name or an install host in two or more fragments is a fault. This is also true for equal records.
+ * - The variables, the profiles, the install records and the system records are in the order of the fragments.
+ * - A variable name, a profile name, an install host or a system host in two or more fragments is a fault. This is also true for equal records.
  *
  * A profile of one fragment can read a variable of a different fragment. The joined layer has the field `variables` when a fragment has it.
  * The function is pure, and it changes no layer. The gate `checkSetup` examines the joined layer afterward.
@@ -34,7 +34,13 @@ export function joinSetup(pieces: readonly LayerPiece<SetupLayer>[]): LayerParse
     (install) => install.host,
     "install",
   );
-  const errors = [...variables.errors, ...profiles.errors, ...installs.errors];
+  const systems = joinRecords(
+    pieces,
+    (layer) => layer.systems,
+    (record) => record.host,
+    "system",
+  );
+  const errors = [...variables.errors, ...profiles.errors, ...installs.errors, ...systems.errors];
   if (errors.length > 0) return { ok: false, errors };
   return {
     ok: true,
@@ -43,6 +49,7 @@ export function joinSetup(pieces: readonly LayerPiece<SetupLayer>[]): LayerParse
       ...(pieces.some((piece) => piece.layer.variables !== undefined) ? { variables: variables.items } : {}),
       profiles: profiles.items,
       ...(pieces.some((piece) => piece.layer.installs !== undefined) ? { installs: installs.items } : {}),
+      ...(pieces.some((piece) => piece.layer.systems !== undefined) ? { systems: systems.items } : {}),
     },
   };
 }

@@ -72,6 +72,36 @@ export const PROGRAM_FORM: RegExp = /^[A-Za-z0-9_./+][A-Za-z0-9_./+-]*$/;
 /** The characters of an address: printable ASCII with no space. */
 export const URL_FORM: RegExp = /^[\x21-\x7e]+$/;
 
+/** The form of the identifier of a WinGet package, from the schema of the WinGet manifests: two to eight segments with points between them. */
+export const WINGET_ID_FORM: RegExp = /^[^\s.\\/:*?"<>|\p{C}]{1,32}(?:\.[^\s.\\/:*?"<>|\p{C}]{1,32}){1,7}$/u;
+
+/** The form of the version of a WinGet package. It does not start or end with a space. */
+export const WINGET_VERSION_FORM: RegExp = /^(?! )[^\\/:*?"<>|\p{C}\p{Zl}\p{Zp}]{1,128}(?<! )$/u;
+
+/** The form of the identifier of an extension of VS Code: its publisher, a point and its name. */
+export const EXTENSION_FORM: RegExp = /^[A-Za-z0-9][A-Za-z0-9-]*\.[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+/** The form of an exact version of SemVer, for a package of npm and an extension of VS Code. */
+export const VERSION_FORM: RegExp = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+
+/** The form of an exact version of Node.js. */
+export const NODE_VERSION_FORM: RegExp = /^\d+\.\d+\.\d+$/;
+
+/** The form of the name of a package of npm, with an optional scope. It does not start with `-`, because npm reads such a word as an option. */
+export const NPM_NAME_FORM: RegExp = /^(?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~][a-z0-9._~-]*$/;
+
+/** The largest length of the address of a step of Windows. The `id` of a WinGet resource has 128 characters or fewer: the address, a point and a number. */
+export const TOOL_ADDRESS_LENGTH = 120;
+
+/** The largest length of the name of a package of npm. */
+export const NPM_NAME_LENGTH = 214;
+
+/** The form of the name of a Git setting: a section, an optional subsection and a key. The subsection can have most characters. */
+export const GIT_SETTING_FORM: RegExp = /^[A-Za-z0-9-]+\.(?:[^\p{C}\p{Zl}\p{Zp}]+\.)?[A-Za-z][A-Za-z0-9-]*$/u;
+
+/** The form of the value of a Git setting: one line with no control character. */
+export const GIT_VALUE_FORM: RegExp = /^[^\p{C}\p{Zl}\p{Zp}]*$/u;
+
 /** The mode of a file and of a download when a step has none. */
 export const DEFAULT_MODE = "644";
 
@@ -133,4 +163,24 @@ export function literalText(text: SetupText): string | undefined {
     literal += part;
   }
   return literal;
+}
+
+/** This function gives the one form of the name of a Git setting. Git compares the section and the key with no case, and the subsection with its case. */
+export function gitSettingName(name: string): string {
+  const first = name.indexOf(".");
+  const last = name.lastIndexOf(".");
+  return `${name.slice(0, first).toLowerCase()}${name.slice(first, last)}${name.slice(last).toLowerCase()}`;
+}
+
+/**
+ * This function tells if a Git setting can hold a secret.
+ * Such a setting is an extra HTTP header, a password or a token. An address with a user of HTTP or with a password is also one.
+ * A configuration file of WinGet is plain text, so a layer cannot have such a setting.
+ */
+export function isSecretSetting(name: string, value: string): boolean {
+  const key = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+  // core.askPass names a program that asks for a password. It holds none.
+  if (key !== "askpass" && /(?:extraheader|pass|password|token|secret)$/.test(key)) return true;
+  // A token can be the user of an address of HTTP. The user of an address of SSH is only a name.
+  return [name, value].some((text) => /https?:\/\/[^/\s]*@|:\/\/[^/\s]*:[^/\s]*@/i.test(text));
 }

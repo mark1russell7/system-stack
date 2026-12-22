@@ -1,0 +1,224 @@
+import type { Stack } from "@mark1russell7/system-stack";
+import type { SetupFault } from "./check.ts";
+import { gateHost } from "./gate.ts";
+import { stepAddress, type GitStep, type NodeStep, type NpmStep, type SetupLayer, type Step, type VscodeStep, type WingetStep } from "./layer.ts";
+import { profilesBefore } from "./order.ts";
+
+// The writer of the configuration file of WinGet, for a host with the system `windows`. The file is YAML in the format 0.2.0:
+// each resource tests the host before it changes it, so a second `winget configure` changes nothing.
+// The packages and the extensions use the DSC resources of Microsoft. No resource of them sets a version of Node.js, an exact version
+// of a global npm package or each setting of Git. These steps use the resource `PSDscResources/Script`, which holds PowerShell code.
+
+/** The version of the format of a WinGet configuration file. */
+export const WINGET_CONFIGURATION_VERSION = "0.2.0";
+
+/** The name that WinGet gives to a configuration file. A repository keeps it in its folder `.config`. */
+export const WINGET_FILE = "configuration.winget";
+
+/** The result of the writer: the text of the configuration file, or the faults of the gate. */
+export type WingetConfiguration = { readonly ok: true; readonly configuration: string } | { readonly ok: false; readonly faults: readonly SetupFault[] };
+
+/** The settings of a resource. A text with a line break is code, and the file has it as a block. */
+type Settings = Readonly<Record<string, string>>;
+
+/** One resource of the file, with no `id` and no needs. */
+interface Resource {
+  /** The module and the name of the DSC resource. */
+  readonly resource: string;
+  /** The text that WinGet shows for the resource. */
+  readonly description: string;
+  /** `true`: PowerShell Gallery has only a prerelease of the module. */
+  readonly prerelease?: boolean;
+  /** `true`: the resource comes after the other resources of its step. */
+  readonly after?: boolean;
+  readonly settings: Settings;
+}
+
+/**
+ * This function gives a literal text of PowerShell in single quotes, so PowerShell expands nothing in it.
+ * PowerShell reads four other quotation marks as a single quote, and each of them is written two times too.
+ */
+function powerShellText(text: string): string {
+  return `'${text.replace(/['\u2018\u2019\u201a\u201b]/g, "$&$&")}'`;
+}
+
+const q = powerShellText;
+
+/**
+ * The first lines of each code block. WinGet reads its environment one time at its start. Thus the code reads the `PATH` of the machine and
+ * of the user again, and it finds a program that a resource before it installed. PowerShell gives each argument to a program with no change.
+ */
+const PRELUDE: readonly string[] = [
+  "$PSNativeCommandArgumentPassing = 'Standard'",
+  "$env:Path = @([Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User')) -join ';'",
+];
+
+/** This function gives the line that ends a test with `$false` when the host does not have a program. */
+const needs = (program: string): string => `if (-not (Get-Command ${program} -ErrorAction Ignore)) { return $false }`;
+
+/** This function gives the line that stops a change when its last program failed. */
+const stopOnFault = (command: string): string => `if ($LASTEXITCODE -ne 0) { throw ${q(`${command} failed with the exit code `)} + $LASTEXITCODE }`;
+
+/** This function gives a resource that tests and changes the host with PowerShell code. A command of the change that does not start stops the change. */
+function scriptResource(description: string, test: readonly string[], change: readonly string[]): Resource {
+  const code = (lines: readonly string[]): string => [...PRELUDE, ...lines].join("\n");
+  return {
+    resource: "PSDscResources/Script",
+    description,
+    settings: { GetScript: "@{ Result = '' }", TestScript: code(test), SetScript: code(["$ErrorActionPreference = 'Stop'", ...change]) },
+  };
+}
+
+/** This function gives the words `, version 1.2.3` for a description, or no word. */
+const versionWords = (version: string | undefined): string => (version === undefined ? "" : `, version ${version}`);
+
+function wingetResources(step: WingetStep): Resource[] {
+  return step.packages.map(({ id, version }) => ({
+    resource: "Microsoft.WinGet.DSC/WinGetPackage",
+    description: `The package ${id}${versionWords(version)}`,
+    settings: { id, source: "winget", ...(version === undefined ? {} : { version }) },
+  }));
+}
+
+function vscodeResources(step: VscodeStep): Resource[] {
+  return step.extensions.map(({ name, version }) => ({
+    resource: "Microsoft.VSCode.Dsc/VSCodeExtension",
+    description: `The VS Code extension ${name}${versionWords(version)}`,
+    prerelease: true,
+    settings: { name, ...(version === undefined ? {} : { version }) },
+  }));
+}
+
+function nodeResources(step: NodeStep): Resource[] {
+  // `fnm exec` fails for a version that is not installed. Thus one command tests a version and the default.
+  const isVersion = (name: string, version: string): string[] => [needs("fnm"), `return "$(fnm exec ${q(`--using=${name}`)} node --version 2>$null)" -ceq ${q(`v${version}`)}`];
+  const resources = step.versions.map((version) => scriptResource(`Node.js ${version}`, isVersion(version, version), [`fnm install ${q(version)} | Out-Null`, stopOnFault("fnm install")]));
+  if (step.default === undefined) return resources;
+  const change = [`fnm default ${q(step.default)} | Out-Null`, stopOnFault("fnm default")];
+  return [...resources, { ...scriptResource(`Node.js ${step.default} as the default version`, isVersion("default", step.default), change), after: true }];
+}
+
+function npmResources(step: NpmStep): Resource[] {
+  // Each version of fnm has its own folder with node.exe, npm.cmd and the global packages. The folder comes first in the PATH.
+  const folder = step.node === undefined ? [] : [`$node = "$(fnm exec ${q(`--using=${step.node}`)} node -p process.execPath 2>$null)"`];
+  const first = "$env:Path = (Split-Path -Parent $node) + ';' + $env:Path";
+  const test = step.node === undefined ? [] : [needs("fnm"), ...folder, "if (-not $node) { return $false }", first];
+  const change = step.node === undefined ? [] : [...folder, stopOnFault("fnm exec"), first];
+  return step.packages.map(({ name, version }) =>
+    scriptResource(
+      `The npm package ${name}${versionWords(version)}${step.node === undefined ? "" : ` for Node.js ${step.node}`}`,
+      [
+        ...test,
+        needs("npm.cmd"),
+        "$list = npm.cmd ls --global --depth=0 --json 2>$null | Out-String | ConvertFrom-Json -AsHashtable",
+        "if ($null -eq $list -or $null -eq $list['dependencies']) { return $false }",
+        `$found = $list['dependencies'][${q(name)}]`,
+        version === undefined ? "return $null -ne $found" : `return $null -ne $found -and $found['version'] -ceq ${q(version)}`,
+      ],
+      [...change, `npm.cmd install --global ${q(version === undefined ? name : `${name}@${version}`)} | Out-Null`, stopOnFault("npm install")],
+    ),
+  );
+}
+
+function gitResources(step: GitStep): Resource[] {
+  return Object.entries(step.settings).map(([name, value]) =>
+    scriptResource(
+      `The Git setting ${name}`,
+      [
+        needs("git"),
+        `if (@(git config --global --get-all ${q(name)}).Count -ne 1) { return $false }`,
+        // Git compares the value, so the test does not read a text in the encoding of the console.
+        `git config --global --fixed-value --get ${q(name)} ${q(value)} | Out-Null`,
+        "return $LASTEXITCODE -eq 0",
+      ],
+      [`git config --global --replace-all ${q(name)} ${q(value)}`, stopOnFault("git config")],
+    ),
+  );
+}
+
+/** This function gives the resources of a step. The gate lets only the steps of Windows come here. */
+function stepResources(step: Step): Resource[] {
+  switch (step.kind) {
+    case "winget":
+      return wingetResources(step);
+    case "vscode":
+      return vscodeResources(step);
+    case "node":
+      return nodeResources(step);
+    case "npm":
+      return npmResources(step);
+    case "git":
+      return gitResources(step);
+    default:
+      throw new Error(`stack-setup: the step kind "${step.kind}" has no WinGet resource`);
+  }
+}
+
+/** This function gives a text of YAML in double quotes. The gate refuses control characters, so a string of JSON is the same string of YAML. */
+const yamlText = (text: string): string => JSON.stringify(text);
+
+/** This function gives the lines of one resource. */
+function resourceLines(resource: Resource, id: string, dependsOn: readonly string[]): string[] {
+  const settings = Object.entries(resource.settings).flatMap(([name, value]) =>
+    value.includes("\n") ? [`        ${name}: |-`, ...value.split("\n").map((line) => `          ${line}`)] : [`        ${name}: ${yamlText(value)}`],
+  );
+  return [
+    `    - resource: ${resource.resource}`,
+    `      id: ${yamlText(id)}`,
+    ...(dependsOn.length === 0 ? [] : [`      dependsOn: [${dependsOn.map(yamlText).join(", ")}]`]),
+    "      directives:",
+    `        description: ${yamlText(resource.description)}`,
+    ...(resource.prerelease === true ? ["        allowPrerelease: true"] : []),
+    "      settings:",
+    ...settings,
+  ];
+}
+
+/**
+ * This function gives the configuration file of WinGet for one Windows host. The gate `checkSetup` comes first: a layer with an error gives no file.
+ *
+ * - `winget configure test -f <file>` tells if the host has each record. `winget configure -f <file>` makes the changes.
+ * - The `id` of a resource is the address of its step, a point and its number in the step.
+ * - WinGet can start two resources at the same time. Thus each resource names the resources that come before it.
+ * - They are the resources of the step before it in the profile. For the first step, they are the last resources of each profile that its part needs.
+ * - The file holds no secret. A step of Windows reads no variable, and the gate refuses a Git setting that can hold a secret.
+ *
+ * @param layer - The setup layer.
+ * @param stack - The stack.
+ * @param host - The `id` of the host. Its system record has the system `windows`.
+ * @returns The text of the file, or the faults of the gate.
+ */
+export function wingetConfiguration(layer: SetupLayer, stack: Stack, host: string): WingetConfiguration {
+  const gate = gateHost(layer, stack, host, ["windows"], "setupScript writes its setup.");
+  if (!gate.ok) return gate;
+  const before = profilesBefore(gate.profiles, stack);
+  /** The ids of the last resources of each profile, by its position. */
+  const last: (readonly string[])[] = [];
+  const lines: string[] = [];
+  gate.profiles.forEach((profile, position) => {
+    let needed: readonly string[] = (before[position] ?? []).flatMap((other) => last[other] ?? []);
+    let ids: readonly string[] = [];
+    for (const step of profile.steps) {
+      const resources = stepResources(step);
+      if (resources.length === 0) continue;
+      ids = resources.map((_, index) => `${stepAddress(profile, step)}.${String(index + 1)}`);
+      resources.forEach((resource, index) => {
+        lines.push(...resourceLines(resource, ids[index] ?? "", resource.after === true ? [...needed, ...ids.slice(0, index)] : needed));
+      });
+      needed = ids;
+    }
+    last[position] = ids;
+  });
+  // A line break of the older YAML, for example U+2028, would end the comment.
+  const comment = JSON.stringify(host).replace(/[^\x20-\x7e]/g, "?");
+  return {
+    ok: true,
+    configuration: `${[
+      "# yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2",
+      `# The setup of the host ${comment}, from a layer ${layer.schema} of a system stack. Do not change this file by hand.`,
+      "properties:",
+      `  configurationVersion: ${WINGET_CONFIGURATION_VERSION}`,
+      ...(lines.length === 0 ? ["  resources: []"] : ["  resources:", ...lines]),
+    ].join("\n")}\n`,
+  };
+}

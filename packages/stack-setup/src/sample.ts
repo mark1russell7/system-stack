@@ -1,3 +1,4 @@
+import { STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
 import { SETUP_SCHEMA, type SetupLayer } from "./layer.ts";
 
 /** The unit of the sample service. Each name in it is an example. */
@@ -56,6 +57,54 @@ export const SAMPLE_SETUP: SetupLayer = {
         { kind: "package", id: "packages", manager: "apt", names: ["ca-certificates", "curl"] },
         { kind: "swap", id: "swap", path: "/swapfile", mib: 1024 },
         { kind: "user", id: "user", name: "alerts", groups: ["systemd-journal"], shell: "/usr/sbin/nologin" },
+      ],
+    },
+  ],
+};
+
+/** A sample stack with one Windows host, for `SAMPLE_WINDOWS_SETUP`. Each name is an example. */
+export const SAMPLE_WINDOWS_STACK: Stack = {
+  schema: STACK_SCHEMA,
+  parts: [
+    { id: "workstation", kind: "host", name: "A Windows computer of a developer" },
+    { id: "runtime", kind: "service", name: "Node.js and its tools", needs: ["workstation"] },
+    { id: "editor", kind: "service", name: "The editor", needs: ["workstation"] },
+  ],
+};
+
+/**
+ * A sample setup layer for a Windows host. `wingetConfiguration` gives its configuration file of WinGet.
+ *
+ * - The profile `runtime` installs a version of Node.js with `fnm`, and two global packages of npm for it.
+ * - The profile `editor` installs the extensions of VS Code.
+ * - The profile `base` installs the programs and sets Git. The two other parts need the host, so it comes first.
+ */
+export const SAMPLE_WINDOWS_SETUP: SetupLayer = {
+  schema: SETUP_SCHEMA,
+  systems: [{ host: "workstation", system: "windows" }],
+  profiles: [
+    {
+      name: "runtime",
+      part: "runtime",
+      hosts: ["workstation"],
+      steps: [
+        { kind: "node", id: "node", versions: ["22.14.0", "24.21.0"], default: "24.21.0" },
+        { kind: "npm", id: "packages", node: "24.21.0", packages: [{ name: "pnpm", version: "10.12.1" }, { name: "@example/tool" }] },
+      ],
+    },
+    {
+      name: "editor",
+      part: "editor",
+      hosts: ["workstation"],
+      steps: [{ kind: "vscode", id: "extensions", extensions: [{ name: "ms-python.python" }, { name: "dbaeumer.vscode-eslint", version: "3.0.10" }] }],
+    },
+    {
+      name: "base",
+      part: "workstation",
+      hosts: ["workstation"],
+      steps: [
+        { kind: "winget", id: "programs", packages: [{ id: "Git.Git", version: "2.47.1" }, { id: "Schniz.fnm" }, { id: "Microsoft.VisualStudioCode" }] },
+        { kind: "git", id: "git", settings: { "init.defaultBranch": "main", "core.autocrlf": "input", "alias.last": "log -1 --format='%h %s'" } },
       ],
     },
   ],
