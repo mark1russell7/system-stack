@@ -177,6 +177,7 @@ export interface RouterFault {
 export interface RouterForwarding {
   readonly from: string;
   readonly to: string;
+  readonly private?: boolean | undefined;
 }
 
 ### build/index.d.ts#RouterInterface
@@ -237,6 +238,7 @@ export interface RouterZone {
   readonly output: FirewallTarget;
   readonly forward: FirewallTarget;
   readonly masquerade?: boolean | undefined;
+  readonly behind?: readonly string[] | undefined;
 }
 
 ### build/index.d.ts#SAMPLE_SETUP

@@ -177,6 +177,8 @@ A `RouterNetwork` record gives the network of one OpenWrt router: its bridges, i
 - `routerSteps(router)` gives one whole `uci` step for each of the configs `network`, `dhcp` and `firewall`. A network with a radio also gets a step for `wireless`.
 - Each step reloads its services. The options of the record start from the defaults of OpenWrt 24.10.
 - A zone with `masquerade: true` goes to the internet. Its step also adds the rules of OpenWrt for such a zone: DHCP renew, ping, IGMP, DHCPv6, MLD and ICMPv6.
+- The field `behind` of a zone names the private networks on its other side, for example the home LAN of a main router. Each forwarding to the zone then gets a rule that refuses them.
+- A forwarding with `private: true` can also reach those networks. Thus a network of virtual machines goes to the internet and not to the home LAN.
 - `routerFaults(router)` gives the faults of a record before the steps exist. Give the steps only a record with no fault.
 
 | Code | Meaning |
@@ -184,11 +186,11 @@ A `RouterNetwork` record gives the network of one OpenWrt router: its bridges, i
 | `router-name` | A name does not have its form, or a section of the steps has the name. |
 | `router-twice` | Two records of one kind have one name. |
 | `router-reference` | A record names a bridge, an interface, a zone or a radio that the network does not have. |
-| `router-address` | A static interface has no address, a DHCP pool is not on a static interface, or a number is not valid. |
+| `router-address` | A static interface has no address, a DHCP pool is not on a static interface, or a number is not valid. Or a network in `behind` does not have its form. |
 | `router-zone` | An interface is in two zones, or in no zone. |
 | `router-key` | A Wi-Fi key does not read a variable, a Wi-Fi network with encryption has no key, or an open network has a key. |
 
-The record has the addresses in the forms of UCI, for example `192.0.2.1` and `255.255.255.0`. The function does not examine an address. Thus it does not find two subnets that overlap.
+The record has the addresses in the forms of UCI, for example `192.0.2.1` and `255.255.255.0`. The function examines only the form of the networks in `behind`. Thus it does not find two subnets that overlap.
 
 ## The order
 

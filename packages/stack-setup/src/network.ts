@@ -66,12 +66,19 @@ export interface RouterZone {
    * The steps also add the rules of OpenWrt for such a zone: DHCP renew, DHCPv6, ping, IGMP, MLD and ICMPv6.
    */
   readonly masquerade?: boolean | undefined;
+  /**
+   * The private networks on the other side of the zone, for example the home LAN of a main router: `192.0.2.0/24` or an IPv6 prefix.
+   * A forwarding to the zone does not reach them, because the steps add a rule that refuses them.
+   */
+  readonly behind?: readonly string[] | undefined;
 }
 
 /** A forwarding of the firewall: packets can go from a zone to a zone. */
 export interface RouterForwarding {
   readonly from: string;
   readonly to: string;
+  /** `true`: the packets can also go to the networks in the field `behind` of the zone `to`. The default is `false`. */
+  readonly private?: boolean | undefined;
 }
 
 /** A radio of the router. */
@@ -142,6 +149,7 @@ export type RouterCode = (typeof ROUTER_CODES)[number];
  * - `router-twice`: two records of one kind have one name.
  * - `router-reference`: a record names a bridge, an interface, a zone or a radio that the network does not have.
  * - `router-address`: a static interface has no address or netmask, a DHCP pool is not on a static interface, or a number is not valid.
+ *   Or a network behind a zone does not have the form of a network with its prefix length.
  * - `router-zone`: an interface is in two zones, or in no zone.
  * - `router-key`: a Wi-Fi network with a key has no key, a key does not read a variable, or an open network has a key.
  */
@@ -154,6 +162,10 @@ export interface RouterFault {
 
 const NAME_FORM = /^[A-Za-z0-9_]+$/;
 const DEVICE_FORM = /^[A-Za-z0-9_.@-]+$/;
+/** The form of an IPv4 network, for example `192.0.2.0/24`. The firewall ignores a rule with a wrong network, and then the network is open. */
+const NETWORK4_FORM = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.|(?=\/))){4}(?<!\.)\/(?:3[0-2]|[12]?\d)$/;
+/** The form of an IPv6 network, for example `2001:db8::/32`. */
+const NETWORK6_FORM = /^[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}\/(?:12[0-8]|1[01]\d|[1-9]?\d)$/;
 const ZONE_NAME_MAX = 11;
 /** The names of the sections that the steps make in the configs `network` and `dhcp`. */
 const RESERVED: readonly string[] = ["loopback", "globals", "dnsmasq", "odhcpd"];
@@ -225,6 +237,9 @@ export function routerFaults(router: RouterNetwork): RouterFault[] {
   for (const zone of router.zones) {
     const at = `zone.${zone.name}`;
     if (zone.name.length > ZONE_NAME_MAX) error("router-name", at, `The name of the zone "${zone.name}" has more than ${String(ZONE_NAME_MAX)} characters.`);
+    for (const network of zone.behind ?? []) {
+      if (!NETWORK4_FORM.test(network) && !NETWORK6_FORM.test(network)) error("router-address", at, `The network "${network}" behind the zone "${zone.name}" does not have the form of a network, for example "192.0.2.0/24".`);
+    }
     for (const network of zone.networks) {
       if (!interfaces.has(network)) error("router-reference", at, `The zone "${zone.name}" has the interface "${network}", and the network has no such interface.`);
       const first = zoneOf.get(network);
@@ -298,6 +313,27 @@ function internetRules(zone: string): UciSection[] {
 }
 
 /**
+ * This function gives the rules that keep a forwarding away from the private networks behind its zone, one rule for each IP version.
+ * The firewall reads a rule before each forwarding, so the rule wins.
+ */
+function privateRules(forwarding: RouterForwarding, zones: ReadonlyMap<string, RouterZone>): UciSection[] {
+  const behind = forwarding.private === true ? [] : (zones.get(forwarding.to)?.behind ?? []);
+  return [
+    { family: "ipv4", networks: behind.filter((network) => !network.includes(":")) },
+    { family: "ipv6", networks: behind.filter((network) => network.includes(":")) },
+  ]
+    .filter((item) => item.networks.length > 0)
+    .map(({ family, networks }) =>
+      section(
+        sectionName("refuse", forwarding.from, forwarding.to, family),
+        "rule",
+        { name: `Refuse-${forwarding.from}-${forwarding.to}-${family}`, src: forwarding.from, dest: forwarding.to, proto: "all", family, target: "REJECT" },
+        { dest_ip: networks },
+      ),
+    );
+}
+
+/**
  * This function gives the UCI steps of a router network. Each step holds one whole config: `network`, `dhcp` and `firewall`.
  * A network with a radio also gets a step for `wireless`. Each step reloads its service.
  * Give only a network with no fault of `routerFaults`. The function is pure.
@@ -361,6 +397,7 @@ export function routerSteps(router: RouterNetwork, options: RouterStepOptions = 
       });
     }),
   ];
+  const zones = new Map(router.zones.map((zone) => [zone.name, zone] as const));
   const firewall: UciSection[] = [
     section("defaults", "defaults", { syn_flood: "1", input: "REJECT", output: "ACCEPT", forward: "REJECT" }),
     ...router.zones.map((zone) =>
@@ -372,6 +409,7 @@ export function routerSteps(router: RouterNetwork, options: RouterStepOptions = 
       ),
     ),
     ...(router.forwardings ?? []).map((forwarding) => section(sectionName("forwarding", forwarding.from, forwarding.to), "forwarding", { src: forwarding.from, dest: forwarding.to })),
+    ...(router.forwardings ?? []).flatMap((forwarding) => privateRules(forwarding, zones)),
     ...router.zones.filter((zone) => zone.masquerade === true).flatMap((zone) => internetRules(zone.name)),
   ];
   const steps: UciStep[] = [

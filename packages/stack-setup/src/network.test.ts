@@ -48,6 +48,39 @@ const stepOf = (steps: readonly UciStep[], config: string): UciStep => {
 
 const sectionOf = (step: UciStep, name: string): UciSection | undefined => step.sections.find((item) => item.name === name);
 
+describe("a router behind a different router", () => {
+  // The home LAN is on the WAN side of this router. The guest zone goes to the internet, and not to the home LAN.
+  const behind = ["203.0.113.0/24", "2001:db8:1::/64"];
+  const INNER: RouterNetwork = { ...GOOD, zones: GOOD.zones.map((zone) => (zone.name === "wan" ? { ...zone, behind } : zone)), forwardings: [{ from: "lan", to: "wan", private: true }, { from: "guest", to: "wan" }] };
+  const rulesOf = (router: RouterNetwork): UciSection[] => stepOf(routerSteps(router), "firewall").sections.filter((item) => item.options?.["target"] === "REJECT");
+
+  it("refuses the private networks to each forwarding that does not name them", () => {
+    expect(routerFaults(INNER)).toEqual([]);
+    expect(rulesOf(INNER)).toEqual([
+      { name: "refuse_guest_wan_ipv4", type: "rule", options: { name: "Refuse-guest-wan-ipv4", src: "guest", dest: "wan", proto: "all", family: "ipv4", target: "REJECT" }, lists: { dest_ip: ["203.0.113.0/24"] } },
+      { name: "refuse_guest_wan_ipv6", type: "rule", options: { name: "Refuse-guest-wan-ipv6", src: "guest", dest: "wan", proto: "all", family: "ipv6", target: "REJECT" }, lists: { dest_ip: ["2001:db8:1::/64"] } },
+    ]);
+  });
+
+  it("puts the refusal before each rule that accepts a packet", () => {
+    const targets = stepOf(routerSteps(INNER), "firewall").sections.filter((item) => item.type === "rule").map((item) => item.options?.["target"]);
+    expect(targets.lastIndexOf("REJECT")).toBeLessThan(targets.indexOf("ACCEPT"));
+  });
+
+  it("adds no rule to a router with no network behind a zone", () => {
+    expect(rulesOf(GOOD)).toEqual([]);
+  });
+
+  it("refuses a network that the firewall cannot read, because the firewall then ignores the rule", () => {
+    for (const network of ["203.0.113.0", "203.0.113.0/33", "203.0.113/24", "203.0.113.0./24", "256.0.0.0/8", "home", "2001:db8::", "2001:db8::/129", ""]) {
+      expect(codes({ ...INNER, zones: INNER.zones.map((zone) => (zone.name === "wan" ? { ...zone, behind: [network] } : zone)) }), network).toEqual(["router-address"]);
+    }
+    for (const network of ["10.0.0.0/8", "0.0.0.0/0", "::/0", "fd00::/8", "2001:db8:1:2:3:4:5:6/128"]) {
+      expect(codes({ ...INNER, zones: INNER.zones.map((zone) => (zone.name === "wan" ? { ...zone, behind: [network] } : zone)) }), network).toEqual([]);
+    }
+  });
+});
+
 describe("routerFaults", () => {
   it("gives no fault for a valid network", () => {
     expect(routerFaults(GOOD)).toEqual([]);
