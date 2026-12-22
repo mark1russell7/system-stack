@@ -1,6 +1,6 @@
 import type { Stack } from "@mark1russell7/system-stack";
 import { escapeShell } from "@mark1russell7/text/shell";
-import { checkSetup, hasSetupError, type SetupFault } from "./check.ts";
+import type { SetupFault } from "./check.ts";
 import { lsMode, statMode } from "@mark1russell7/files/mode";
 import { DEFAULT_MODE, DEFAULT_SHELL } from "./forms.ts";
 import {
@@ -30,7 +30,7 @@ import {
   type UciStep,
   type UserStep,
 } from "./layer.ts";
-import { profileOrder } from "./order.ts";
+import { gateHost } from "./gate.ts";
 
 // The generator of the setup script of one host. The script is POSIX `sh`, and each step checks before it changes:
 // a step with a passing check changes nothing. A second run of the script thus shows no change.
@@ -704,6 +704,9 @@ function stepCode(step: Step, secret: boolean, system: HostSystem): StepCode {
       return commandCode(step);
     case "uci":
       return uciCode(step, secret);
+    default:
+      // The gate refuses a step of Windows on each host that has a script.
+      throw new Error(`stack-setup: the step kind "${step.kind}" has no shell code`);
   }
 }
 
@@ -744,6 +747,7 @@ function stepLines(number: number, address: string, code: StepCode, sources: str
 
 /**
  * This function gives the setup script of one host. The gate `checkSetup` comes first: a layer with an error gives no script.
+ * A host with the system `windows` has no script. `wingetConfiguration` writes its configuration file.
  *
  * The script:
  * - It is POSIX `sh`, and it passes `shellcheck -s sh`. It needs root and the tools of the system of the host (`hostSystem`).
@@ -763,12 +767,9 @@ function stepLines(number: number, address: string, code: StepCode, sources: str
  * @returns The script, or the faults of the gate.
  */
 export function setupScript(layer: SetupLayer, stack: Stack, host: string): SetupScript {
-  const faults = checkSetup(layer, stack);
-  if (hasSetupError(faults)) return { ok: false, faults };
-  const { profiles } = profileOrder(layer, stack, host);
-  if (profiles.length === 0) {
-    return { ok: false, faults: [...faults, { level: "error", code: "setup-host", at: host, message: `No profile of the layer names the host "${host}".`, host }] };
-  }
+  const gate = gateHost(layer, stack, host, ["debian", "openwrt"], "wingetConfiguration writes its setup.");
+  if (!gate.ok) return gate;
+  const { profiles } = gate;
   const sensitive = new Set((layer.variables ?? []).filter((variable) => variable.sensitive === true).map((variable) => variable.name));
   const secret = (step: Step): boolean => stepTexts(step).some((text) => textVariables(text).some((name) => sensitive.has(name)));
   const system = hostSystem(layer, host);

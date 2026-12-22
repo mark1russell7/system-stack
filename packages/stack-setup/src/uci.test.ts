@@ -45,7 +45,7 @@ function routerScript(steps: readonly Step[], variables?: readonly Variable[]): 
 
 describe("the systems of a host", () => {
   it("gives debian to a host with no system record, and the system of its record to each other host", () => {
-    expect(HOST_SYSTEMS).toEqual(["debian", "openwrt"]);
+    expect(HOST_SYSTEMS).toEqual(["debian", "openwrt", "windows"]);
     expect(hostSystem(routerLayer([]), "router")).toBe("openwrt");
     expect(hostSystem(routerLayer([]), "server")).toBe("debian");
     expect(hostSystem({ schema: SETUP_SCHEMA, profiles: [] }, "router")).toBe("debian");
