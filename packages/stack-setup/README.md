@@ -121,7 +121,7 @@ The field `systems` of a layer gives the system of a host. A host with no record
 | System | The steps | The tools |
 | --- | --- | --- |
 | `debian` | Each kind except `uci` | `apt-get`, `systemd` and the GNU tools |
-| `openwrt` | `package`, `file`, `service`, `command` and `uci` | `uci`, `apk` or `opkg`, `procd` and the tools of BusyBox |
+| `openwrt` | `package`, `user`, `file`, `service`, `command` and `uci` | `uci`, `apk` or `opkg`, `procd` and the tools of BusyBox |
 
 On `openwrt`, a `command` step operates as root, because OpenWrt has no `runuser`.
 
@@ -186,6 +186,18 @@ A service step of a router writes the init script `/etc/init.d/<name>` with the 
 - A step with `enable: false` writes the init script only.
 - A service of a package has its own init script. To enable it, use a `command` step, for example `["/etc/init.d/sqm", "enable"]` with the check `["/etc/init.d/sqm", "enabled"]`.
 
+### The users of a router
+
+OpenWrt has no `useradd`, `usermod` and `getent`. A user step of a router reads and writes `/etc/passwd`, `/etc/group` and `/etc/shadow` with `awk`.
+
+- A new user gets the first number from 1000 that no user and no group has, its own group and the home folder `/home/<name>`.
+- The user has no password. It logs in only with a key. The default shell is `/bin/ash`.
+- The change writes a new table next to the old table, and renames it. A new table with fewer lines than the old table stops the step.
+- The group and the line in `/etc/shadow` come before the line in `/etc/passwd`. Thus the next run completes a run that stopped.
+- Each group of the step is in `/etc/group` before the step. A group that is not there stops the step.
+- The SSH server of OpenWrt reads the keys of `root` from `/etc/dropbear/authorized_keys`. The gate refuses `keys` for `root`: write that file with a `file` step.
+- An upgrade of the firmware keeps only the files of its list. The list has the three tables, and it does not have `/home`. Start the script again after an upgrade, and it makes the home folder and the keys again. Or add `/home` to `/etc/sysupgrade.conf`.
+
 ### The network of a router
 
 A `RouterNetwork` record gives the network of one OpenWrt router: its bridges, interfaces, DHCP pools, firewall zones, forwardings, radios and Wi-Fi networks.
@@ -239,7 +251,7 @@ Two profiles whose parts need each other make a cycle. The gate gives the fault 
 | `setup-cycle` | error | The parts of the profiles of one host need each other. |
 | `setup-install` | error | A field of an install record does not have its form. |
 | `setup-install-twice` | error | The layer has two install records for one host. |
-| `setup-system` | error | A step or a package manager cannot operate on the system of its host. Or a host with an install record has a system that is not `debian`. |
+| `setup-system` | error | A step, a package manager or the keys of `root` cannot operate on the system of its host. Or a host with an install record has a system that is not `debian`. |
 | `setup-system-twice` | error | The layer has two system records for one host. |
 | `setup-uci` | error | A name of a `uci` step does not have its form, a list has no item, or a literal text has a line break. |
 | `setup-uci-twice` | error | Two `uci` steps of one host set one section. Or a step holds a whole config, and another step of the host writes the same config. |
@@ -361,7 +373,7 @@ The test `e2e/openwrt.e2e.ts` starts a script with `uci` steps in a container of
 
 The test `e2e/router.e2e.ts` gives the steps of a router network to the same container. The steps replace the configs of the image, and a second start changes nothing.
 
-The test `e2e/openwrt-steps.e2e.ts` gives a package step, a file step and a service step to the same container. It installs a small package from the feeds of OpenWrt, so it needs the network. The container has no `procd`, so the init script of the test keeps its state in files.
+The test `e2e/openwrt-steps.e2e.ts` gives a package step, a user step, a file step and a service step to the same container. It installs a small package from the feeds of OpenWrt, so it needs the network. The container has no `procd`, so the init script of the test keeps its state in files.
 
 ```sh
 OPENWRT_IMAGE=openwrt/rootfs:x86-64-24.10.8@sha256:<digest> pnpm --filter @mark1russell7/stack-setup run test:openwrt

@@ -98,7 +98,6 @@ describe("the gate of the steps of OpenWrt", () => {
   });
 
   it("keeps the other steps of Debian off OpenWrt", () => {
-    expect(codes(routerLayer([{ kind: "user", id: "u", name: "app" }]))).toEqual(["setup-system"]);
     expect(codes(routerLayer([{ kind: "swap", id: "s", path: "/swapfile", mib: 64 }]))).toEqual(["setup-system"]);
   });
 });

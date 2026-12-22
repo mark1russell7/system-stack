@@ -1,4 +1,4 @@
-import { textParts, type SetupText } from "./layer.ts";
+import { textParts, type HostSystem, type SetupText } from "./layer.ts";
 
 // The forms of the values of a setup layer. The gate and the script use them. The root entry does not export this module.
 
@@ -75,8 +75,8 @@ export const URL_FORM: RegExp = /^[\x21-\x7e]+$/;
 /** The mode of a file and of a download when a step has none. */
 export const DEFAULT_MODE = "644";
 
-/** The login shell of a user when a step has none. */
-export const DEFAULT_SHELL = "/bin/bash";
+/** The login shell of a user when a step has none, for each system of a host. OpenWrt has the shell of BusyBox, and no `bash`. */
+export const DEFAULT_SHELLS: { readonly [S in HostSystem]: string } = { debian: "/bin/bash", openwrt: "/bin/ash" };
 
 /** The largest size of a swap file in MiB. */
 export const SWAP_MIB_LIMIT = 65536;

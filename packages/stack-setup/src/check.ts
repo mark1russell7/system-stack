@@ -338,6 +338,9 @@ function checkHosts(faults: Faults, layer: SetupLayer, stack: Stack): void {
         if (step.kind === "command" && system === "openwrt" && step.as !== undefined && step.as !== "root") {
           faults.error("setup-system", at, `The command runs as "${step.as}", and the system "openwrt" of the host "${host}" has no runuser.`, { host });
         }
+        if (step.kind === "user" && system === "openwrt" && step.name === "root" && step.keys !== undefined) {
+          faults.error("setup-system", at, `The SSH server of the host "${host}" with the system "openwrt" reads the keys of root from /etc/dropbear/authorized_keys. Write them with a "file" step.`, { host });
+        }
         if (step.kind === "uci") {
           configs.set(uciPath(step.config), at);
           uciSteps.push([step.config, at, step.whole === true]);
@@ -480,7 +483,7 @@ function checkSystems(faults: Faults, layer: SetupLayer, parts: ReadonlyMap<stri
  * - `setup-cycle`: the needs of the parts of the profiles of one host make a cycle.
  * - `setup-install`: a field of an install record does not have its form.
  * - `setup-install-twice`: the layer has two install records for one host.
- * - `setup-system`: a step or a package manager cannot operate on the system of its host. Or the system record of a host does not agree with its install record.
+ * - `setup-system`: a step, a package manager or the keys of root cannot operate on the system of its host. Or the system record of a host does not agree with its install record.
  * - `setup-system-twice`: the layer has two system records for one host.
  * - `setup-uci`: a name of a UCI step does not have its form, a list has no item, or a literal text has a line break.
  * - `setup-uci-twice`: two UCI steps of one host set one section, or a whole UCI step and another UCI step have one config.

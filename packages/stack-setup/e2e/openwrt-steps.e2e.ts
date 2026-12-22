@@ -1,4 +1,4 @@
-// The check of the package, file and service steps on a real OpenWrt system: apk or opkg, the tools of BusyBox and the init scripts of procd.
+// The check of the package, user, file and service steps on a real OpenWrt system: apk or opkg, the tools of BusyBox and the init scripts of procd.
 // This file starts `docker` and `shellcheck`, so it is not in the unit tests: the job `setup-openwrt` of the CI workflow starts it on a runner of CI.
 // The variable OPENWRT_IMAGE names the image of the root file system of OpenWrt, pinned by its digest. The package step needs the network.
 // Each name and each value of this file is an example: no value is a secret.
@@ -22,6 +22,8 @@ const INIT = `/etc/init.d/${SERVICE}`;
 /** The file where the init script writes `start`, `stop` and `reload`, and the file that tells that the service runs. */
 const LOG = "/tmp/stack-setup-e2e.log";
 const RUNNING = "/tmp/stack-setup-e2e.running";
+const USER = "setup-e2e";
+const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAnExampleKeyOfTheEndToEndTestOfTheSetup stack-setup-e2e";
 /** The value of the variable. It is an example. */
 const KEY = "an-example-of-a-key";
 
@@ -63,6 +65,7 @@ const LAYER: SetupLayer = {
       hosts: [HOST],
       steps: [
         { kind: "package", id: "tools", manager: "openwrt", names: ["uci", PACKAGE] },
+        { kind: "user", id: "user", name: USER, groups: ["users"], keys: [SSH_KEY] },
         { kind: "file", id: "conf", path: CONF, text: ["key=", { $var: "KEY" }, "\n"], mode: "640", owner: "nobody", group: "nogroup" },
         { kind: "service", id: "svc", name: SERVICE, unit: UNIT, reloadOn: ["conf"] },
       ],
@@ -139,10 +142,11 @@ test("shellcheck finds nothing in the script", () => {
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 
-test("the mode check finds the missing package, the file and the service, and makes no change", () => {
+test("the mode check finds the missing package, the user, the file and the service, and makes no change", () => {
   const run = setup("check");
   assert.equal(run.status, SETUP_EXIT.changes, run.stdout + run.stderr);
-  assert.equal(changes(run.stdout), 3);
+  assert.equal(changes(run.stdout), 4);
+  assert.notEqual(status(["id", "-u", USER]), 0, "the user is not there");
   // The condition 1 is the package uci, which the image has. The condition 2 is the missing package.
   assert.match(run.stderr, /^check: net\.tools: the condition 2 of the check fails$/m);
   assert.equal(status(["test", "-e", CONF]), 1);
@@ -152,7 +156,7 @@ test("the mode check finds the missing package, the file and the service, and ma
 test("the first apply installs the package, writes the file, and enables and starts the service", () => {
   const run = setup("apply");
   assert.equal(run.status, SETUP_EXIT.ok, run.stdout + run.stderr);
-  assert.equal(changes(run.stdout), 3);
+  assert.equal(changes(run.stdout), 4);
   assert.equal(status([PACKAGE, "--version"]), 0, `the program ${PACKAGE} runs`);
   assert.equal(inside(["cat", CONF]), `key=${KEY}\n`);
   assert.equal(owned(CONF), "-rw-r----- 65534 65534");
@@ -161,6 +165,30 @@ test("the first apply installs the package, writes the file, and enables and sta
   assert.equal(status(["test", "-f", RUNNING]), 0, "the service runs");
   assert.deepEqual(log(), ["stop", "start"], "a new init script restarts the service");
   assert.equal(status(["test", "-e", `${CONF}.setup-new`]), 1, "no new file stays");
+});
+
+test("the first apply makes the user with its group, its home folder and its key", () => {
+  const id = inside(["id", "-u", USER]).trim();
+  const group = inside(["id", "-g", USER]).trim();
+  assert.ok(Number(id) >= 1000);
+  assert.equal(inside(["grep", `^${USER}:`, "/etc/passwd"]), `${USER}:x:${id}:${group}:${USER}:/home/${USER}:/bin/ash\n`);
+  assert.deepEqual(inside(["id", "-nG", USER]).trim().split(" ").toSorted(), [USER, "users"]);
+  assert.equal(inside(["grep", "-c", "^root:", "/etc/passwd"]).trim(), "1", "each other user stays");
+  assert.deepEqual([owned("/etc/passwd"), owned("/etc/group"), owned("/etc/shadow")], ["-rw-r--r-- 0 0", "-rw-r--r-- 0 0", "-rw------- 0 0"]);
+  assert.equal(inside(["cat", `/home/${USER}/.ssh/authorized_keys`]), `${SSH_KEY}\n`);
+  assert.equal(owned(`/home/${USER}/.ssh/authorized_keys`), `-rw------- ${id} ${group}`);
+  assert.equal(inside(["ls", "-ldn", `/home/${USER}/.ssh`]).split(/\s+/)[0], "drwx------");
+});
+
+test("the script makes the home folder again after an upgrade that keeps the tables only", () => {
+  const tables = inside(["cat", "/etc/passwd", "/etc/group", "/etc/shadow"]);
+  inside(["rm", "-rf", "/home"]);
+  const run = setup("apply");
+  assert.equal(run.status, SETUP_EXIT.ok, run.stdout + run.stderr);
+  assert.match(run.stdout, /^changed: net\.user$/m);
+  assert.equal(changes(run.stdout), 1);
+  assert.equal(inside(["cat", `/home/${USER}/.ssh/authorized_keys`]), `${SSH_KEY}\n`);
+  assert.equal(inside(["cat", "/etc/passwd", "/etc/group", "/etc/shadow"]), tables);
 });
 
 test("the script holds no value of the variable", () => {

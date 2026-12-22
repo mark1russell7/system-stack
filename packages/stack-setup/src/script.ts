@@ -2,7 +2,7 @@ import type { Stack } from "@mark1russell7/system-stack";
 import { escapeShell } from "@mark1russell7/text/shell";
 import { checkSetup, hasSetupError, type SetupFault } from "./check.ts";
 import { lsMode, statMode } from "@mark1russell7/files/mode";
-import { DEFAULT_MODE, DEFAULT_SHELL } from "./forms.ts";
+import { DEFAULT_MODE, DEFAULT_SHELLS } from "./forms.ts";
 import {
   changesAptSources,
   changesOpenWrtSources,
@@ -64,7 +64,12 @@ type Helper =
   | "root_folder"
   | "uci_word"
   | "file_mode"
-  | "uci_sections";
+  | "uci_sections"
+  | "passwd_field"
+  | "folder_is_ls"
+  | "table_put"
+  | "table_add"
+  | "free_id";
 
 const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
   [
@@ -210,6 +215,58 @@ const HELPERS: readonly (readonly [Helper, readonly string[]])[] = [
       "}",
     ],
   ],
+  [
+    "passwd_field",
+    ["# This function gives the field $2 of the user $1 in /etc/passwd.", "passwd_field() {", `  awk -F: -v name="$1" -v field="$2" '$1 == name { print $field; exit }' /etc/passwd`, "}"],
+  ],
+  [
+    "folder_is_ls",
+    [
+      "# This function tells if $1 is a folder that only the user $2 can read and change.",
+      "folder_is_ls() {",
+      "  # shellcheck disable=SC2012",
+      `  [ -d "$1" ] && [ "$(ls -ldn "$1" | awk '{ print $1, $3 }')" = "drwx------ $(id -u "$2")" ]`,
+      "}",
+    ],
+  ],
+  [
+    "table_put",
+    [
+      "# This function puts the temporary file in the place of the user table $1, with the mode $2. A step removes no line of a table,",
+      "# so a new table with fewer lines is a fault. The rename keeps the old table or the full new table.",
+      "table_put() {",
+      '  if [ "$(wc -l <"$tmp")" -lt "$(wc -l <"$1")" ]; then',
+      '    echo "setup: the new table $1 has fewer lines than the old table" >&2',
+      "    return 1",
+      "  fi",
+      '  rm -f "$1.setup-new" || return 1',
+      '  cp "$tmp" "$1.setup-new" || return 1',
+      '  chown root:root "$1.setup-new" || return 1',
+      '  chmod "$2" "$1.setup-new" || return 1',
+      '  cmp -s "$tmp" "$1.setup-new" || return 1',
+      '  mv -f "$1.setup-new" "$1"',
+      "}",
+    ],
+  ],
+  [
+    "table_add",
+    [
+      "# This function adds the line $3 to the user table $1, which gets the mode $2.",
+      "table_add() {",
+      `  awk -v line="$3" '{ print } END { print line }' "$1" >"$tmp" || return 1`,
+      '  table_put "$1" "$2"',
+      "}",
+    ],
+  ],
+  [
+    "free_id",
+    [
+      "# This function gives the first number from 1000 that no user and no group has.",
+      "free_id() {",
+      "  awk -F: '{ used[$3] = 1 } END { id = 1000; while (id in used) id++; print id }' /etc/passwd /etc/group",
+      "}",
+    ],
+  ],
 ];
 
 /** The shell functions that report a step. */
@@ -294,9 +351,16 @@ function openWrtPackageCode(step: PackageStep): StepCode {
   };
 }
 
-function userCode(step: UserStep): StepCode {
+/** This function gives the command that writes the keys of a user to the temporary file, one key on each line. */
+function writeKeys(keys: readonly string[]): string {
+  // An empty list of keys gives an empty file. A printf with no argument writes one line break.
+  return keys.length === 0 ? ': >"$tmp"' : `printf '%s\\n' ${keys.map(q).join(" ")} >"$tmp"`;
+}
+
+function userCode(step: UserStep, system: HostSystem): StepCode {
+  if (system === "openwrt") return openWrtUserCode(step);
   const name = q(step.name);
-  const shell = q(step.shell ?? DEFAULT_SHELL);
+  const shell = q(step.shell ?? DEFAULT_SHELLS.debian);
   const groups = step.groups ?? [];
   const helpers: Helper[] = ["login_shell"];
   const check = [`id -u ${name} >/dev/null 2>&1`, `[ "$(login_shell ${name})" = ${shell} ]`];
@@ -317,8 +381,7 @@ function userCode(step: UserStep): StepCode {
   const keys = step.keys;
   if (keys === undefined) return { helpers, check, apply, tmp: false };
   helpers.push("user_home", "file_is");
-  // An empty list of keys gives an empty file. A printf with no argument writes one line break.
-  const write = keys.length === 0 ? ': >"$tmp"' : `printf '%s\\n' ${keys.map(q).join(" ")} >"$tmp"`;
+  const write = writeKeys(keys);
   check.push(write, `home=$(user_home ${name})`, '[ -n "$home" ]', `[ "$(stat -c '%a %U' "$home/.ssh")" = ${q(`700 ${step.name}`)} ]`, `file_is "$home/.ssh/authorized_keys" 600 ${name} "$(id -gn ${name})"`);
   // The group is explicit: `chown user:` with no group does not set the login group with each `chown`, for example the Rust coreutils.
   apply.push(
@@ -334,6 +397,81 @@ function userCode(step: UserStep): StepCode {
   return { helpers, check, apply, tmp: true };
 }
 
+/**
+ * The code of a user step on OpenWrt, which has no `useradd`, `usermod` or `getent`. The step reads and writes the tables of the users with `awk`.
+ *
+ * A new user gets its group and its line in `/etc/shadow` first, because no check reads them. Thus a run that stops between them does the
+ * rest at the next start. The password `*` lets nobody log in with a password. An upgrade of the firmware keeps the tables and removes the
+ * folder `/home`, so the check also examines the home folder.
+ */
+function openWrtUserCode(step: UserStep): StepCode {
+  const name = q(step.name);
+  const shell = q(step.shell ?? DEFAULT_SHELLS.openwrt);
+  const find = `home=$(passwd_field ${name} 6)`;
+  const helpers: Helper[] = ["passwd_field", "group_id", "table_put", "table_add", "free_id"];
+  const check = [`[ -n "$(passwd_field ${name} 3)" ]`, `[ "$(passwd_field ${name} 7)" = ${shell} ]`, find, '[ -d "$home" ]'];
+  // The name of a user has only the characters [a-z0-9_$-], and a `$` is only at its end. Thus `q` keeps it a literal, and awk finds no escape in it.
+  const apply = [
+    `if [ -z "$(passwd_field ${name} 3)" ]; then`,
+    "  number=$(free_id) || return 1",
+    `  group=$(group_id ${name}) || return 1`,
+    '  if [ -z "$group" ]; then',
+    "    group=$number",
+    `    table_add /etc/group 644 ${q(`${step.name}:x:`)}"$group": || return 1`,
+    "  fi",
+    `  if [ -z "$(awk -F: -v name=${name} '$1 == name { print 1; exit }' /etc/shadow)" ]; then`,
+    `    table_add /etc/shadow 600 ${q(`${step.name}:*:0:0:99999:7:::`)} || return 1`,
+    "  fi",
+    `  table_add /etc/passwd 644 ${q(`${step.name}:x:`)}"$number:$group"${q(`:${step.name}:/home/${step.name}:${step.shell ?? DEFAULT_SHELLS.openwrt}`)} || return 1`,
+    "fi",
+    `if [ "$(passwd_field ${name} 7)" != ${shell} ]; then`,
+    `  awk -F: -v OFS=: -v name=${name} -v shell=${shell} '$1 == name { $7 = shell } { print }' /etc/passwd >"$tmp" || return 1`,
+    "  table_put /etc/passwd 644 || return 1",
+    "fi",
+    `${find} || return 1`,
+    '[ -n "$home" ] || return 1',
+    'if [ ! -d "$home" ]; then',
+    '  mkdir -p "$home" || return 1',
+    `  chown "$(passwd_field ${name} 3):$(passwd_field ${name} 4)" "$home" || return 1`,
+    '  chmod 755 "$home" || return 1',
+    "fi",
+  ];
+  if ((step.groups ?? []).length > 0) helpers.push("in_group");
+  for (const group of step.groups ?? []) {
+    const test = `in_group ${name} ${q(group)}`;
+    check.push(test);
+    apply.push(
+      `if ! ${test}; then`,
+      `  if [ -z "$(group_id ${q(group)})" ]; then`,
+      `    echo ${q(`setup: the group ${group} is not there`)} >&2`,
+      "    return 1",
+      "  fi",
+      `  awk -F: -v OFS=: -v name=${name} -v group=${q(group)} '$1 == group { $4 = ($4 == "" ? name : $4 "," name) } { print }' /etc/group >"$tmp" || return 1`,
+      "  table_put /etc/group 644 || return 1",
+      "fi",
+    );
+  }
+  if (step.keys === undefined) return { helpers, check, apply, tmp: true };
+  helpers.push("folder_is_ls", "file_is_ls");
+  const write = writeKeys(step.keys);
+  check.push(write, `folder_is_ls "$home/.ssh" ${name}`, `file_is_ls "$home/.ssh/authorized_keys" ${q(lsMode("600"))} ${name} "$(id -gn ${name})"`);
+  apply.push(
+    `group=$(id -gn ${name}) || return 1`,
+    // The user can change its home folder. A link in the place of the folder would give the user another folder of the host.
+    'if [ -L "$home/.ssh" ]; then',
+    '  echo "setup: $home/.ssh is a link" >&2',
+    "  return 1",
+    "fi",
+    'mkdir -p "$home/.ssh" || return 1',
+    `chown ${name}:"$group" "$home/.ssh" || return 1`,
+    'chmod 700 "$home/.ssh" || return 1',
+    `${write} || return 1`,
+    // The new file is next to the home folder, where only root can write. Thus the user cannot put a link in its place.
+    ...busyBoxCopy('"$home.setup-keys"', '"$home/.ssh/authorized_keys"', "600", name, '"$group"'),
+  );
+  return { helpers, check, apply, tmp: true };
+}
+
 /** This function gives the folder of an absolute path: `/etc/app` for `/etc/app/env`, and `/` for `/env`. */
 function folderOf(path: string): string {
   return path.slice(0, path.lastIndexOf("/")) || "/";
@@ -345,15 +483,18 @@ function folderOf(path: string): string {
  * the mode of the new file, and rename it to the path. Thus the path has the old file or the full new file.
  */
 function busyBoxInstall(path: string, mode: string, owner: string, group: string): string[] {
-  const fresh = q(`${path}.setup-new`);
+  return [`mkdir -p ${q(folderOf(path))} || return 1`, ...busyBoxCopy(q(`${path}.setup-new`), q(path), mode, owner, group)];
+}
+
+/** The lines that copy the temporary file to a new file, and rename the new file to a path. Each argument is a word of the shell. */
+function busyBoxCopy(fresh: string, path: string, mode: string, owner: string, group: string): string[] {
   return [
-    `mkdir -p ${q(folderOf(path))} || return 1`,
     `rm -f ${fresh} || return 1`,
     `cp "$tmp" ${fresh} || return 1`,
     // chown comes before chmod, because chown can remove the set-user-ID bit.
     `chown ${owner}:${group} ${fresh} || return 1`,
     `chmod ${mode} ${fresh} || return 1`,
-    `mv -f ${fresh} ${q(path)} || return 1`,
+    `mv -f ${fresh} ${path} || return 1`,
   ];
 }
 
@@ -715,7 +856,7 @@ function stepCode(step: Step, secret: boolean, system: HostSystem, reload: Reloa
     case "package":
       return packageCode(step);
     case "user":
-      return userCode(step);
+      return userCode(step, system);
     case "file":
       return fileCode(step, system);
     case "download":

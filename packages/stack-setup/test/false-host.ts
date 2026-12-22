@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -29,6 +29,15 @@ export interface FalseHost {
   write(path: string, text: string): void;
   /** This function gives the mode of a file, for example `644`. */
   mode(path: string): string;
+  /** This function gives the calls of `chown`: the owner, the group and the path. */
+  owners(): string[];
+  /** This function removes a folder of the host. */
+  drop(path: string): void;
+  /** This function makes a link to a folder of the host. */
+  link(to: string, path: string): void;
+  /** This function puts a shell script in the place of a program. */
+  stub(name: string, lines: readonly string[]): void;
+  /** This function removes the host. */
   remove(): void;
 }
 
@@ -61,12 +70,12 @@ export function falseHost(): FalseHost {
     'case "$*" in',
     "  -u) echo 0 ;;",
     `  "-u "*) awk -F: -v name="$2" -v id=${uid} '$1 == name { print id; found = 1 } END { exit !found }' ${at("etc/passwd")} ;;`,
-    // The name of the group with the number of the user, as the real `id` gives it.
-    `  "-gn "*) awk -F: -v name="$2" 'FNR == NR { if ($1 == name) gid = $4; next } $3 == gid { print $1; exit }' ${at("etc/passwd")} ${at("etc/group")} ;;`,
+    // Each file has the group of the user of the test, which is the group `root` of the host.
+    `  "-gn "*) echo root ;;`,
     `  "-nG "*) awk -F: -v name="$2" 'FNR == NR { if ($1 == name) gid = $4; next } $3 == gid || index("," $4 ",", "," name ",") { printf "%s ", $1 } END { print "" }' ${at("etc/passwd")} ${at("etc/group")} ;;`,
     "esac",
   ]);
-  stub("chown", [`echo "chown $*" >>${join(root, "owners")}`]);
+  stub("chown", [`echo "$*" >>${join(root, "owners")}`]);
   stub("stat", [`[ "$1 $2" = "-c %a %U %G" ] || exit 1`, 'echo "$(/usr/bin/stat -c %a "$3") root root"']);
   stub("install", ['[ "$1 $2 $4 $5 $6 $7" = "-D -m -o root -g root" ] || exit 1', '/usr/bin/install -D -m "$3" "$8" "$9"']);
   const manager = [
@@ -114,9 +123,17 @@ export function falseHost(): FalseHost {
       else rmSync(broken, { force: true });
     },
     has: (path) => existsSync(at(path)),
-    read: (path) => readFileSync(at(path), "utf8"),
-    write,
+    // A table of the users has the real path of a home folder, and a test has the path of the host.
+    read: (path) => readFileSync(at(path), "utf8").replaceAll(root, ""),
+    write: (path, text) => write(path, text.replaceAll(":/home/", `:${root}/home/`)),
     mode: (path) => (lstatSync(at(path)).mode & 0o7777).toString(8),
+    owners: () => readFileSync(join(root, "owners"), "utf8").replaceAll(root, "").trim().split("\n"),
+    drop: (path) => rmSync(at(path), { recursive: true }),
+    link(to, path) {
+      mkdirSync(dirname(at(path)), { recursive: true });
+      symlinkSync(at(to), at(path));
+    },
+    stub,
     remove: () => rmSync(root, { recursive: true, force: true }),
   };
 }

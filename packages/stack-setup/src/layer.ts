@@ -65,18 +65,23 @@ export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 /** The system of the host of each package manager. */
 export const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem } = { apt: "debian", openwrt: "openwrt" };
 
-/** A user account of the host. */
+/**
+ * A user account of the host.
+ *
+ * - On `debian`, the step uses `useradd` and `usermod`.
+ * - On `openwrt`, which has no such program, the step writes `/etc/passwd`, `/etc/group` and `/etc/shadow`. The new user has no password.
+ */
 export interface UserStep extends StepBase {
   readonly kind: "user";
   /** The login name. */
   readonly name: string;
   /** The extra groups of the user. Each group exists before the step. The step adds the user to each group, and removes none. */
   readonly groups?: readonly string[] | undefined;
-  /** The login shell. The default is `/bin/bash`. */
+  /** The login shell. The default is `/bin/bash` on `debian`, and `/bin/ash` on `openwrt`. */
   readonly shell?: string | undefined;
   /**
    * The public SSH keys, each one a line of `authorized_keys`. The step writes the file with these keys only.
-   * With no field, the step does not change the file.
+   * With no field, the step does not change the file. On `openwrt`, the user `root` cannot have this field: its keys are in `/etc/dropbear`.
    */
   readonly keys?: readonly string[] | undefined;
 }
@@ -260,7 +265,7 @@ export type HostSystem = (typeof HOST_SYSTEMS)[number];
 /** The systems that each kind of a step can operate on. A kind operates only where the script has its tools. */
 export const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[] } = {
   package: ["debian", "openwrt"],
-  user: ["debian"],
+  user: ["debian", "openwrt"],
   file: ["debian", "openwrt"],
   download: ["debian"],
   archive: ["debian"],
