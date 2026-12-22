@@ -10,7 +10,7 @@ import * as schema from "./schema.ts";
 describe("the root entry", () => {
   it("has the format, the question of what works, the check and the sample", () => {
     expect(entry.STACK_SCHEMA).toBe("stack/1");
-    for (const name of ["needParts", "partNeeds", "partsById", "neededParts", "needHolds", "working", "works", "stopped", "checkStack"] as const) {
+    for (const name of ["needParts", "partNeeds", "partsById", "neededParts", "layerParts", "needHolds", "working", "works", "stopped", "checkStack"] as const) {
       expect(entry[name]).toBeTypeOf("function");
     }
     expect(entry.SAMPLE_STACK.schema).toBe(entry.STACK_SCHEMA);
@@ -34,7 +34,7 @@ describe("the root entry", () => {
     expect(entry.REACH_SCHEMA).toBe("reach/1");
     expect(entry.REACH_CODES).toEqual(["reach-missing"]);
     for (const name of ["checkReach", "layerName"] as const) expect(entry[name]).toBeTypeOf("function");
-    for (const name of ["SYSTEM_LAYERS", "SYSTEM_REACH"]) expect(entry).not.toHaveProperty(name);
+    for (const name of ["NETWORK_LAYERS", "SYSTEM_LAYERS", "SYSTEM_REACH"]) expect(entry).not.toHaveProperty(name);
   });
 
   it("has no schema", () => {
@@ -62,7 +62,7 @@ describe("the entry /schema", () => {
 
 describe("the entry /catalog", () => {
   it("has the layers of a computer system and their reach rules, and nothing more", () => {
-    expect(Object.keys(catalog).sort()).toEqual(["SYSTEM_LAYERS", "SYSTEM_REACH"]);
+    expect(Object.keys(catalog).sort()).toEqual(["NETWORK_LAYERS", "SYSTEM_LAYERS", "SYSTEM_REACH"]);
     expect(catalog.SYSTEM_REACH.schema).toBe(entry.REACH_SCHEMA);
   });
 });

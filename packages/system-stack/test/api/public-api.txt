@@ -88,6 +88,7 @@ joinRecords: @mark1russell7/coeval/layers#joinRecords (external)
 joinSetting: @mark1russell7/coeval/layers#joinSetting (external)
 joinStacks: build/index.d.ts#joinStacks
 layerName: build/reach.chunk.d.ts#layerName
+layerParts: build/reach.chunk.d.ts#layerParts
 needHolds: build/index.d.ts#needHolds
 needParts: build/reach.chunk.d.ts#needParts
 neededParts: build/reach.chunk.d.ts#neededParts
@@ -124,11 +125,23 @@ stackSchema: build/schema.d.ts#stackSchema
 
 ## ./catalog (build/catalog.d.ts): names
 
+NETWORK_LAYERS: build/catalog.d.ts#NETWORK_LAYERS
+NetworkLayer: build/catalog.d.ts#NetworkLayer
 SYSTEM_LAYERS: build/catalog.d.ts#SYSTEM_LAYERS
 SYSTEM_REACH: build/catalog.d.ts#SYSTEM_REACH
 SystemLayer: build/catalog.d.ts#SystemLayer
 
 ## Declarations
+
+### build/catalog.d.ts#NETWORK_LAYERS
+export declare const NETWORK_LAYERS: readonly NetworkLayer[];
+
+### build/catalog.d.ts#NetworkLayer
+export interface NetworkLayer {
+  readonly id: string;
+  readonly kinds: readonly string[];
+  readonly about: string;
+}
 
 ### build/catalog.d.ts#SYSTEM_LAYERS
 export declare const SYSTEM_LAYERS: readonly SystemLayer[];
@@ -511,6 +524,11 @@ declare function isAllOf(need: Need): need is AllOf;
 
 ### build/reach.chunk.d.ts#layerName
 declare function layerName(layer: string | readonly string[]): string;
+
+### build/reach.chunk.d.ts#layerParts
+declare function layerParts(stack: Stack, part: string, layer: {
+  readonly kinds: readonly string[];
+}): Part[];
 
 ### build/reach.chunk.d.ts#needParts
 declare function needParts(need: Need): string[];

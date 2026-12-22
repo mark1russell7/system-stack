@@ -12,7 +12,7 @@ Each function is a plain function with no clock and no network.
 | --- | --- |
 | `@mark1russell7/system-stack` | The records of a stack, the parts that work, the paths and the stop sets, the checks, the check of the layers, the reach check, the join of stacks, the hold of known faults, the cuts of a case and a sample stack. |
 | `@mark1russell7/system-stack/schema` | `stackSchema`, the zod schema of a stack, `parseStack`, `formErrors` for the layers of add-ons, `parseKnown` for a list of known faults, and `parseReach` for a list of reach rules. |
-| `@mark1russell7/system-stack/catalog` | `SYSTEM_LAYERS`, the layers of a computer system, and `SYSTEM_REACH`, their reach rules. |
+| `@mark1russell7/system-stack/catalog` | `SYSTEM_LAYERS`, the layers of a computer system, `SYSTEM_REACH`, their reach rules, and `NETWORK_LAYERS`, the layers of a network diagnosis. |
 
 The root entry has no schema library. Thus a page that only asks which parts work gets no zod.
 
@@ -218,6 +218,21 @@ The root entry names no layer. The entry `/catalog` has a default dataset: `SYST
 A gap that the owner accepts goes to a list `known/1`, with the code `reach-missing`, the part in `at` and the layer in `other`. `holdKnown` then makes its error a warning until the last date.
 
 A file of reach rules has the format `reach/1`: `{ "schema": "reach/1", "rules": [...] }`. `parseReach` of the entry `/schema` reads it.
+
+## The parts of a network fault
+
+A diagnosis of the network, for example of [`@mark1russell7/netdiag`](https://github.com/metrograph-labs/netdiag), names the layer of a fault. `NETWORK_LAYERS` has the same layers, each with the kinds of the parts that a fault can be in. `layerParts(stack, part, layer)` gives those parts of a stack.
+
+```ts
+import { layerParts, SAMPLE_STACK } from "@mark1russell7/system-stack";
+import { NETWORK_LAYERS } from "@mark1russell7/system-stack/catalog";
+
+const path = NETWORK_LAYERS.find((layer) => layer.id === "path");
+layerParts(SAMPLE_STACK, "alert", path ?? { kinds: [] }).map((part) => part.id); // => ["home-network"]
+```
+
+- An empty list tells that the records name no part of the layer. It does not tell that the fault touches nothing.
+- The physical layers are `power`, `site` and `region` of `SYSTEM_LAYERS`. No probe of the network examines them. `neededParts` gives them for each part of the list.
 
 ## The cuts of a case
 
