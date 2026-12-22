@@ -1,5 +1,27 @@
 # @mark1russell7/stack-setup
 
+## 0.6.0
+
+### Minor Changes
+
+- c6ff0e9: A service step has a state, and its unit is optional. `state` is `running`, `stopped` or `unchanged`. The state `stopped` disables and stops the service on `systemd` and on `procd`. A step with no `unit` operates on a service that is on the host, for example the service of a package. The gate has the new code `setup-service-twice`.
+  
+  MINOR, a breaking change before 1.0.0: `state` replaces `enable`. Write `state: "unchanged"` in place of `enable: false`, and remove `enable: true`. `ServiceStep.unit` can be `undefined`, so a reader of the field needs a check. A step with no `enable` gives the same script.
+- c6ff0e9: A `service` step can reload its service after a change of its config: the new field `reloadOn` names the `file` and `download` steps that write the config. A run that stops before the reload does not lose it. The gate has the new code `setup-reload`.
+  
+  The rule: MINOR before 1.0.0, because `SetupCode` has a new member. A `switch` over each code that has no default does not compile until it knows the member.
+- c6ff0e9: Templates with parameters. A template is a profile with parameters, and an instance gives the values and the hosts. Thus two machines of one kind need no copy of the steps, and a third machine needs one record. `expandSetup` gives the plain profiles. The gate has the new codes `setup-template`, `setup-template-twice`, `setup-instance-twice`, `setup-parameter` and `setup-parameter-unused`. `joinSetup` joins the templates and the instances of the fragments.
+  
+  MINOR: the fields `templates` and `instances` of a layer are optional, and a layer with no template gives the same script. The union `SetupCode` has new members.
+
+### Patch Changes
+
+- c6ff0e9: The vote of a host outside a Proxmox VE cluster. `voteNeed` gives the need of the cluster for the stack, `voteFaults` gives the faults of the record, and `voteProfiles` gives the setup of the vote host and of the nodes.
+- c6ff0e9: A router can be behind a different router. The field `behind` of a zone names the private networks on its other side, and the steps refuse them to each forwarding. A forwarding with `private: true` can reach them.
+- c6ff0e9: A `user` step operates on a host with the system `openwrt`. It writes the tables of the users with the tools of BusyBox, and its default shell is `/bin/ash`. The gate refuses the keys of `root` there, because the SSH server reads them from `/etc/dropbear/authorized_keys`.
+  
+  The rule: PATCH before 1.0.0, because it is a new feature and each layer that passes today gives the same script.
+
 ## 0.5.0
 
 ### Minor Changes
