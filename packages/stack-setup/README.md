@@ -398,6 +398,22 @@ The test `e2e/winget.e2e.ts` gives the sample file to a real WinGet. Then it app
 pnpm --filter @mark1russell7/stack-setup run test:winget
 ```
 
+### The time to a working machine
+
+The workflow `windows-machine.yml` measures the time from a fresh Windows machine to a working machine. It uses a new runner of CI and sample records only.
+
+- WinGet makes the machine from the records: programs, a version of Node.js, a global npm package, an extension and a Git setting.
+- `winget configure test` then passes, and each program starts in a new terminal. A machine that fails one of these checks gives no record.
+- The record `setup-time.json` has the time of each phase, the image of the runner and the version of WinGet. It is an artifact of the job.
+- The job fails when the time is above `SETUP_LIMIT_SECONDS`. The limit is 1800 seconds.
+- A runner has some programs before the setup, for example Git. The record names them. An empty machine thus needs more time.
+
+The test installs programs, so start it only on a machine that you can discard:
+
+```sh
+pnpm --filter @mark1russell7/stack-setup run test:machine
+```
+
 ## License
 
 MIT
