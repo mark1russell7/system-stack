@@ -7,3 +7,4 @@ export * from "./winget.ts";
 export * from "./install.ts";
 export * from "./sample.ts";
 export * from "./network.ts";
+export * from "./vote.ts";

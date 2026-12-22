@@ -192,6 +192,28 @@ A `RouterNetwork` record gives the network of one OpenWrt router: its bridges, i
 
 The record has the addresses in the forms of UCI, for example `192.0.2.1` and `255.255.255.0`. The function examines only the form of the networks in `behind`. Thus it does not find two subnets that overlap.
 
+### The vote of a cluster
+
+A cluster of Proxmox VE operates when more than half of its votes are there. With two nodes, the stop of one node stops the cluster. A small host outside the cluster gives a third vote.
+
+- `voteNeed(vote)` gives the need of the cluster: 2 of the two nodes and the vote host. Put it in the stack, so that the risk queries count the vote.
+- `voteFaults(vote, stack)` gives the faults of the record. It refuses a vote host that is a node or needs a node.
+- `voteProfiles(vote)` gives the setup profiles: `corosync-qnetd` on the vote host, `corosync-qdevice` on each node, and the join from the last node.
+
+```ts
+const vote = { cluster: "cluster", nodes: ["node-a", "node-b"], host: "vote", address: "192.0.2.9" };
+const layer = { schema: SETUP_SCHEMA, profiles: voteProfiles(vote) };
+```
+
+Before the join, do these steps:
+
+1. Let each node reach the TCP port 5403 (`VOTE_PORT`) of the vote host.
+2. Let the last node reach SSH of the vote host. Add the public key of its `root` to `root` of the vote host.
+3. Examine the SSH host key of the vote host, and accept it on the last node.
+4. Start the script of the vote host first, and the script of the last node last.
+
+After the join, `pvecm status` shows the vote. The check of the setup reads only the config of the cluster.
+
 ## The order
 
 `profileOrder` gives the profiles of a host in the order of the needs. A profile comes after each profile of the host whose part its part needs.

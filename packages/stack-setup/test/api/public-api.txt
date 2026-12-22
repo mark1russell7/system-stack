@@ -9,6 +9,7 @@
 APT_SOURCE_FOLDERS: build/layer.chunk.d.ts#APT_SOURCE_FOLDERS
 ArchiveMark: build/layer.chunk.d.ts#ArchiveMark
 ArchiveStep: build/layer.chunk.d.ts#ArchiveStep
+ClusterVote: build/index.d.ts#ClusterVote
 CommandStep: build/layer.chunk.d.ts#CommandStep
 DebianInstall: build/layer.chunk.d.ts#DebianInstall
 DownloadStep: build/layer.chunk.d.ts#DownloadStep
@@ -69,8 +70,12 @@ SystemRecord: build/layer.chunk.d.ts#SystemRecord
 UciSection: build/layer.chunk.d.ts#UciSection
 UciStep: build/layer.chunk.d.ts#UciStep
 UserStep: build/layer.chunk.d.ts#UserStep
+VOTE_CODES: build/index.d.ts#VOTE_CODES
+VOTE_PORT: build/index.d.ts#VOTE_PORT
 Variable: build/layer.chunk.d.ts#Variable
 VariableRead: build/layer.chunk.d.ts#VariableRead
+VoteCode: build/index.d.ts#VoteCode
+VoteFault: build/index.d.ts#VoteFault
 VscodeExtension: build/layer.chunk.d.ts#VscodeExtension
 VscodeStep: build/layer.chunk.d.ts#VscodeStep
 WINGET_CONFIGURATION_VERSION: build/index.d.ts#WINGET_CONFIGURATION_VERSION
@@ -106,6 +111,9 @@ textParts: build/layer.chunk.d.ts#textParts
 textVariables: build/layer.chunk.d.ts#textVariables
 uciPath: build/layer.chunk.d.ts#uciPath
 unitPath: build/layer.chunk.d.ts#unitPath
+voteFaults: build/index.d.ts#voteFaults
+voteNeed: build/index.d.ts#voteNeed
+voteProfiles: build/index.d.ts#voteProfiles
 wingetConfiguration: build/index.d.ts#wingetConfiguration
 
 ## ./schema (build/schema.d.ts): names
@@ -122,6 +130,14 @@ setupAddOn: build/add-on.d.ts#setupAddOn
 
 ### build/add-on.d.ts#setupAddOn
 export declare function setupAddOn(): StackJoiner<SetupLayer>;
+
+### build/index.d.ts#ClusterVote
+export interface ClusterVote {
+  readonly cluster: string;
+  readonly nodes: readonly string[];
+  readonly host: string;
+  readonly address: string;
+}
 
 ### build/index.d.ts#FirewallTarget
 export type FirewallTarget = "ACCEPT" | "REJECT" | "DROP";
@@ -282,6 +298,20 @@ export type SetupScript = {
   readonly faults: readonly SetupFault[];
 };
 
+### build/index.d.ts#VOTE_CODES
+export declare const VOTE_CODES: readonly ["vote-part", "vote-twice", "vote-count", "vote-inside", "vote-need", "vote-address"];
+
+### build/index.d.ts#VOTE_PORT
+export declare const VOTE_PORT = 5403;
+
+### build/index.d.ts#VoteCode
+export type VoteCode = (typeof VOTE_CODES)[number];
+
+### build/index.d.ts#VoteFault
+export interface VoteFault extends Fault {
+  readonly code: VoteCode;
+}
+
 ### build/index.d.ts#WINGET_CONFIGURATION_VERSION
 export declare const WINGET_CONFIGURATION_VERSION = "0.2.0";
 
@@ -344,6 +374,15 @@ export declare function setupScript(layer: SetupLayer, stack: Stack, host: strin
 
 ### build/index.d.ts#shellWord
 export declare function shellWord(text: SetupText): string;
+
+### build/index.d.ts#voteFaults
+export declare function voteFaults(vote: ClusterVote, stack: Stack): VoteFault[];
+
+### build/index.d.ts#voteNeed
+export declare function voteNeed(vote: Pick<ClusterVote, "nodes" | "host">): AnyOf;
+
+### build/index.d.ts#voteProfiles
+export declare function voteProfiles(vote: ClusterVote): Profile[];
 
 ### build/index.d.ts#wingetConfiguration
 export declare function wingetConfiguration(layer: SetupLayer, stack: Stack, host: string): WingetConfiguration;
