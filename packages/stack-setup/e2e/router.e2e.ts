@@ -39,10 +39,10 @@ const ROUTER: RouterNetwork = {
   zones: [
     { name: "lan", networks: ["lan"], input: "ACCEPT", output: "ACCEPT", forward: "ACCEPT" },
     { name: "guest", networks: ["guest"], input: "REJECT", output: "ACCEPT", forward: "REJECT" },
-    { name: "wan", networks: ["wan"], input: "REJECT", output: "ACCEPT", forward: "REJECT", masquerade: true },
+    { name: "wan", networks: ["wan"], input: "REJECT", output: "ACCEPT", forward: "REJECT", masquerade: true, behind: ["203.0.113.0/24"] },
   ],
   forwardings: [
-    { from: "lan", to: "wan" },
+    { from: "lan", to: "wan", private: true },
     { from: "guest", to: "wan" },
   ],
   radios: [{ name: "radio0", band: "5g", channel: 36, country: "US", htmode: "HE80" }],
@@ -177,6 +177,8 @@ test("uci reads the values of the record", () => {
   assert.equal(inside(["uci", "get", "dhcp.wan.ignore"]), "1\n");
   assert.equal(inside(["uci", "get", "firewall.zone_wan.masq"]), "1\n");
   assert.equal(inside(["uci", "get", "firewall.forwarding_guest_wan.dest"]), "wan\n");
+  assert.equal(inside(["uci", "get", "firewall.refuse_guest_wan_ipv4.dest_ip"]), "203.0.113.0/24\n");
+  assert.equal(inside(["uci", "get", "firewall.refuse_guest_wan_ipv4.target"]), "REJECT\n");
   assert.equal(inside(["uci", "get", "wireless.home.key"]), `${KEY}\n`);
   assert.equal(inside(["uci", "get", "wireless.radio0.channel"]), "36\n");
 });

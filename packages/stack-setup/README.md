@@ -177,6 +177,8 @@ A `RouterNetwork` record gives the network of one OpenWrt router: its bridges, i
 - `routerSteps(router)` gives one whole `uci` step for each of the configs `network`, `dhcp` and `firewall`. A network with a radio also gets a step for `wireless`.
 - Each step reloads its services. The options of the record start from the defaults of OpenWrt 24.10.
 - A zone with `masquerade: true` goes to the internet. Its step also adds the rules of OpenWrt for such a zone: DHCP renew, ping, IGMP, DHCPv6, MLD and ICMPv6.
+- The field `behind` of a zone names the private networks on its other side, for example the home LAN of a main router. Each forwarding to the zone then gets a rule that refuses them.
+- A forwarding with `private: true` can also reach those networks. Thus a network of virtual machines goes to the internet and not to the home LAN.
 - `routerFaults(router)` gives the faults of a record before the steps exist. Give the steps only a record with no fault.
 
 | Code | Meaning |
@@ -184,11 +186,33 @@ A `RouterNetwork` record gives the network of one OpenWrt router: its bridges, i
 | `router-name` | A name does not have its form, or a section of the steps has the name. |
 | `router-twice` | Two records of one kind have one name. |
 | `router-reference` | A record names a bridge, an interface, a zone or a radio that the network does not have. |
-| `router-address` | A static interface has no address, a DHCP pool is not on a static interface, or a number is not valid. |
+| `router-address` | A static interface has no address, a DHCP pool is not on a static interface, or a number is not valid. Or a network in `behind` does not have its form. |
 | `router-zone` | An interface is in two zones, or in no zone. |
 | `router-key` | A Wi-Fi key does not read a variable, a Wi-Fi network with encryption has no key, or an open network has a key. |
 
-The record has the addresses in the forms of UCI, for example `192.0.2.1` and `255.255.255.0`. The function does not examine an address. Thus it does not find two subnets that overlap.
+The record has the addresses in the forms of UCI, for example `192.0.2.1` and `255.255.255.0`. The function examines only the form of the networks in `behind`. Thus it does not find two subnets that overlap.
+
+### The vote of a cluster
+
+A cluster of Proxmox VE operates when more than half of its votes are there. With two nodes, the stop of one node stops the cluster. A small host outside the cluster gives a third vote.
+
+- `voteNeed(vote)` gives the need of the cluster: 2 of the two nodes and the vote host. Put it in the stack, so that the risk queries count the vote.
+- `voteFaults(vote, stack)` gives the faults of the record. It refuses a vote host that is a node or needs a node.
+- `voteProfiles(vote)` gives the setup profiles: `corosync-qnetd` on the vote host, `corosync-qdevice` on each node, and the join from the last node.
+
+```ts
+const vote = { cluster: "cluster", nodes: ["node-a", "node-b"], host: "vote", address: "192.0.2.9" };
+const layer = { schema: SETUP_SCHEMA, profiles: voteProfiles(vote) };
+```
+
+Before the join, do these steps:
+
+1. Let each node reach the TCP port 5403 (`VOTE_PORT`) of the vote host.
+2. Let the last node reach SSH of the vote host. Add the public key of its `root` to `root` of the vote host.
+3. Examine the SSH host key of the vote host, and accept it on the last node.
+4. Start the script of the vote host first, and the script of the last node last.
+
+After the join, `pvecm status` shows the vote. The check of the setup reads only the config of the cluster.
 
 ## The order
 
@@ -396,6 +420,22 @@ The test `e2e/winget.e2e.ts` gives the sample file to a real WinGet. Then it app
 
 ```sh
 pnpm --filter @mark1russell7/stack-setup run test:winget
+```
+
+### The time to a working machine
+
+The workflow `windows-machine.yml` measures the time from a fresh Windows machine to a working machine. It uses a new runner of CI and sample records only.
+
+- WinGet makes the machine from the records: programs, a version of Node.js, a global npm package, an extension and a Git setting.
+- `winget configure test` then passes, and each program starts in a new terminal. A machine that fails one of these checks gives no record.
+- The record `setup-time.json` has the time of each phase, the image of the runner and the version of WinGet. It is an artifact of the job.
+- The job fails when the time is above `SETUP_LIMIT_SECONDS`. The limit is 1800 seconds.
+- A runner has some programs before the setup, for example Git. The record names them. An empty machine thus needs more time.
+
+The test installs programs, so start it only on a machine that you can discard:
+
+```sh
+pnpm --filter @mark1russell7/stack-setup run test:machine
 ```
 
 ## License

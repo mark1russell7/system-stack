@@ -46,6 +46,7 @@
     "test:setup": "node --test e2e/setup.e2e.ts",
     "test:openwrt": "node --test e2e/openwrt.e2e.ts e2e/router.e2e.ts e2e/openwrt-steps.e2e.ts",
     "test:winget": "node --test e2e/winget.e2e.ts",
+    "test:machine": "node --test e2e/windows-machine.e2e.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {

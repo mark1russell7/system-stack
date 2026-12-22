@@ -31,6 +31,7 @@
     "./schema": "./src/schema.ts",
     "./add-on": "./src/add-on.ts",
     "./anthropic": "./src/anthropic.ts",
+    "./tailnet": "./src/tailnet.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -86,6 +87,11 @@
         "types": "./build/anthropic.d.ts",
         "import": "./build/anthropic.js",
         "default": "./build/anthropic.js"
+      },
+      "./tailnet": {
+        "types": "./build/tailnet.d.ts",
+        "import": "./build/tailnet.js",
+        "default": "./build/tailnet.js"
       },
       "./package.json": "./package.json"
     }
