@@ -360,6 +360,38 @@ Give the parts that are down in the option `down`, and the size of the message i
 
 The gate examines each path. The fault `path-short` tells that the parts of a path are not sufficient for its function. Such a path forgets a part, and its chance is too high.
 
+## The lab cells of the goals
+
+A lab cuts one part and measures if a function survives, and after which time. The records tell what each lab must find. Thus a lab run also examines the records.
+
+`labCells` gives the list: one cell for each goal and each part of a layer that the goal needs. The layers of the entry `/catalog` of the core fit.
+
+```ts no-run
+import { labCells, labFaults } from "@mark1russell7/stack-risk";
+import { SYSTEM_LAYERS } from "@mark1russell7/system-stack/catalog";
+
+labCells(risk, stack, SYSTEM_LAYERS);
+// => [{ part: "alert", layer: "device", cut: "phone", works: false }, ...]
+
+labFaults(risk, stack, SYSTEM_LAYERS, read, "2026-11-16");
+// => a fault for each run that does not agree with the records
+```
+
+A read has the format `lab-read/1`. Each run gives the seconds from the cut until the function works again. It gives `null` when the function did not work again. `parseLabRead` of the entry `/schema` reads the JSON.
+
+| Fault | Meaning |
+| --- | --- |
+| `lab-gap` | No run cuts a part of this layer for this goal. It is a warning. |
+| `lab-unknown` | A run has no cell in the records. |
+| `lab-stops` | The records tell that the function survives, but it did not work again. |
+| `lab-works` | The records tell that the cut stops the function, but it worked. |
+| `lab-late` | The function works again within the time of its goal in fewer runs than the waits and the delays tell. |
+| `lab-read-old`, `lab-read-date` | The read is too old, or its date is after today. |
+
+The gate of `lab-late` uses the high end of the 95% Wilson interval. Thus a small number of runs gives no fault from chance alone. `cutChance` gives the chance of the records.
+
+The package starts no lab. A program with the labs makes the read.
+
 ## The functions of the core
 
 The paths, the stop sets and the smallest stop set are functions of the core: `pathSets`, `stopSets` and `smallestStop`.
