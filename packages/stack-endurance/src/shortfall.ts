@@ -147,13 +147,16 @@ function curveFrom(times: readonly number[], chanceAt: (days: number) => number)
  * @throws RangeError when a curve does not end at a chance of 0
  */
 export function eventStop(curves: readonly Survival[], stops: (cuts: readonly number[]) => boolean): Survival {
-  return curveFrom(bendTimes(curves), (days) => {
-    const chances = curves.map((curve) => survivalAt(curve, days));
-    for (const level of [...new Set(chances)].sort((x, y) => y - x)) {
-      if (stops(chances.flatMap((chance, index) => (chance >= level ? [index] : [])))) return level;
-    }
-    return 0;
-  });
+  return curveFrom(bendTimes(curves), (days) => eventChance(curves, stops, days));
+}
+
+/** The chance of `eventStop` at one time: the largest `s` at which the cuts with a chance of `s` or more stop the supply. */
+function eventChance(curves: readonly Survival[], stops: (cuts: readonly number[]) => boolean, days: number): number {
+  const chances = curves.map((curve) => survivalAt(curve, days));
+  for (const level of [...new Set(chances)].sort((x, y) => y - x)) {
+    if (stops(chances.flatMap((chance, index) => (chance >= level ? [index] : [])))) return level;
+  }
+  return 0;
 }
 
 /**
@@ -372,6 +375,35 @@ function stateChance(curves: readonly Survival[], sets: readonly (readonly numbe
   };
 }
 
+/**
+ * This function gives a read of the chance of a stop of independent cuts at one time, with no curve.
+ * The read is the exact chance that `independentStop` approximates within `INDEPENDENT_TOLERANCE`.
+ * The groups of the cuts come from the sets alone. Thus one call serves the curves of each run of a bootstrap.
+ * The read is `undefined` when the expansion of a group passes `maxWork`.
+ */
+function independentRead(count: number, sets: readonly (readonly number[])[], maxWork: number): (curves: readonly Survival[]) => (days: number) => number | undefined {
+  // A cut in no set is a group with no sets. It does not change the chance.
+  const groups = cutGroups(count, sets).flatMap((group) => {
+    const setsOf = sets.filter((set) => group.includes(set[0] ?? -1)).map((set) => set.map((index) => group.indexOf(index)));
+    return setsOf.length === 0 ? [] : [{ group, setsOf }];
+  });
+  return (curves) => {
+    const chances = groups.map(({ group, setsOf }): ((days: number) => number | undefined) => {
+      const curvesOf = group.map((index) => curves[index] ?? []);
+      return group.length <= MINIMAL_STOP_CUTS ? stateChance(curvesOf, setsOf) : (days) => expandedChances(curvesOf, setsOf, [days], maxWork)?.chances[0];
+    });
+    return (days) => {
+      let works = 1;
+      for (const chanceAt of chances) {
+        const chance = chanceAt(days);
+        if (chance === undefined) return undefined;
+        works *= 1 - chance;
+      }
+      return Math.min(1, Math.max(0, 1 - works));
+    };
+  };
+}
+
 /** The count of times in one expansion of `expandedChances`: the length of the vectors of its ring. */
 const EXPANSION_WIDTH = 64;
 
@@ -488,6 +520,7 @@ interface StopRead {
   readonly used: readonly number[];
   readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
   readonly eventWith: (curves: readonly Survival[]) => Survival;
+  readonly chancesWith: (curves: readonly Survival[]) => (days: number) => StopChances;
   readonly upperSumWith: (curves: readonly Survival[]) => (days: number) => number;
 }
 
@@ -519,19 +552,28 @@ function stopReadWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions,
     const independent = independentStop(curves, keptSets, maxWork);
     return { event: eventStop(curves, keptStops), independent: independent ?? upper, upper, coarse: keptSets === undefined, independentUpper: independent === undefined, bound };
   };
+  const curves = curvesOf(base);
+  // When the independent curve of the case is the upper curve, each read is of the upper curve too.
+  const independentWith = keptSets === undefined || curves.independentUpper ? undefined : independentRead(kept.length, keptSets, maxWork);
   // The place of each used cut in the list of the kept curves.
   const places = used.map((index) => kept.indexOf(index));
-  const changed = (curves: readonly Survival[]): Survival[] => {
+  const changed = (given: readonly Survival[]): Survival[] => {
     const out = [...base];
-    for (const [at, place] of places.entries()) out[place] = curves[at] ?? base[place] ?? [];
+    for (const [at, place] of places.entries()) out[place] = given[at] ?? base[place] ?? [];
     return out;
   };
   return {
-    curves: curvesOf(base),
+    curves,
     used: used.map((index) => relevant[index] ?? -1),
-    curvesWith: (curves) => curvesOf(changed(curves)),
-    eventWith: (curves) => eventStop(changed(curves), keptStops),
-    upperSumWith: (curves) => upperSum(changed(curves), keptSets),
+    curvesWith: (given) => curvesOf(changed(given)),
+    eventWith: (given) => eventStop(changed(given), keptStops),
+    chancesWith: (given) => {
+      const all = changed(given);
+      const sum = upperSum(all, keptSets);
+      const independentAt = independentWith?.(all);
+      return (days) => ({ event: eventChance(all, keptStops, days), independent: independentAt?.(days) ?? Math.min(1, sum(days)) });
+    },
+    upperSumWith: (given) => upperSum(changed(given), keptSets),
   };
 }
 
@@ -574,6 +616,14 @@ export function stopCuts(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptio
   return stopReadWith(caseCuts, draw, options, stoppedMemo(caseCuts, options))?.used;
 }
 
+/** The chance that a stop lasts more than some days, on two curves of the stop (`StopCurves`). Since 0.8.45. */
+export interface StopChances {
+  /** The chance on the `event` curve. */
+  readonly event: number;
+  /** The chance on the `independent` curve. When `StopCurves.independentUpper` is true, it is the chance on the `upper` curve. */
+  readonly independent: number;
+}
+
 /**
  * The cuts of the stop of a draw, and a function that gives the curves of the stop for other curves of these cuts. Since 0.8.31.
  * A parametric bootstrap draws the curve of each used cut, and `curvesWith` gives the curves of the stop of each draw.
@@ -590,6 +640,13 @@ export interface StopRebuild {
   readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
   /** This function gives only the `event` curve of `curvesWith`. It does not calculate the other two curves, so it costs less. */
   readonly eventWith: (curves: readonly Survival[]) => Survival;
+  /**
+   * This function reads the chances of the stop at one time, with no curve of the stop. Since 0.8.45.
+   * The curves of `curvesWith` have hundreds of points, so a read of a few times costs much less here.
+   * The `independent` chance is exact. The line of `curvesWith` is within `INDEPENDENT_TOLERANCE` of it.
+   * When `curves.independentUpper` is true, each `independent` chance is of the `upper` curve.
+   */
+  readonly chancesWith: (curves: readonly Survival[]) => (days: number) => StopChances;
   /**
    * This function gives the sum of the `upper` curve of `curvesWith` before its cap of 1 (`upperSum`), with the same minimal sets. Since 0.8.36.
    * The `upper` curve is `min(1, sum)`. A statistic of the sum is smooth also where the cap starts.

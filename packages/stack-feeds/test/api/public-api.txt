@@ -111,41 +111,41 @@ export declare function feedAddOn(options: FeedOptions): StackJoiner<FeedLayer>;
 export declare function healthAddOn(options: HealthOptions): StackJoiner<HealthLayer>;
 
 ### build/gate.chunk.d.ts#HEALTH_CODES
-declare const HEALTH_CODES: readonly ["health-host", "health-twice", "health-none", "memory-none", "memory-date", "memory-fail", "memory-old", "log-none", "log-time", "log-counts", "log-old", "log-window", "log-segfault", "log-machine-check", "log-edac"];
+export declare const HEALTH_CODES: readonly ["health-host", "health-twice", "health-none", "memory-none", "memory-date", "memory-fail", "memory-old", "log-none", "log-time", "log-counts", "log-old", "log-window", "log-segfault", "log-machine-check", "log-edac"];
 
 ### build/gate.chunk.d.ts#HEALTH_SCHEMA
-declare const HEALTH_SCHEMA = "health/1";
+export declare const HEALTH_SCHEMA = "health/1";
 
 ### build/gate.chunk.d.ts#HealthCode
-type HealthCode = (typeof HEALTH_CODES)[number];
+export type HealthCode = (typeof HEALTH_CODES)[number];
 
 ### build/gate.chunk.d.ts#HealthFault
-interface HealthFault extends Fault {
+export interface HealthFault extends Fault {
   readonly code: HealthCode;
 }
 
 ### build/gate.chunk.d.ts#HealthLayer
-interface HealthLayer {
+export interface HealthLayer {
   readonly schema: typeof HEALTH_SCHEMA;
   readonly hosts: readonly HostHealth[];
 }
 
 ### build/gate.chunk.d.ts#HealthOptions
-interface HealthOptions {
+export interface HealthOptions {
   readonly now: string;
   readonly logMinutes?: number | undefined;
   readonly memoryDays?: number | undefined;
 }
 
 ### build/gate.chunk.d.ts#HostHealth
-interface HostHealth {
+export interface HostHealth {
   readonly host: string;
   readonly memoryTest?: MemoryTest | undefined;
   readonly kernelLog?: KernelLogRead | undefined;
 }
 
 ### build/gate.chunk.d.ts#HostRefusedError
-declare class HostRefusedError extends Error {
+export declare class HostRefusedError extends Error {
   override readonly name: string;
   readonly code: "HOST_REFUSED";
   readonly retryable: false;
@@ -156,10 +156,10 @@ declare class HostRefusedError extends Error {
 }
 
 ### build/gate.chunk.d.ts#HostUse
-type HostUse = "copy" | "work";
+export type HostUse = "copy" | "work";
 
 ### build/gate.chunk.d.ts#KernelLogRead
-interface KernelLogRead {
+export interface KernelLogRead {
   readonly at: string;
   readonly hours: number;
   readonly lines: number;
@@ -169,44 +169,44 @@ interface KernelLogRead {
 }
 
 ### build/gate.chunk.d.ts#LOG_AGE_MINUTES
-declare const LOG_AGE_MINUTES = 60;
+export declare const LOG_AGE_MINUTES = 60;
 
 ### build/gate.chunk.d.ts#LOG_WINDOW_HOURS
-declare const LOG_WINDOW_HOURS = 24;
+export declare const LOG_WINDOW_HOURS = 24;
 
 ### build/gate.chunk.d.ts#MemoryTest
-interface MemoryTest {
+export interface MemoryTest {
   readonly date: string;
   readonly result: "pass" | "fail";
   readonly tool?: string | undefined;
 }
 
 ### build/gate.chunk.d.ts#SAMPLE_HEALTH
-declare const SAMPLE_HEALTH: HealthLayer;
+export declare const SAMPLE_HEALTH: HealthLayer;
 
 ### build/gate.chunk.d.ts#SAMPLE_HEALTH_NOW
-declare const SAMPLE_HEALTH_NOW = "2026-11-16T12:00:00Z";
+export declare const SAMPLE_HEALTH_NOW = "2026-11-16T12:00:00Z";
 
 ### build/gate.chunk.d.ts#admitHost
-declare function admitHost(stack: Stack, layer: HealthLayer | undefined, host: string, use: HostUse, options: HealthOptions): void;
+export declare function admitHost(stack: Stack, layer: HealthLayer | undefined, host: string, use: HostUse, options: HealthOptions): void;
 
 ### build/gate.chunk.d.ts#checkHealth
-declare function checkHealth(layer: HealthLayer, stack: Stack, options: HealthOptions): HealthFault[];
+export declare function checkHealth(layer: HealthLayer, stack: Stack, options: HealthOptions): HealthFault[];
 
 ### build/gate.chunk.d.ts#healthyHosts
-declare function healthyHosts(stack: Stack, layer: HealthLayer | undefined, options: HealthOptions): string[];
+export declare function healthyHosts(stack: Stack, layer: HealthLayer | undefined, options: HealthOptions): string[];
 
 ### build/gate.chunk.d.ts#hostFaults
-declare function hostFaults(stack: Stack, layer: HealthLayer | undefined, host: string, options: HealthOptions): HealthFault[];
+export declare function hostFaults(stack: Stack, layer: HealthLayer | undefined, host: string, options: HealthOptions): HealthFault[];
 
 ### build/gate.chunk.d.ts#joinHealth
-declare function joinHealth(pieces: readonly LayerPiece<HealthLayer>[]): LayerParse<HealthLayer>;
+export declare function joinHealth(pieces: readonly LayerPiece<HealthLayer>[]): LayerParse<HealthLayer>;
 
 ### build/gate.chunk.d.ts#withHealthLayer
-declare function withHealthLayer(stack: Stack, layer: HealthLayer): Stack;
+export declare function withHealthLayer(stack: Stack, layer: HealthLayer): Stack;
 
 ### build/gate.chunk.d.ts#withHostHealth
-declare function withHostHealth(layer: HealthLayer | undefined, record: HostHealth): HealthLayer;
+export declare function withHostHealth(layer: HealthLayer | undefined, record: HostHealth): HealthLayer;
 
 ### build/health-procedures.d.ts#HEALTH_ATTRIBUTES
 export declare const HEALTH_ATTRIBUTES: {
@@ -291,10 +291,10 @@ export declare function checkFeeds(layer: FeedLayer, stack: Stack, options: Feed
 export declare function joinFeeds(pieces: readonly LayerPiece<FeedLayer>[]): LayerParse<FeedLayer>;
 
 ### build/layer.chunk.d.ts#FEED_SCHEMA
-declare const FEED_SCHEMA = "feed/1";
+export declare const FEED_SCHEMA = "feed/1";
 
 ### build/layer.chunk.d.ts#Feed
-interface Feed {
+export interface Feed {
   readonly id: string;
   readonly name?: string | undefined;
   readonly kinds: readonly string[];
@@ -304,7 +304,7 @@ interface Feed {
 }
 
 ### build/layer.chunk.d.ts#FeedIgnore
-interface FeedIgnore {
+export interface FeedIgnore {
   readonly feed: string;
   readonly key: string;
   readonly reason: string;
@@ -312,14 +312,14 @@ interface FeedIgnore {
 }
 
 ### build/layer.chunk.d.ts#FeedKey
-interface FeedKey {
+export interface FeedKey {
   readonly feed: string;
   readonly key: string;
   readonly part: string;
 }
 
 ### build/layer.chunk.d.ts#FeedLayer
-interface FeedLayer {
+export interface FeedLayer {
   readonly schema: typeof FEED_SCHEMA;
   readonly feeds: readonly Feed[];
   readonly keys?: readonly FeedKey[] | undefined;
@@ -327,17 +327,17 @@ interface FeedLayer {
 }
 
 ### build/layer.chunk.d.ts#FeedRead
-interface FeedRead {
+export interface FeedRead {
   readonly feed: string;
   readonly date: string;
   readonly keys: readonly string[];
 }
 
 ### build/layer.chunk.d.ts#feedKey
-declare function feedKey(feed: string, key: string): string;
+export declare function feedKey(feed: string, key: string): string;
 
 ### build/layer.chunk.d.ts#firstFeeds
-declare function firstFeeds(layer: FeedLayer): readonly Feed[];
+export declare function firstFeeds(layer: FeedLayer): readonly Feed[];
 
 ### build/schema.d.ts#FeedParse
 export type FeedParse = {
@@ -444,13 +444,13 @@ export declare function parseFeeds(value: unknown): FeedParse;
 export declare function parseHealth(value: unknown): HealthParse;
 
 ### build/states.chunk.d.ts#FeedOptions
-interface FeedOptions {
+export interface FeedOptions {
   readonly today: string;
   readonly reads: readonly FeedRead[];
 }
 
 ### build/states.chunk.d.ts#FeedState
-interface FeedState {
+export interface FeedState {
   readonly feed: string;
   readonly date?: string | undefined;
   readonly age?: number | undefined;
@@ -463,28 +463,28 @@ interface FeedState {
 }
 
 ### build/states.chunk.d.ts#OutsideName
-interface OutsideName {
+export interface OutsideName {
   readonly key: string;
   readonly part: string;
 }
 
 ### build/states.chunk.d.ts#READ_CODES
-declare const READ_CODES: readonly ["read-feed", "read-date"];
+export declare const READ_CODES: readonly ["read-feed", "read-date"];
 
 ### build/states.chunk.d.ts#ReadCode
-type ReadCode = (typeof READ_CODES)[number];
+export type ReadCode = (typeof READ_CODES)[number];
 
 ### build/states.chunk.d.ts#feedCover
-declare function feedCover(feed: Feed, stack: Stack): Part[];
+export declare function feedCover(feed: Feed, stack: Stack): Part[];
 
 ### build/states.chunk.d.ts#feedStates
-declare function feedStates(layer: FeedLayer, stack: Stack, options: FeedOptions): FeedState[];
+export declare function feedStates(layer: FeedLayer, stack: Stack, options: FeedOptions): FeedState[];
 
 ### build/states.chunk.d.ts#ignoreHolds
-declare function ignoreHolds(ignore: FeedIgnore, day: number): boolean;
+export declare function ignoreHolds(ignore: FeedIgnore, day: number): boolean;
 
 ### build/states.chunk.d.ts#readCodes
-declare function readCodes(layer: FeedLayer, reads: readonly FeedRead[], today: string): (ReadCode | undefined)[];
+export declare function readCodes(layer: FeedLayer, reads: readonly FeedRead[], today: string): (ReadCode | undefined)[];
 
 ### build/states.chunk.d.ts#todayNumber
-declare function todayNumber(today: string): number;
+export declare function todayNumber(today: string): number;

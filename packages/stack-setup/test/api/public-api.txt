@@ -411,16 +411,16 @@ export declare function voteProfiles(vote: ClusterVote): Profile[];
 export declare function wingetConfiguration(layer: SetupLayer, stack: Stack, host: string): WingetConfiguration;
 
 ### build/layer.chunk.d.ts#APT_SOURCE_FOLDERS
-declare const APT_SOURCE_FOLDERS: readonly ["/etc/apt/", "/usr/share/keyrings/"];
+export declare const APT_SOURCE_FOLDERS: readonly ["/etc/apt/", "/usr/share/keyrings/"];
 
 ### build/layer.chunk.d.ts#ArchiveMark
-interface ArchiveMark {
+export interface ArchiveMark {
   readonly path: string;
   readonly sha256: string;
 }
 
 ### build/layer.chunk.d.ts#ArchiveStep
-interface ArchiveStep extends StepBase {
+export interface ArchiveStep extends StepBase {
   readonly kind: "archive";
   readonly url: string;
   readonly sha256: string;
@@ -430,7 +430,7 @@ interface ArchiveStep extends StepBase {
 }
 
 ### build/layer.chunk.d.ts#CommandStep
-interface CommandStep extends StepBase {
+export interface CommandStep extends StepBase {
   readonly kind: "command";
   readonly run: readonly SetupText[];
   readonly check: readonly SetupText[];
@@ -439,7 +439,7 @@ interface CommandStep extends StepBase {
 }
 
 ### build/layer.chunk.d.ts#DebianInstall
-interface DebianInstall extends InstallBase {
+export interface DebianInstall extends InstallBase {
   readonly system: "debian";
   readonly disk: string;
   readonly partitioning: "regular" | "lvm";
@@ -447,7 +447,7 @@ interface DebianInstall extends InstallBase {
 }
 
 ### build/layer.chunk.d.ts#DownloadStep
-interface DownloadStep extends StepBase {
+export interface DownloadStep extends StepBase {
   readonly kind: "download";
   readonly url: string;
   readonly sha256: string;
@@ -456,7 +456,7 @@ interface DownloadStep extends StepBase {
 }
 
 ### build/layer.chunk.d.ts#FileStep
-interface FileStep extends StepBase {
+export interface FileStep extends StepBase {
   readonly kind: "file";
   readonly path: string;
   readonly text: SetupText;
@@ -466,25 +466,25 @@ interface FileStep extends StepBase {
 }
 
 ### build/layer.chunk.d.ts#GitStep
-interface GitStep extends StepBase {
+export interface GitStep extends StepBase {
   readonly kind: "git";
   readonly settings: Readonly<Record<string, string>>;
 }
 
 ### build/layer.chunk.d.ts#HOST_SYSTEMS
-declare const HOST_SYSTEMS: readonly ["debian", "openwrt", "windows"];
+export declare const HOST_SYSTEMS: readonly ["debian", "openwrt", "windows"];
 
 ### build/layer.chunk.d.ts#HostSystem
-type HostSystem = (typeof HOST_SYSTEMS)[number];
+export type HostSystem = (typeof HOST_SYSTEMS)[number];
 
 ### build/layer.chunk.d.ts#INSTALL_SYSTEMS
-declare const INSTALL_SYSTEMS: readonly ["proxmox-ve", "debian"];
+export declare const INSTALL_SYSTEMS: readonly ["proxmox-ve", "debian"];
 
 ### build/layer.chunk.d.ts#Install
-type Install = ProxmoxInstall | DebianInstall;
+export type Install = ProxmoxInstall | DebianInstall;
 
 ### build/layer.chunk.d.ts#InstallDisks
-type InstallDisks = {
+export type InstallDisks = {
   readonly names: readonly string[];
 } | {
   readonly filter: Readonly<Record<string, string>>;
@@ -492,7 +492,7 @@ type InstallDisks = {
 };
 
 ### build/layer.chunk.d.ts#InstallNetwork
-type InstallNetwork = {
+export type InstallNetwork = {
   readonly source: "dhcp";
 } | {
   readonly source: "static";
@@ -503,10 +503,10 @@ type InstallNetwork = {
 };
 
 ### build/layer.chunk.d.ts#InstallSystem
-type InstallSystem = (typeof INSTALL_SYSTEMS)[number];
+export type InstallSystem = (typeof INSTALL_SYSTEMS)[number];
 
 ### build/layer.chunk.d.ts#Instance
-interface Instance {
+export interface Instance {
   readonly name: string;
   readonly templates: readonly string[];
   readonly hosts: readonly string[];
@@ -515,65 +515,65 @@ interface Instance {
 }
 
 ### build/layer.chunk.d.ts#MANAGER_SYSTEMS
-declare const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem; };
+export declare const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem; };
 
 ### build/layer.chunk.d.ts#NodeStep
-interface NodeStep extends StepBase {
+export interface NodeStep extends StepBase {
   readonly kind: "node";
   readonly versions: readonly string[];
   readonly default?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#NpmPackage
-interface NpmPackage {
+export interface NpmPackage {
   readonly name: string;
   readonly version?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#NpmStep
-interface NpmStep extends StepBase {
+export interface NpmStep extends StepBase {
   readonly kind: "npm";
   readonly packages: readonly NpmPackage[];
   readonly node?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#OPENWRT_SOURCE_FOLDERS
-declare const OPENWRT_SOURCE_FOLDERS: readonly ["/etc/opkg/", "/etc/apk/"];
+export declare const OPENWRT_SOURCE_FOLDERS: readonly ["/etc/opkg/", "/etc/apk/"];
 
 ### build/layer.chunk.d.ts#PACKAGE_MANAGERS
-declare const PACKAGE_MANAGERS: readonly ["apt", "openwrt"];
+export declare const PACKAGE_MANAGERS: readonly ["apt", "openwrt"];
 
 ### build/layer.chunk.d.ts#PackageManager
-type PackageManager = (typeof PACKAGE_MANAGERS)[number];
+export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 
 ### build/layer.chunk.d.ts#PackageStep
-interface PackageStep extends StepBase {
+export interface PackageStep extends StepBase {
   readonly kind: "package";
   readonly manager: PackageManager;
   readonly names: readonly string[];
 }
 
 ### build/layer.chunk.d.ts#Parameter
-interface Parameter {
+export interface Parameter {
   readonly name: string;
   readonly description?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#ParameterRead
-interface ParameterRead {
+export interface ParameterRead {
   readonly $param: string;
 }
 
 ### build/layer.chunk.d.ts#ParameterText
-interface ParameterText {
+export interface ParameterText {
   readonly $text: readonly (string | ParameterRead)[];
 }
 
 ### build/layer.chunk.d.ts#Parametric
-type Parametric<T> = T extends string ? string extends T ? T | ParameterRead | ParameterText : T : T extends readonly (infer Item)[] ? readonly Parametric<Item>[] : T extends object ? { readonly [Key in keyof T]: Parametric<T[Key]>; } : T;
+export type Parametric<T> = T extends string ? string extends T ? T | ParameterRead | ParameterText : T : T extends readonly (infer Item)[] ? readonly Parametric<Item>[] : T extends object ? { readonly [Key in keyof T]: Parametric<T[Key]>; } : T;
 
 ### build/layer.chunk.d.ts#Profile
-interface Profile {
+export interface Profile {
   readonly name: string;
   readonly part: string;
   readonly hosts: readonly string[];
@@ -581,7 +581,7 @@ interface Profile {
 }
 
 ### build/layer.chunk.d.ts#ProxmoxInstall
-interface ProxmoxInstall extends InstallBase {
+export interface ProxmoxInstall extends InstallBase {
   readonly system: "proxmox-ve";
   readonly disks: InstallDisks;
   readonly filesystem: "ext4" | "xfs" | "zfs" | "btrfs";
@@ -591,22 +591,22 @@ interface ProxmoxInstall extends InstallBase {
 }
 
 ### build/layer.chunk.d.ts#SERVICE_STATES
-declare const SERVICE_STATES: readonly ["running", "stopped", "unchanged"];
+export declare const SERVICE_STATES: readonly ["running", "stopped", "unchanged"];
 
 ### build/layer.chunk.d.ts#SETUP_SCHEMA
-declare const SETUP_SCHEMA = "setup/1";
+export declare const SETUP_SCHEMA = "setup/1";
 
 ### build/layer.chunk.d.ts#STEP_KINDS
-declare const STEP_KINDS: readonly ["package", "user", "file", "download", "archive", "swap", "service", "command", "uci", "winget", "vscode", "node", "npm", "git"];
+export declare const STEP_KINDS: readonly ["package", "user", "file", "download", "archive", "swap", "service", "command", "uci", "winget", "vscode", "node", "npm", "git"];
 
 ### build/layer.chunk.d.ts#STEP_SYSTEMS
-declare const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[]; };
+export declare const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[]; };
 
 ### build/layer.chunk.d.ts#ServiceState
-type ServiceState = (typeof SERVICE_STATES)[number];
+export type ServiceState = (typeof SERVICE_STATES)[number];
 
 ### build/layer.chunk.d.ts#ServiceStep
-interface ServiceStep extends StepBase {
+export interface ServiceStep extends StepBase {
   readonly kind: "service";
   readonly name: string;
   readonly unit?: SetupText | undefined;
@@ -615,7 +615,7 @@ interface ServiceStep extends StepBase {
 }
 
 ### build/layer.chunk.d.ts#SetupLayer
-interface SetupLayer {
+export interface SetupLayer {
   readonly schema: typeof SETUP_SCHEMA;
   readonly variables?: readonly Variable[] | undefined;
   readonly profiles: readonly Profile[];
@@ -626,29 +626,29 @@ interface SetupLayer {
 }
 
 ### build/layer.chunk.d.ts#SetupText
-type SetupText = string | VariableRead | readonly (string | VariableRead)[];
+export type SetupText = string | VariableRead | readonly (string | VariableRead)[];
 
 ### build/layer.chunk.d.ts#Step
-type Step = PackageStep | UserStep | FileStep | DownloadStep | ArchiveStep | SwapStep | ServiceStep | CommandStep | UciStep | WingetStep | VscodeStep | NodeStep | NpmStep | GitStep;
+export type Step = PackageStep | UserStep | FileStep | DownloadStep | ArchiveStep | SwapStep | ServiceStep | CommandStep | UciStep | WingetStep | VscodeStep | NodeStep | NpmStep | GitStep;
 
 ### build/layer.chunk.d.ts#StepKind
-type StepKind = Step["kind"];
+export type StepKind = Step["kind"];
 
 ### build/layer.chunk.d.ts#SwapStep
-interface SwapStep extends StepBase {
+export interface SwapStep extends StepBase {
   readonly kind: "swap";
   readonly path: string;
   readonly mib: number;
 }
 
 ### build/layer.chunk.d.ts#SystemRecord
-interface SystemRecord {
+export interface SystemRecord {
   readonly host: string;
   readonly system: HostSystem;
 }
 
 ### build/layer.chunk.d.ts#Template
-interface Template {
+export interface Template {
   readonly name: string;
   readonly part: string;
   readonly parameters: readonly Parameter[];
@@ -656,10 +656,10 @@ interface Template {
 }
 
 ### build/layer.chunk.d.ts#TemplateStep
-type TemplateStep<S extends Step = Step> = S extends Step ? { readonly [Key in keyof S]: Key extends "id" | "kind" | "description" ? S[Key] : Parametric<S[Key]>; } : never;
+export type TemplateStep<S extends Step = Step> = S extends Step ? { readonly [Key in keyof S]: Key extends "id" | "kind" | "description" ? S[Key] : Parametric<S[Key]>; } : never;
 
 ### build/layer.chunk.d.ts#UciSection
-interface UciSection {
+export interface UciSection {
   readonly name: string;
   readonly type: string;
   readonly options?: Readonly<Record<string, SetupText>> | undefined;
@@ -667,7 +667,7 @@ interface UciSection {
 }
 
 ### build/layer.chunk.d.ts#UciStep
-interface UciStep extends StepBase {
+export interface UciStep extends StepBase {
   readonly kind: "uci";
   readonly config: string;
   readonly sections: readonly UciSection[];
@@ -676,7 +676,7 @@ interface UciStep extends StepBase {
 }
 
 ### build/layer.chunk.d.ts#UserStep
-interface UserStep extends StepBase {
+export interface UserStep extends StepBase {
   readonly kind: "user";
   readonly name: string;
   readonly groups?: readonly string[] | undefined;
@@ -685,82 +685,82 @@ interface UserStep extends StepBase {
 }
 
 ### build/layer.chunk.d.ts#Variable
-interface Variable {
+export interface Variable {
   readonly name: string;
   readonly sensitive?: boolean | undefined;
   readonly description?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#VariableRead
-interface VariableRead {
+export interface VariableRead {
   readonly $var: string;
 }
 
 ### build/layer.chunk.d.ts#VscodeExtension
-interface VscodeExtension {
+export interface VscodeExtension {
   readonly name: string;
   readonly version?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#VscodeStep
-interface VscodeStep extends StepBase {
+export interface VscodeStep extends StepBase {
   readonly kind: "vscode";
   readonly extensions: readonly VscodeExtension[];
 }
 
 ### build/layer.chunk.d.ts#WingetPackage
-interface WingetPackage {
+export interface WingetPackage {
   readonly id: string;
   readonly version?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#WingetStep
-interface WingetStep extends StepBase {
+export interface WingetStep extends StepBase {
   readonly kind: "winget";
   readonly packages: readonly WingetPackage[];
 }
 
 ### build/layer.chunk.d.ts#changesAptSources
-declare function changesAptSources(step: Step): boolean;
+export declare function changesAptSources(step: Step): boolean;
 
 ### build/layer.chunk.d.ts#changesOpenWrtSources
-declare function changesOpenWrtSources(step: Step): boolean;
+export declare function changesOpenWrtSources(step: Step): boolean;
 
 ### build/layer.chunk.d.ts#hostSystem
-declare function hostSystem(layer: SetupLayer, host: string): HostSystem;
+export declare function hostSystem(layer: SetupLayer, host: string): HostSystem;
 
 ### build/layer.chunk.d.ts#initPath
-declare function initPath(name: string): string;
+export declare function initPath(name: string): string;
 
 ### build/layer.chunk.d.ts#isVariableRead
-declare function isVariableRead(value: unknown): value is VariableRead;
+export declare function isVariableRead(value: unknown): value is VariableRead;
 
 ### build/layer.chunk.d.ts#reloadMarkPath
-declare function reloadMarkPath(name: string): string;
+export declare function reloadMarkPath(name: string): string;
 
 ### build/layer.chunk.d.ts#stepAddress
-declare function stepAddress(profile: Profile, step: Step): string;
+export declare function stepAddress(profile: Profile, step: Step): string;
 
 ### build/layer.chunk.d.ts#stepPaths
-declare function stepPaths(step: Step, system?: HostSystem): string[];
+export declare function stepPaths(step: Step, system?: HostSystem): string[];
 
 ### build/layer.chunk.d.ts#stepTexts
-declare function stepTexts(step: Step): readonly SetupText[];
+export declare function stepTexts(step: Step): readonly SetupText[];
 
 ### build/layer.chunk.d.ts#textParts
-declare function textParts(text: SetupText): readonly (string | VariableRead)[];
+export declare function textParts(text: SetupText): readonly (string | VariableRead)[];
 
 ### build/layer.chunk.d.ts#textVariables
-declare function textVariables(text: SetupText): string[];
+export declare function textVariables(text: SetupText): string[];
 
 ### build/layer.chunk.d.ts#uciPath
-declare function uciPath(config: string): string;
+export declare function uciPath(config: string): string;
 
 ### build/layer.chunk.d.ts#unitPath
-declare function unitPath(name: string): string;
+export declare function unitPath(name: string): string;
 
 ### build/layer.chunk.d.ts#writesConfig
-declare function writesConfig(step: Step): step is FileStep | DownloadStep;
+export declare function writesConfig(step: Step): step is FileStep | DownloadStep;
 
 ### build/schema.d.ts#SetupParse
 export type SetupParse = {

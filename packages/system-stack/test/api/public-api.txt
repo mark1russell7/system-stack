@@ -391,16 +391,16 @@ export declare function working(stack: Stack, down?: Iterable<string>): Set<stri
 export declare function works(stack: Stack, part: string, down?: Iterable<string>): boolean;
 
 ### build/known.chunk.d.ts#KNOWN_CODES
-declare const KNOWN_CODES: readonly ["known-date", "known-twice", "known-old", "known-unused"];
+export declare const KNOWN_CODES: readonly ["known-date", "known-twice", "known-old", "known-unused"];
 
 ### build/known.chunk.d.ts#KNOWN_SCHEMA
-declare const KNOWN_SCHEMA = "known/1";
+export declare const KNOWN_SCHEMA = "known/1";
 
 ### build/known.chunk.d.ts#KnownCode
-type KnownCode = (typeof KNOWN_CODES)[number];
+export type KnownCode = (typeof KNOWN_CODES)[number];
 
 ### build/known.chunk.d.ts#KnownFault
-interface KnownFault {
+export interface KnownFault {
   readonly code: string;
   readonly at: string;
   readonly other?: string | undefined;
@@ -409,35 +409,35 @@ interface KnownFault {
 }
 
 ### build/known.chunk.d.ts#KnownList
-interface KnownList {
+export interface KnownList {
   readonly schema: typeof KNOWN_SCHEMA;
   readonly known: readonly KnownFault[];
 }
 
 ### build/known.chunk.d.ts#KnownOptions
-interface KnownOptions {
+export interface KnownOptions {
   readonly today: string;
 }
 
 ### build/known.chunk.d.ts#holdKnown
-declare function holdKnown(faults: readonly Fault[], known: readonly KnownFault[], options: KnownOptions): Fault[];
+export declare function holdKnown(faults: readonly Fault[], known: readonly KnownFault[], options: KnownOptions): Fault[];
 
 ### build/reach.chunk.d.ts#AllOf
-interface AllOf {
+export interface AllOf {
   readonly all: readonly Need[];
 }
 
 ### build/reach.chunk.d.ts#AnyOf
-interface AnyOf {
+export interface AnyOf {
   readonly any: readonly Need[];
   readonly count?: number | undefined;
 }
 
 ### build/reach.chunk.d.ts#FAULT_LEVELS
-declare const FAULT_LEVELS: readonly ["error", "warning"];
+export declare const FAULT_LEVELS: readonly ["error", "warning"];
 
 ### build/reach.chunk.d.ts#Fault
-interface Fault {
+export interface Fault {
   readonly level: FaultLevel;
   readonly code: string;
   readonly at: string;
@@ -446,13 +446,13 @@ interface Fault {
 }
 
 ### build/reach.chunk.d.ts#FaultLevel
-type FaultLevel = (typeof FAULT_LEVELS)[number];
+export type FaultLevel = (typeof FAULT_LEVELS)[number];
 
 ### build/reach.chunk.d.ts#Need
-type Need = string | AllOf | AnyOf;
+export type Need = string | AllOf | AnyOf;
 
 ### build/reach.chunk.d.ts#Part
-interface Part {
+export interface Part {
   readonly id: string;
   readonly kind: string;
   readonly name?: string | undefined;
@@ -461,22 +461,22 @@ interface Part {
 }
 
 ### build/reach.chunk.d.ts#REACH_CODES
-declare const REACH_CODES: readonly ["reach-missing"];
+export declare const REACH_CODES: readonly ["reach-missing"];
 
 ### build/reach.chunk.d.ts#REACH_SCHEMA
-declare const REACH_SCHEMA = "reach/1";
+export declare const REACH_SCHEMA = "reach/1";
 
 ### build/reach.chunk.d.ts#ReachCode
-type ReachCode = (typeof REACH_CODES)[number];
+export type ReachCode = (typeof REACH_CODES)[number];
 
 ### build/reach.chunk.d.ts#ReachFault
-interface ReachFault extends Fault {
+export interface ReachFault extends Fault {
   readonly code: ReachCode;
   readonly other: string;
 }
 
 ### build/reach.chunk.d.ts#ReachRule
-interface ReachRule {
+export interface ReachRule {
   readonly kind: string;
   readonly reaches: readonly (string | readonly string[])[];
   readonly level?: FaultLevel | undefined;
@@ -484,63 +484,63 @@ interface ReachRule {
 }
 
 ### build/reach.chunk.d.ts#ReachRules
-interface ReachRules {
+export interface ReachRules {
   readonly schema: typeof REACH_SCHEMA;
   readonly rules: readonly ReachRule[];
 }
 
 ### build/reach.chunk.d.ts#STACK_CODES
-declare const STACK_CODES: readonly ["id-duplicate", "need-part", "need-count", "need-cycle", "owner-part"];
+export declare const STACK_CODES: readonly ["id-duplicate", "need-part", "need-count", "need-cycle", "owner-part"];
 
 ### build/reach.chunk.d.ts#STACK_SCHEMA
-declare const STACK_SCHEMA = "stack/1";
+export declare const STACK_SCHEMA = "stack/1";
 
 ### build/reach.chunk.d.ts#Stack
-interface Stack {
+export interface Stack {
   readonly schema: typeof STACK_SCHEMA;
   readonly parts: readonly Part[];
   readonly layers?: Readonly<Record<string, unknown>> | undefined;
 }
 
 ### build/reach.chunk.d.ts#StackCode
-type StackCode = (typeof STACK_CODES)[number];
+export type StackCode = (typeof STACK_CODES)[number];
 
 ### build/reach.chunk.d.ts#StackFault
-interface StackFault extends Fault {
+export interface StackFault extends Fault {
   readonly code: StackCode;
 }
 
 ### build/reach.chunk.d.ts#anyCount
-declare function anyCount(need: AnyOf): number;
+export declare function anyCount(need: AnyOf): number;
 
 ### build/reach.chunk.d.ts#checkReach
-declare function checkReach(stack: Stack, rules: readonly ReachRule[]): ReachFault[];
+export declare function checkReach(stack: Stack, rules: readonly ReachRule[]): ReachFault[];
 
 ### build/reach.chunk.d.ts#checkStack
-declare function checkStack(stack: Stack): StackFault[];
+export declare function checkStack(stack: Stack): StackFault[];
 
 ### build/reach.chunk.d.ts#isAllOf
-declare function isAllOf(need: Need): need is AllOf;
+export declare function isAllOf(need: Need): need is AllOf;
 
 ### build/reach.chunk.d.ts#layerName
-declare function layerName(layer: string | readonly string[]): string;
+export declare function layerName(layer: string | readonly string[]): string;
 
 ### build/reach.chunk.d.ts#layerParts
-declare function layerParts(stack: Stack, part: string, layer: {
+export declare function layerParts(stack: Stack, part: string, layer: {
   readonly kinds: readonly string[];
 }): Part[];
 
 ### build/reach.chunk.d.ts#needParts
-declare function needParts(need: Need): string[];
+export declare function needParts(need: Need): string[];
 
 ### build/reach.chunk.d.ts#neededParts
-declare function neededParts(stack: Stack, part: string): Set<string>;
+export declare function neededParts(stack: Stack, part: string): Set<string>;
 
 ### build/reach.chunk.d.ts#partNeeds
-declare function partNeeds(part: Part): string[];
+export declare function partNeeds(part: Part): string[];
 
 ### build/reach.chunk.d.ts#partsById
-declare function partsById(stack: Stack): Map<string, Part>;
+export declare function partsById(stack: Stack): Map<string, Part>;
 
 ### build/schema.d.ts#KnownParse
 export type KnownParse = {

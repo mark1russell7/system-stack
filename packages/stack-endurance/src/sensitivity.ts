@@ -4,7 +4,7 @@ import { countsFault, sumsFault, type DurationCounts, type DurationSums } from "
 import { deviceKey } from "./converter.ts";
 import { enduranceOf, type CaseOptions } from "./endurance.ts";
 import type { CaseCuts, Converter, Cut, Endurance, EnduranceLayer, IsoDate, Survival } from "./layer.ts";
-import { caseOutlook, stopRebuild, survivalAt, type CurveValues, type DrawBand, type DrawOutlook, type ShortfallOptions, type StopCurveOptions, type StopRebuild } from "./shortfall.ts";
+import { caseOutlook, stopRebuild, type CurveValues, type DrawBand, type DrawOutlook, type ShortfallOptions, type StopChances, type StopCurveOptions, type StopRebuild } from "./shortfall.ts";
 
 // The sensitivity of a layer (M2-endurance-sensitivity): the change in the days of each draw for one step of each input.
 // The core names no topic. An input is the amount of a store, the rate of a draw or a parameter of a converter.
@@ -25,7 +25,7 @@ export interface SensitivityOptions extends CaseOptions, ShortfallOptions {
   readonly step?: number | undefined;
   /**
    * The count of the runs of the bootstrap of the interval of a stop of two or more cuts, a whole number from 1. Since 0.8.31.
-   * The default is `SENSITIVITY_RUNS`. The cost of the interval of each draw and each input is near this count times one `eventStop`.
+   * The default is `SENSITIVITY_RUNS`. The cost of the interval of each draw and each input is near this count times some reads of the curve of each cut.
    */
   readonly runs?: number | undefined;
 }
@@ -364,8 +364,9 @@ const ALPHA = 0.05;
  * The intervals come from one parametric bootstrap of the curves of two or more cuts.
  *
  * - Each run draws the curve of each used cut with `survivalDraw` of rigor-statistics, at the points of its curve.
- * - The run makes the three curves of the stop from the drawn curves, with the same minimal sets (`StopRebuild.curvesWith`).
- * - It reads the chance of each curve before and after the step as `caseOutlook` reads `lasts`. The three statistics are the changes.
+ * - The run reads the chances of the stop from the drawn curves, with the same minimal sets (`StopRebuild.chancesWith`).
+ *   It makes no curve of the stop, because it reads only the times before and after the step.
+ * - It reads each chance as `caseOutlook` reads `lasts`. The statistics are the changes.
  * - The intervals are the bias-corrected percentile intervals of `survivalBootstrapMany` (option `biasCorrected`, since 0.8.34).
  *   Each is clamped as the interval of one cut. The draws are those of `survivalBootstrap` with the same seed.
  * - When the days do not change in the horizon, the change is 0 in each run. Then each interval is 0 to 0 with no runs.
@@ -376,15 +377,17 @@ function cutsChangeIntervals(cuts: ManyCuts, before: number, after: number, hori
     const none: ChanceInterval = { se: 0, low: 0, high: 0, runs };
     return { event: none, independent: none, upper: none };
   }
-  const lasts = (curve: Survival, days: number): number => (days >= horizon ? 1 : 1 - survivalAt(curve, days));
   // The upper curve is min(1, sum). Its change is a minimum of smooth statistics of the sum (upperTerms), so its interval comes from theirs.
   const up = (after >= horizon ? Infinity : after) >= (before >= horizon ? Infinity : before);
   const [early, late] = up ? [before, after] : [after, before];
   const statistics = (chances: readonly (readonly number[])[]): number[] => {
     const curves = cuts.reads.map((reads, k): Survival => reads.map((read, at): [number, number] => [read.time, chances[k]?.[at] ?? 0]));
-    const stop = cuts.stop.curvesWith(curves);
+    const chancesAt = cuts.stop.chancesWith(curves);
     const sum = cuts.stop.upperSumWith(curves);
-    return [...[stop.event, stop.independent].map((curve) => lasts(curve, after) - lasts(curve, before)), ...upperTerms(sum(early), sum(late), late >= horizon)];
+    // At or after the horizon, the draw lasts for certain: the chance of the stop is 0 there.
+    const [from, to] = [before, after].map((days): StopChances => (days >= horizon ? { event: 0, independent: 0 } : chancesAt(days)));
+    if (from === undefined || to === undefined) throw new Error("The reads are fewer than 2.");
+    return [from.event - to.event, from.independent - to.independent, ...upperTerms(sum(early), sum(late), late >= horizon)];
   };
   const clamp = clampOf(before, after, horizon);
   const intervals = survivalBootstrapMany(cuts.reads, statistics, { runs, seed, biasCorrected: true });

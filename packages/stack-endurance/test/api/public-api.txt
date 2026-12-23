@@ -69,6 +69,7 @@ Share: build/index.d.ts#Share
 Shortfall: build/index.d.ts#Shortfall
 ShortfallDays: build/index.d.ts#ShortfallDays
 ShortfallOptions: build/index.d.ts#ShortfallOptions
+StopChances: build/index.d.ts#StopChances
 StopCurveOptions: build/index.d.ts#StopCurveOptions
 StopCurves: build/index.d.ts#StopCurves
 StopRebuild: build/index.d.ts#StopRebuild
@@ -462,6 +463,12 @@ export interface ShortfallOptions extends StopCurveOptions {
   readonly horizon?: number | undefined;
 }
 
+### build/index.d.ts#StopChances
+export interface StopChances {
+  readonly event: number;
+  readonly independent: number;
+}
+
 ### build/index.d.ts#StopCurveOptions
 export interface StopCurveOptions extends Pick<CaseOptions, "stack" | "down">, Pick<PathOptions, "maxSets"> {
   readonly maxWork?: number | undefined;
@@ -483,6 +490,7 @@ export interface StopRebuild {
   readonly curves: StopCurves;
   readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
   readonly eventWith: (curves: readonly Survival[]) => Survival;
+  readonly chancesWith: (curves: readonly Survival[]) => (days: number) => StopChances;
   readonly upperSumWith: (curves: readonly Survival[]) => (days: number) => number;
 }
 
@@ -652,7 +660,7 @@ export declare function yearRate(prior: Prior): number;
 export declare function yearShortfall(layer: EnduranceLayer, place: string, options: YearShortfallOptions): YearShortfall;
 
 ### build/layer.chunk.d.ts#Converter
-interface Converter {
+export interface Converter {
   readonly id: string;
   readonly device?: string | undefined;
   readonly takes: readonly {
@@ -667,14 +675,14 @@ interface Converter {
 }
 
 ### build/layer.chunk.d.ts#DirectUse
-interface DirectUse {
+export interface DirectUse {
   readonly resource: string;
   readonly need: string;
   readonly amount: number;
 }
 
 ### build/layer.chunk.d.ts#Draw
-interface Draw {
+export interface Draw {
   readonly need: string;
   readonly level: string;
   readonly perDay: number;
@@ -683,7 +691,7 @@ interface Draw {
 }
 
 ### build/layer.chunk.d.ts#DrawEndurance
-interface DrawEndurance {
+export interface DrawEndurance {
   readonly days: number;
   readonly binding: readonly string[];
   readonly takes: Readonly<Record<string, number>>;
@@ -697,10 +705,10 @@ interface DrawEndurance {
 }
 
 ### build/layer.chunk.d.ts#ENDURANCE_SCHEMA
-declare const ENDURANCE_SCHEMA = "endurance/1";
+export declare const ENDURANCE_SCHEMA = "endurance/1";
 
 ### build/layer.chunk.d.ts#Endurance
-interface Endurance {
+export interface Endurance {
   readonly case: string;
   readonly at: IsoDate;
   readonly needs: Readonly<Record<string, DrawEndurance>>;
@@ -708,7 +716,7 @@ interface Endurance {
 }
 
 ### build/layer.chunk.d.ts#EnduranceLayer
-interface EnduranceLayer {
+export interface EnduranceLayer {
   readonly schema: typeof ENDURANCE_SCHEMA;
   readonly levels: readonly string[];
   readonly resources: readonly Resource[];
@@ -721,7 +729,7 @@ interface EnduranceLayer {
 }
 
 ### build/layer.chunk.d.ts#Gift
-type Gift = {
+export type Gift = {
   readonly need: string;
   readonly resource?: never;
   readonly amount: number;
@@ -732,7 +740,7 @@ type Gift = {
 };
 
 ### build/layer.chunk.d.ts#Harvest
-interface Harvest {
+export interface Harvest {
   readonly converter: string;
   readonly sow: number;
   readonly day: number;
@@ -743,19 +751,19 @@ interface Harvest {
 }
 
 ### build/layer.chunk.d.ts#IsoDate
-type IsoDate = string;
+export type IsoDate = string;
 
 ### build/layer.chunk.d.ts#MonthDay
-type MonthDay = string;
+export type MonthDay = string;
 
 ### build/layer.chunk.d.ts#Resource
-interface Resource {
+export interface Resource {
   readonly code: string;
   readonly unit: string;
 }
 
 ### build/layer.chunk.d.ts#Season
-interface Season {
+export interface Season {
   readonly from: MonthDay;
   readonly to: MonthDay;
   readonly delayDays: number;
@@ -764,7 +772,7 @@ interface Season {
 }
 
 ### build/layer.chunk.d.ts#Store
-interface Store {
+export interface Store {
   readonly id: string;
   readonly resource: string;
   readonly amount: number;

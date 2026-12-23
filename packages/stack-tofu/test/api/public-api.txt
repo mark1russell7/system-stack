@@ -289,7 +289,7 @@ export declare function anthropicFaults(access: AnthropicAccess): AnthropicFault
 export declare function anthropicLayer(access: AnthropicAccess): AnthropicResult;
 
 ### build/check.chunk.d.ts#AccountState
-interface AccountState {
+export interface AccountState {
   readonly part: string;
   readonly resources: readonly string[];
   readonly planned: number;
@@ -300,79 +300,79 @@ interface AccountState {
 }
 
 ### build/check.chunk.d.ts#Budget
-interface Budget {
+export interface Budget {
   readonly part: string;
   readonly hardLimit?: number | undefined;
 }
 
 ### build/check.chunk.d.ts#COST_LAYER_KEY
-declare const COST_LAYER_KEY = "layer";
+export declare const COST_LAYER_KEY = "layer";
 
 ### build/check.chunk.d.ts#PLANNED
-declare const PLANNED: Expr;
+export declare const PLANNED: Expr;
 
 ### build/check.chunk.d.ts#PLANNED_OVER
-declare const PLANNED_OVER: Expr;
+export declare const PLANNED_OVER: Expr;
 
 ### build/check.chunk.d.ts#PLANNED_ROOM
-declare const PLANNED_ROOM: Expr;
+export declare const PLANNED_ROOM: Expr;
 
 ### build/check.chunk.d.ts#PLANNED_TOTAL
-declare const PLANNED_TOTAL: Expr;
+export declare const PLANNED_TOTAL: Expr;
 
 ### build/check.chunk.d.ts#PROVIDER_META
-declare const PROVIDER_META: readonly string[];
+export declare const PROVIDER_META: readonly string[];
 
 ### build/check.chunk.d.ts#RESOURCE_META
-declare const RESOURCE_META: readonly string[];
+export declare const RESOURCE_META: readonly string[];
 
 ### build/check.chunk.d.ts#TOFU_CODES
-declare const TOFU_CODES: readonly ["version", "backend", "variable-form", "variable-duplicate", "provider-form", "provider-duplicate", "provider-source", "provider-part", "provider-value", "resource-form", "resource-duplicate", "resource-part", "provider-none", "ignore-form", "value-name", "value-meta", "value-form", "value-number", "ref-none", "var-none", "cycle", "cost-amount", "cost-none", "cost-builtin", "budget-duplicate", "budget-amount", "budget-none", "limit-none", "cost-over", "provider-need", "variable-unused", "group-form", "group-duplicate", "group-shadow", "group-none", "param-none", "param-missing", "param-unknown", "copy-provider", "group-unused", "param-unused"];
+export declare const TOFU_CODES: readonly ["version", "backend", "variable-form", "variable-duplicate", "provider-form", "provider-duplicate", "provider-source", "provider-part", "provider-value", "resource-form", "resource-duplicate", "resource-part", "provider-none", "ignore-form", "value-name", "value-meta", "value-form", "value-number", "ref-none", "var-none", "cycle", "cost-amount", "cost-none", "cost-builtin", "budget-duplicate", "budget-amount", "budget-none", "limit-none", "cost-over", "provider-need", "variable-unused", "group-form", "group-duplicate", "group-shadow", "group-none", "param-none", "param-missing", "param-unknown", "copy-provider", "group-unused", "param-unused"];
 
 ### build/check.chunk.d.ts#TofuCode
-type TofuCode = (typeof TOFU_CODES)[number];
+export type TofuCode = (typeof TOFU_CODES)[number];
 
 ### build/check.chunk.d.ts#TofuFault
-interface TofuFault extends Fault {
+export interface TofuFault extends Fault {
   readonly code: TofuCode;
   readonly part?: string | undefined;
 }
 
 ### build/check.chunk.d.ts#TofuOptions
-interface TofuOptions {
+export interface TofuOptions {
   readonly budgets?: readonly Budget[] | undefined;
   readonly currency?: string | undefined;
 }
 
 ### build/check.chunk.d.ts#UNKNOWN_COSTS
-declare const UNKNOWN_COSTS: Expr;
+export declare const UNKNOWN_COSTS: Expr;
 
 ### build/check.chunk.d.ts#accountKey
-declare function accountKey(part: string): string;
+export declare function accountKey(part: string): string;
 
 ### build/check.chunk.d.ts#accountStates
-declare function accountStates(layer: TofuLayer, budgets?: readonly Budget[]): AccountState[];
+export declare function accountStates(layer: TofuLayer, budgets?: readonly Budget[]): AccountState[];
 
 ### build/check.chunk.d.ts#budgetsByPart
-declare function budgetsByPart(budgets: readonly Budget[]): Map<string, Budget>;
+export declare function budgetsByPart(budgets: readonly Budget[]): Map<string, Budget>;
 
 ### build/check.chunk.d.ts#checkTofu
-declare function checkTofu(layer: TofuLayer, stack: Stack, options?: TofuOptions): TofuFault[];
+export declare function checkTofu(layer: TofuLayer, stack: Stack, options?: TofuOptions): TofuFault[];
 
 ### build/check.chunk.d.ts#costSpace
-declare function costSpace(layer: TofuLayer, budgets?: readonly Budget[]): Space;
+export declare function costSpace(layer: TofuLayer, budgets?: readonly Budget[]): Space;
 
 ### build/check.chunk.d.ts#evaluateCost
-declare function evaluateCost(program: Expr, tree: Space, key: string): Result<unknown>;
+export declare function evaluateCost(program: Expr, tree: Space, key: string): Result<unknown>;
 
 ### build/check.chunk.d.ts#isZeroOrMore
-declare function isZeroOrMore(value: number): boolean;
+export declare function isZeroOrMore(value: number): boolean;
 
 ### build/check.chunk.d.ts#plannedTotal
-declare function plannedTotal(layer: TofuLayer): number;
+export declare function plannedTotal(layer: TofuLayer): number;
 
 ### build/check.chunk.d.ts#resourceKey
-declare function resourceKey(address: string): string;
+export declare function resourceKey(address: string): string;
 
 ### build/index.d.ts#DOCUMENT_COMMENT
 export declare const DOCUMENT_COMMENT = "The generator of @mark1russell7/stack-tofu made this file from the records of a stack. Do not edit it: change the records, and generate it again.";
@@ -521,16 +521,16 @@ export declare function valueUses(value: TofuValue): ValueUses;
 export declare function varOf(value: TofuObject): string | undefined;
 
 ### build/layer.chunk.d.ts#BUILTIN_PROVIDER
-declare const BUILTIN_PROVIDER = "terraform";
+export declare const BUILTIN_PROVIDER = "terraform";
 
 ### build/layer.chunk.d.ts#Backend
-interface Backend {
+export interface Backend {
   readonly type: string;
   readonly values?: TofuObject | undefined;
 }
 
 ### build/layer.chunk.d.ts#Copy
-interface Copy {
+export interface Copy {
   readonly part: string;
   readonly group: string;
   readonly name?: string | undefined;
@@ -539,21 +539,21 @@ interface Copy {
 }
 
 ### build/layer.chunk.d.ts#Group
-interface Group {
+export interface Group {
   readonly name: string;
   readonly params?: readonly GroupParam[] | undefined;
   readonly resources: readonly GroupResource[];
 }
 
 ### build/layer.chunk.d.ts#GroupParam
-interface GroupParam {
+export interface GroupParam {
   readonly name: string;
   readonly default?: TofuValue | undefined;
   readonly description?: string | undefined;
 }
 
 ### build/layer.chunk.d.ts#GroupResource
-interface GroupResource {
+export interface GroupResource {
   readonly name: string;
   readonly type: string;
   readonly provider?: string | undefined;
@@ -564,7 +564,7 @@ interface GroupResource {
 }
 
 ### build/layer.chunk.d.ts#Provider
-interface Provider {
+export interface Provider {
   readonly name: string;
   readonly source: string;
   readonly version?: string | undefined;
@@ -574,7 +574,7 @@ interface Provider {
 }
 
 ### build/layer.chunk.d.ts#Resource
-interface Resource {
+export interface Resource {
   readonly part: string;
   readonly type: string;
   readonly name?: string | undefined;
@@ -587,10 +587,10 @@ interface Resource {
 }
 
 ### build/layer.chunk.d.ts#TOFU_SCHEMA
-declare const TOFU_SCHEMA = "tofu/1";
+export declare const TOFU_SCHEMA = "tofu/1";
 
 ### build/layer.chunk.d.ts#TofuLayer
-interface TofuLayer {
+export interface TofuLayer {
   readonly schema: typeof TOFU_SCHEMA;
   readonly version?: string | undefined;
   readonly backend?: Backend | undefined;
@@ -602,18 +602,18 @@ interface TofuLayer {
 }
 
 ### build/layer.chunk.d.ts#TofuObject
-interface TofuObject {
+export interface TofuObject {
   readonly [key: string]: TofuValue;
 }
 
 ### build/layer.chunk.d.ts#TofuValue
-type TofuValue = string | number | boolean | null | readonly TofuValue[] | TofuObject;
+export type TofuValue = string | number | boolean | null | readonly TofuValue[] | TofuObject;
 
 ### build/layer.chunk.d.ts#VARIABLE_TYPES
-declare const VARIABLE_TYPES: readonly ["string", "number", "bool"];
+export declare const VARIABLE_TYPES: readonly ["string", "number", "bool"];
 
 ### build/layer.chunk.d.ts#Variable
-interface Variable {
+export interface Variable {
   readonly name: string;
   readonly type?: VariableType | undefined;
   readonly sensitive?: boolean | undefined;
@@ -621,37 +621,37 @@ interface Variable {
 }
 
 ### build/layer.chunk.d.ts#VariableType
-type VariableType = (typeof VARIABLE_TYPES)[number];
+export type VariableType = (typeof VARIABLE_TYPES)[number];
 
 ### build/layer.chunk.d.ts#copyName
-declare function copyName(copy: Copy): string;
+export declare function copyName(copy: Copy): string;
 
 ### build/layer.chunk.d.ts#isBuiltin
-declare function isBuiltin(resource: Resource): boolean;
+export declare function isBuiltin(resource: Resource): boolean;
 
 ### build/layer.chunk.d.ts#partName
-declare function partName(part: string): string;
+export declare function partName(part: string): string;
 
 ### build/layer.chunk.d.ts#providerAddress
-declare function providerAddress(provider: Provider): string;
+export declare function providerAddress(provider: Provider): string;
 
 ### build/layer.chunk.d.ts#resourceAddress
-declare function resourceAddress(resource: Resource): string;
+export declare function resourceAddress(resource: Resource): string;
 
 ### build/layer.chunk.d.ts#resourceName
-declare function resourceName(resource: Resource): string;
+export declare function resourceName(resource: Resource): string;
 
 ### build/layer.chunk.d.ts#resourceProvider
-declare function resourceProvider(layer: TofuLayer, resource: Resource): Provider | undefined;
+export declare function resourceProvider(layer: TofuLayer, resource: Resource): Provider | undefined;
 
 ### build/layer.chunk.d.ts#typeProvider
-declare function typeProvider(type: string): string;
+export declare function typeProvider(type: string): string;
 
 ### build/plan.chunk.d.ts#PLAN_CODES
-declare const PLAN_CODES: readonly ["plan-format", "plan-errored", "plan-action", "plan-unknown", "plan-missing", "plan-destroy", "plan-delete", "plan-forget", "plan-import", "plan-change"];
+export declare const PLAN_CODES: readonly ["plan-format", "plan-errored", "plan-action", "plan-unknown", "plan-missing", "plan-destroy", "plan-delete", "plan-forget", "plan-import", "plan-change"];
 
 ### build/plan.chunk.d.ts#PlanChange
-interface PlanChange {
+export interface PlanChange {
   readonly address: string;
   readonly mode?: string | undefined;
   readonly change: {
@@ -663,29 +663,29 @@ interface PlanChange {
 }
 
 ### build/plan.chunk.d.ts#PlanCode
-type PlanCode = (typeof PLAN_CODES)[number];
+export type PlanCode = (typeof PLAN_CODES)[number];
 
 ### build/plan.chunk.d.ts#PlanFault
-interface PlanFault extends Fault {
+export interface PlanFault extends Fault {
   readonly code: PlanCode;
   readonly part?: string | undefined;
 }
 
 ### build/plan.chunk.d.ts#PlanOptions
-interface PlanOptions {
+export interface PlanOptions {
   readonly noChange?: boolean | undefined;
   readonly removes?: readonly string[] | undefined;
 }
 
 ### build/plan.chunk.d.ts#TofuPlan
-interface TofuPlan {
+export interface TofuPlan {
   readonly format_version: string;
   readonly errored?: boolean | undefined;
   readonly resource_changes?: readonly PlanChange[] | undefined;
 }
 
 ### build/plan.chunk.d.ts#checkPlan
-declare function checkPlan(layer: TofuLayer, plan: TofuPlan, options?: PlanOptions): PlanFault[];
+export declare function checkPlan(layer: TofuLayer, plan: TofuPlan, options?: PlanOptions): PlanFault[];
 
 ### build/schema.d.ts#PlanParse
 export type PlanParse = {

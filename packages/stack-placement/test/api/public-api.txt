@@ -231,7 +231,7 @@ export declare function sharedFragment(id: string): string;
 export declare function slotFragment(slot: string): string;
 
 ### build/layer.chunk.d.ts#Candidate
-interface Candidate {
+export interface Candidate {
   readonly key: string;
   readonly stack: Stack;
   readonly cost: number;
@@ -240,13 +240,13 @@ interface Candidate {
 }
 
 ### build/layer.chunk.d.ts#Choice
-type Choice = Readonly<Record<string, string | null>>;
+export type Choice = Readonly<Record<string, string | null>>;
 
 ### build/layer.chunk.d.ts#PLACEMENT_SCHEMA
-declare const PLACEMENT_SCHEMA = "placement/1";
+export declare const PLACEMENT_SCHEMA = "placement/1";
 
 ### build/layer.chunk.d.ts#PlacementLayer
-interface PlacementLayer {
+export interface PlacementLayer {
   readonly schema: typeof PLACEMENT_SCHEMA;
   readonly part: string;
   readonly currency: string;
@@ -256,21 +256,21 @@ interface PlacementLayer {
 }
 
 ### build/layer.chunk.d.ts#PlacementLimits
-interface PlacementLimits {
+export interface PlacementLimits {
   readonly cost?: number | undefined;
   readonly bound?: number | undefined;
   readonly chance?: number | undefined;
 }
 
 ### build/layer.chunk.d.ts#Shared
-interface Shared {
+export interface Shared {
   readonly id: string;
   readonly stack: Stack;
   readonly cost?: number | undefined;
 }
 
 ### build/layer.chunk.d.ts#Slot
-interface Slot {
+export interface Slot {
   readonly id: string;
   readonly candidates: readonly Candidate[];
   readonly optional?: boolean | undefined;
