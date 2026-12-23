@@ -41,6 +41,7 @@ jobs:
             packages/stack-setup/e2e/runner-machine.ts
             packages/stack-setup/e2e/setup-time.ts
             packages/stack-setup/e2e/windows-machine.e2e.ts
+            packages/stack-setup/e2e/winget-run.ts
             packages/stack-setup/e2e/winget.e2e.ts
             packages/stack-setup/src/winget.ts
 
