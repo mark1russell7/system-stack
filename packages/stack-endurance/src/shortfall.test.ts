@@ -5,7 +5,7 @@ import { enduranceOf } from "./endurance.ts";
 import { ENDURANCE_SCHEMA, type CaseCuts, type EnduranceLayer, type Survival } from "./layer.ts";
 import { SAMPLE_ENDURANCE, SAMPLE_ENDURANCE_STACK } from "./sample.ts";
 import { curveFault } from "./check.ts";
-import { caseShortfall, eventStop, INDEPENDENT_TOLERANCE, independentStop, longestStop, minimalStops, stopCurves, survivalAt, upperStop, survivalQuantile, tailDays, yearChance, yearRate, yearShortfall } from "./shortfall.ts";
+import { caseShortfall, eventStop, INDEPENDENT_TOLERANCE, independentStop, longestStop, minimalStops, stopCurves, stopRebuild, survivalAt, upperStop, survivalQuantile, tailDays, yearChance, yearRate, yearShortfall } from "./shortfall.ts";
 
 const AT = "2026-12-01";
 const ROAD: Survival = [[0, 1], [1, 0.6], [3, 0.2], [10, 0]];
@@ -312,6 +312,62 @@ describe("eventStop and upperStop", () => {
   });
 });
 
+describe("the chances of a stop at one time (StopRebuild.chancesWith)", () => {
+  // The water main needs the parts of `needs`. Each part with no record in the sample is a feed.
+  const stackOf = (needs: Stack["parts"][number]["needs"], feeds: readonly string[]): Stack => ({
+    ...SAMPLE_ENDURANCE_STACK,
+    parts: [...SAMPLE_ENDURANCE_STACK.parts.map((part) => (part.id === "water-main" ? { ...part, needs } : part)), ...feeds.map((id) => ({ id, kind: "feed" }))],
+  });
+  const feeds = Array.from({ length: 13 }, (_, index) => `feed-${String(index)}`);
+  const feedCuts = feeds.map((part) => ({ part, title: "Feed", duration: GRID, source: "s" }));
+
+  it("are the chances of the curves of curvesWith, also for other curves of the cuts", () => {
+    // The minimal sets are {main} and {grid, road}, so the cuts make two groups.
+    const rebuild = stopRebuild(storm, DRINK, { stack: stackOf([{ any: ["grid", "road"] }], []) });
+    expect(rebuild?.used.length).toBe(3);
+    const chance = fc.double({ min: 0, max: 1, noNaN: true });
+    const drawn = fc.tuple(chance, chance, fc.double({ min: 0.1, max: 9, noNaN: true })).map(([a, b, last]): Survival => [[0, 1], [last / 3, Math.max(a, b)], [last / 2, Math.min(a, b)], [last, 0]]);
+    fc.assert(
+      fc.property(fc.array(drawn, { minLength: 3, maxLength: 3 }), fc.double({ min: 0, max: 10, noNaN: true }), (curves, time) => {
+        const stop = rebuild?.curvesWith(curves);
+        const chancesAt = rebuild?.chancesWith(curves);
+        for (const days of [0, time, 10]) {
+          const read = chancesAt?.(days);
+          expect(Math.abs((read?.event ?? Number.NaN) - survivalAt(stop?.event ?? [], days)), String(days)).toBeLessThanOrEqual(1e-9);
+          expect(Math.abs((read?.independent ?? Number.NaN) - survivalAt(stop?.independent ?? [], days)), String(days)).toBeLessThanOrEqual(INDEPENDENT_TOLERANCE);
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it("are exact in a group of more than 12 cuts", () => {
+    // Each of 13 stages needs its feed or the road. The sets are {main} and {feed, road} for each feed, so 14 cuts are in one group.
+    const wide: CaseCuts = { ...storm, cuts: [...storm.cuts.filter((cut) => cut.part !== "grid"), ...feedCuts] };
+    const rebuild = stopRebuild(wide, DRINK, { stack: stackOf(feeds.map((feed) => ({ any: [feed, "road"] })), feeds) });
+    expect(rebuild?.used.length).toBe(15);
+    expect(rebuild?.curves.independentUpper).toBe(false);
+    const road = storm.cuts.find((cut) => cut.part === "road")?.duration ?? [];
+    const chancesAt = rebuild?.chancesWith(rebuild.used.map((index) => wide.cuts[index]?.duration ?? []));
+    for (const days of TIMES) {
+      const group = survivalAt(road, days) * (1 - (1 - survivalAt(GRID, days)) ** 13);
+      expect(chancesAt?.(days).independent, String(days)).toBeCloseTo(1 - (1 - survivalAt(MAIN, days)) * (1 - group), 12);
+    }
+  });
+
+  it("read the upper curve when the independent curve of the case is the upper curve", () => {
+    // 13 feeds of one group with a budget of 1 step: the expansion passes its budget. With no stack, 13 cuts of the main have no minimal sets.
+    const wide: CaseCuts = { ...storm, cuts: [...storm.cuts.filter((cut) => cut.part !== "grid"), ...feedCuts] };
+    const many: CaseCuts = { ...storm, cuts: feedCuts.map((cut) => ({ ...cut, part: "water-main" })) };
+    const refused = stopRebuild(wide, DRINK, { stack: stackOf(feeds.map((feed) => ({ any: [feed, "road"] })), feeds), maxWork: 1 });
+    for (const [caseCuts, rebuild] of [[wide, refused], [many, stopRebuild(many, DRINK)]] as const) {
+      expect(rebuild?.curves.independentUpper).toBe(true);
+      const chancesAt = rebuild?.chancesWith(rebuild.used.map((index) => caseCuts.cuts[index]?.duration ?? []));
+      for (const days of TIMES) expect(chancesAt?.(days).independent, String(days)).toBeCloseTo(survivalAt(rebuild?.curves.upper ?? [], days), 9);
+    }
+  });
+});
+
 describe("independentStop", () => {
   const curve = fc
     .array(fc.double({ min: 0.01, max: 5, noNaN: true }), { minLength: 1, maxLength: 3 })
@@ -322,38 +378,67 @@ describe("independentStop", () => {
       return [[0, 1], ...gaps.map((gap, index): [number, number] => [(days += gap), chances[index] ?? 0])];
     });
 
-  it("lies within the tolerance of the exact chance, and between the chance of one set and upperStop, for each curve and set", () => {
+  /** Up to 5 curves, and up to 4 sets of them. A list of sets can be empty. */
+  const curvesAndSets = fc
+    .tuple(fc.array(curve, { minLength: 1, maxLength: 5 }), fc.array(fc.integer({ min: 1, max: 31 }), { minLength: 1, maxLength: 4 }))
+    .map(([curves, rawSets]) => ({
+      curves,
+      sets: [...new Set(rawSets.map((mask) => mask & ((1 << curves.length) - 1)).filter((mask) => mask > 0))].map((mask) => curves.flatMap((_, index) => ((mask >> index) & 1 ? [index] : []))),
+    }));
+
+  /** The exact chance by its definition: the sum over each state of the cuts that contains a set. `on` has the chance of each cut. */
+  const exactChance = (stopping: readonly boolean[], on: readonly number[]): number => {
+    let exact = 0;
+    for (let state = 0; state < stopping.length; state += 1) {
+      if (!stopping[state]) continue;
+      let product = 1;
+      for (let index = 0; index < on.length; index += 1) product *= (state >> index) & 1 ? (on[index] ?? 0) : 1 - (on[index] ?? 0);
+      exact += product;
+    }
+    return exact;
+  };
+  const stoppingStates = (count: number, sets: readonly (readonly number[])[]): boolean[] => Array.from({ length: 1 << count }, (_, state) => sets.some((set) => set.every((index) => (state >> index) & 1)));
+
+  /** The reads of the test: fixed times, and 15 fractions of each piece of the curve, with the value of its line. */
+  const readsOf = (independent: Survival): [number, number][] => {
+    const reads: [number, number][] = [0, 0.3, 1, 2.2, 4, 7.5, 12, 20].map((days) => [days, survivalAt(independent, days)]);
+    for (const [index, [t1, c1]] of independent.slice(1).entries()) {
+      const [t0, c0] = independent[index] ?? [0, 1];
+      for (let step = 1; step < 16; step += 1) reads.push([t0 + ((t1 - t0) * step) / 16, c0 + ((c1 - c0) * step) / 16]);
+    }
+    return reads;
+  };
+
+  it("lies within the tolerance of the exact chance for each curve and set", () => {
     fc.assert(
-      fc.property(fc.array(curve, { minLength: 1, maxLength: 5 }), fc.array(fc.integer({ min: 1, max: 31 }), { minLength: 1, maxLength: 4 }), (curves, rawSets) => {
-        const sets = [...new Set(rawSets.map((mask) => mask & ((1 << curves.length) - 1)).filter((mask) => mask > 0))].map((mask) =>
-          curves.flatMap((_, index) => ((mask >> index) & 1 ? [index] : [])),
-        );
+      fc.property(curvesAndSets, ({ curves, sets }) => {
         if (sets.length === 0) return;
         const independent = independentStop(curves, sets) ?? [];
-        const upper = upperStop(curves, sets);
         expect(curveFault(independent)).toBeUndefined();
-        // The reads of the test: fixed times, and 15 fractions of each piece of the result, with the value of its line.
-        const reads: [number, number][] = [0, 0.3, 1, 2.2, 4, 7.5, 12, 20].map((days) => [days, survivalAt(independent, days)]);
-        for (const [index, [t1, c1]] of independent.slice(1).entries()) {
-          const [t0, c0] = independent[index] ?? [0, 1];
-          for (let step = 1; step < 16; step += 1) reads.push([t0 + ((t1 - t0) * step) / 16, c0 + ((c1 - c0) * step) / 16]);
-        }
-        const masks = Array.from({ length: 1 << curves.length }, (_, mask) => sets.some((set) => set.every((index) => (mask >> index) & 1)));
+        const stopping = stoppingStates(curves.length, sets);
         let worst = 0;
         let worstAt = 0;
+        for (const [days, value] of readsOf(independent)) {
+          const off = Math.abs(value - exactChance(stopping, curves.map((item) => survivalAt(item, days))));
+          if (off > worst) [worst, worstAt] = [off, days];
+        }
+        expect(worst, String(worstAt)).toBeLessThanOrEqual(INDEPENDENT_TOLERANCE);
+      }),
+      { numRuns: 400 },
+    );
+  }, 30_000);
+
+  it("lies between the chance of one set and upperStop, for each curve and set", () => {
+    fc.assert(
+      fc.property(curvesAndSets, ({ curves, sets }) => {
+        if (sets.length === 0) return;
+        const upper = upperStop(curves, sets);
         let faults = 0;
-        for (const [days, value] of reads) {
+        for (const [days, value] of readsOf(independentStop(curves, sets) ?? [])) {
           const on = curves.map((item) => survivalAt(item, days));
-          // The exact chance: sum over each state of the cuts that contains a set.
-          let exact = 0;
-          for (const [mask, stops] of masks.entries()) {
-            if (stops) exact += on.reduce((product, chance, index) => product * ((mask >> index) & 1 ? chance : 1 - chance), 1);
-          }
-          if (Math.abs(value - exact) > worst) [worst, worstAt] = [Math.abs(value - exact), days];
           if (value > survivalAt(upper, days) + INDEPENDENT_TOLERANCE) faults += 1;
           for (const set of sets) if (value < set.reduce((product, index) => product * (on[index] ?? 0), 1) - INDEPENDENT_TOLERANCE) faults += 1;
         }
-        expect(worst, String(worstAt)).toBeLessThanOrEqual(INDEPENDENT_TOLERANCE);
         expect(faults).toBe(0);
       }),
       { numRuns: 400 },
@@ -405,12 +490,7 @@ describe("independentStop", () => {
         }
         let worst = 0;
         for (const [days, value] of reads) {
-          const on = curves.map((item) => survivalAt(item, days));
-          let exact = 0;
-          for (const [state, stops] of stopping.entries()) {
-            if (stops) exact += on.reduce((product, chance, index) => product * ((state >> index) & 1 ? chance : 1 - chance), 1);
-          }
-          worst = Math.max(worst, Math.abs(value - exact));
+          worst = Math.max(worst, Math.abs(value - exactChance(stopping, curves.map((item) => survivalAt(item, days)))));
         }
         expect(worst).toBeLessThanOrEqual(INDEPENDENT_TOLERANCE);
       }),
