@@ -1,4 +1,4 @@
-import { neededParts, partsById, type AnyOf, type Fault, type Stack } from "@mark1russell7/system-stack";
+import { needsIndex, partsById, type AnyOf, type Fault, type Stack } from "@mark1russell7/system-stack";
 import type { Profile } from "./layer.ts";
 
 // The vote of a host outside a Proxmox VE cluster. A cluster operates only when more than half of its votes are there.
@@ -62,7 +62,7 @@ export function voteFaults(vote: ClusterVote, stack: Stack): VoteFault[] {
   for (const id of new Set(vote.nodes.filter((node, at) => vote.nodes.indexOf(node) !== at))) error("vote-twice", id, `The vote names the node "${id}" two times.`);
   if (vote.nodes.length === 0 || vote.nodes.length % 2 === 1) error("vote-count", vote.cluster, `The cluster has ${String(vote.nodes.length)} nodes. A vote host is for an even count of nodes.`);
   const inside = [...new Set([vote.cluster, ...vote.nodes])];
-  const needed = neededParts(stack, vote.host);
+  const needed = needsIndex(stack).neededParts(vote.host);
   for (const id of inside) if (id === vote.host || needed.has(id)) error("vote-inside", vote.host, `The vote host "${vote.host}" stops with "${id}", so its vote does not help.`);
   const want = voteNeed(vote);
   const same = (need: AnyOf): boolean => need.count === want.count && need.any.length === want.any.length && want.any.every((id) => need.any.includes(id));

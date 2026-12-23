@@ -309,6 +309,10 @@ After the join, `pvecm status` shows the vote. The check of the setup reads only
 
 Two profiles whose parts need each other make a cycle. The gate gives the fault `setup-cycle` for it.
 
+The needs come from `needsIndex` of the core. The order, the gate, the check of a vote and the two writers read one index. Thus the package reads the needs of each part one time for each stack object, also for the files of many hosts. Give the same stack object to each call, and make a new object for a change.
+
+The test `src/needs-reads.test.ts` counts the reads. It fails when a function reads the needs again.
+
 ## The gate
 
 `checkSetup` gives each fault of a layer for a stack. A list with no error tells that the gate passes.
