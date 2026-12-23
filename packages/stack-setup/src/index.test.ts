@@ -6,12 +6,13 @@ import * as schema from "./schema.ts";
 describe("the root entry", () => {
   it("has the format, the order, the gate, the join, the generator and the sample", () => {
     expect(entry.SETUP_SCHEMA).toBe("setup/1");
-    for (const name of ["stepAddress", "isVariableRead", "textParts", "textVariables", "stepTexts", "stepPaths", "unitPath", "uciPath", "hostSystem", "setupHosts", "hostProfiles", "profilesBefore", "profileOrder", "checkSetup", "hasSetupError", "expandSetup", "joinSetup", "shellWord", "setupScript", "wingetConfiguration", "installAnswer", "installFormFaults", "installAddress", "installFqdn"] as const) {
+    for (const name of ["stepAddress", "isVariableRead", "textParts", "textVariables", "stepTexts", "stepPaths", "unitPath", "uciPath", "hostSystem", "setupHosts", "hostProfiles", "profilesBefore", "profileOrder", "checkSetup", "hasSetupError", "expandSetup", "joinSetup", "shellWord", "setupScript", "wingetConfiguration", "wingetServerFaults", "installAnswer", "installFormFaults", "installAddress", "installFqdn"] as const) {
       expect(entry[name], name).toBeTypeOf("function");
     }
     expect(entry.STEP_KINDS).toEqual(["package", "user", "file", "download", "archive", "swap", "service", "command", "uci", "winget", "vscode", "node", "npm", "git"]);
     expect(entry.HOST_SYSTEMS).toEqual(["debian", "openwrt", "windows"]);
     expect(entry.WINGET_FILE).toBe("configuration.winget");
+    expect(entry.WINGET_SERVER).toBe("WindowsPackageManagerServer");
     expect(entry.SETUP_CODES).toContain("setup-tool");
     expect(entry.SETUP_CODES).toContain("setup-parameter");
     expect(entry.SETUP_CODES).toContain("setup-uci");

@@ -15,6 +15,36 @@ export const WINGET_CONFIGURATION_VERSION = "0.2.0";
 /** The name that WinGet gives to a configuration file. A repository keeps it in its folder `.config`. */
 export const WINGET_FILE = "configuration.winget";
 
+/** The name of the server process of WinGet. The resource `WinGetPackage` finds and installs its packages through this process. */
+export const WINGET_SERVER = "WindowsPackageManagerServer";
+
+/** The first line of a unit in the output of WinGet: the name of its resource, and its `id` in brackets. */
+const UNIT_LINE = /^\S+ \[([^\]]+)\]\s*$/;
+
+/** The error `0x800706BA` of Windows, "The RPC server is unavailable", in the three forms of its number. */
+const NO_SERVER = /(?<![\w-])(?:-2147023174|2147944122|0x800706ba)(?!\w)/i;
+
+/**
+ * This function reads the output of `winget configure`. It gives each resource that failed because the server process of WinGet did not answer.
+ *
+ * - This fault is not a fault of the records. A new try can repair it after the server process stops, because WinGet then starts a new one.
+ * - The function reads the number of the error and not its words, because WinGet writes the words in the language of the host.
+ * - A resource that did not start because it needs a failed resource is not in the result.
+ *
+ * @param output - The text that `winget configure` or `winget configure test` wrote.
+ * @returns The `id` of each resource with this fault, in the order of the output.
+ */
+export function wingetServerFaults(output: string): string[] {
+  const ids = new Set<string>();
+  let unit: string | undefined;
+  // The progress mark of WinGet ends with a carriage return only.
+  for (const line of output.split(/\r\n|\r|\n/)) {
+    unit = UNIT_LINE.exec(line)?.[1] ?? unit;
+    if (unit !== undefined && NO_SERVER.test(line)) ids.add(unit);
+  }
+  return [...ids];
+}
+
 /** The result of the writer: the text of the configuration file, or the faults of the gate. */
 export type WingetConfiguration = { readonly ok: true; readonly configuration: string } | { readonly ok: false; readonly faults: readonly SetupFault[] };
 

@@ -23,6 +23,8 @@ export interface SetupTimeFacts {
   readonly before: readonly string[];
   /** The count of the resources of the configuration file. */
   readonly resources: number;
+  /** The count of the new tries after the server process of WinGet did not answer. Their time is in the phases. */
+  readonly retries: number;
   /** The largest time that passes, in seconds. */
   readonly limitSeconds: number;
 }
@@ -76,6 +78,7 @@ export function setupTimeSummary(record: SetupTime): string {
     record.before.length === 0
       ? "The machine had no program of the records before the setup."
       : `The machine had these programs before the setup: ${record.before.join(", ")}. Thus an empty machine needs more time.`,
+    ...(record.retries === 0 ? [] : [`The server process of WinGet did not answer. The time includes the new tries: ${String(record.retries)}.`]),
     "",
   ].join("\n");
 }
