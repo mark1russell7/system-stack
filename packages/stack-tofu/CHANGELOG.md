@@ -1,5 +1,11 @@
 # @mark1russell7/stack-tofu
 
+## 0.2.21
+
+### Patch Changes
+
+- c6ff0e9: The new entry `/tailnet` gives the policy of a Tailscale network from the records of a stack: tags, grants and policy tests. `tailnetPolicy` gives no policy when it opens an access that a record refuses.
+
 ## 0.2.20
 
 ### Patch Changes
