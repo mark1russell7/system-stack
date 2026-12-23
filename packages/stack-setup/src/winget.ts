@@ -89,6 +89,16 @@ const needs = (program: string): string => `if (-not (Get-Command ${program} -Er
 /** This function gives the line that stops a change when its last program failed. */
 const stopOnFault = (command: string): string => `if ($LASTEXITCODE -ne 0) { throw ${q(`${command} failed with the exit code `)} + $LASTEXITCODE }`;
 
+/**
+ * This function gives the lines that start a program which writes its progress to the error stream, as `fnm` and `npm` do.
+ * WinGet reads each text in that stream as a fault of the resource, also when the exit code is 0. Thus the lines keep the text, and only a
+ * fault shows it.
+ */
+const quiet = (command: string, name: string): string[] => [
+  `$text = ${command} 2>&1 | Out-String`,
+  `if ($LASTEXITCODE -ne 0) { throw ${q(`${name} failed with the exit code `)} + $LASTEXITCODE + ': ' + $text }`,
+];
+
 /** This function gives a resource that tests and changes the host with PowerShell code. A command of the change that does not start stops the change. */
 function scriptResource(description: string, test: readonly string[], change: readonly string[]): Resource {
   const code = (lines: readonly string[]): string => [...PRELUDE, ...lines].join("\n");
@@ -122,9 +132,9 @@ function vscodeResources(step: VscodeStep): Resource[] {
 function nodeResources(step: NodeStep): Resource[] {
   // `fnm exec` fails for a version that is not installed. Thus one command tests a version and the default.
   const isVersion = (name: string, version: string): string[] => [needs("fnm"), `return "$(fnm exec ${q(`--using=${name}`)} node --version 2>$null)" -ceq ${q(`v${version}`)}`];
-  const resources = step.versions.map((version) => scriptResource(`Node.js ${version}`, isVersion(version, version), [`fnm install ${q(version)} | Out-Null`, stopOnFault("fnm install")]));
+  const resources = step.versions.map((version) => scriptResource(`Node.js ${version}`, isVersion(version, version), quiet(`fnm install ${q(version)}`, "fnm install")));
   if (step.default === undefined) return resources;
-  const change = [`fnm default ${q(step.default)} | Out-Null`, stopOnFault("fnm default")];
+  const change = quiet(`fnm default ${q(step.default)}`, "fnm default");
   return [...resources, { ...scriptResource(`Node.js ${step.default} as the default version`, isVersion("default", step.default), change), after: true }];
 }
 
@@ -145,7 +155,7 @@ function npmResources(step: NpmStep): Resource[] {
         `$found = $list['dependencies'][${q(name)}]`,
         version === undefined ? "return $null -ne $found" : `return $null -ne $found -and $found['version'] -ceq ${q(version)}`,
       ],
-      [...change, `npm.cmd install --global ${q(version === undefined ? name : `${name}@${version}`)} | Out-Null`, stopOnFault("npm install")],
+      [...change, ...quiet(`npm.cmd install --global ${q(version === undefined ? name : `${name}@${version}`)}`, "npm install")],
     ),
   );
 }
