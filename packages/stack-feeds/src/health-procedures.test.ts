@@ -122,3 +122,11 @@ describe("stack.host.healthy", () => {
     expect(await program().call("healthy", { stack: STACK })).toEqual({ hosts: ["cloud-host"] });
   });
 });
+
+describe("the peer range of otel-ts", () => {
+  it("accepts each version from 0.16.9 to 0.21", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { peerDependencies: Record<string, string> };
+    // An update of the versions can narrow the range to one minor version. Then a program with another one gets an unmet peer.
+    expect(manifest.peerDependencies["@mark1russell7/otel-ts"]).toBe(">=0.16.9 <0.22.0");
+  });
+});
