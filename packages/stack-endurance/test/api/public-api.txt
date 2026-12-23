@@ -69,6 +69,7 @@ Share: build/index.d.ts#Share
 Shortfall: build/index.d.ts#Shortfall
 ShortfallDays: build/index.d.ts#ShortfallDays
 ShortfallOptions: build/index.d.ts#ShortfallOptions
+StopChances: build/index.d.ts#StopChances
 StopCurveOptions: build/index.d.ts#StopCurveOptions
 StopCurves: build/index.d.ts#StopCurves
 StopRebuild: build/index.d.ts#StopRebuild
@@ -462,6 +463,12 @@ export interface ShortfallOptions extends StopCurveOptions {
   readonly horizon?: number | undefined;
 }
 
+### build/index.d.ts#StopChances
+export interface StopChances {
+  readonly event: number;
+  readonly independent: number;
+}
+
 ### build/index.d.ts#StopCurveOptions
 export interface StopCurveOptions extends Pick<CaseOptions, "stack" | "down">, Pick<PathOptions, "maxSets"> {
   readonly maxWork?: number | undefined;
@@ -483,6 +490,7 @@ export interface StopRebuild {
   readonly curves: StopCurves;
   readonly curvesWith: (curves: readonly Survival[]) => StopCurves;
   readonly eventWith: (curves: readonly Survival[]) => Survival;
+  readonly chancesWith: (curves: readonly Survival[]) => (days: number) => StopChances;
   readonly upperSumWith: (curves: readonly Survival[]) => (days: number) => number;
 }
 

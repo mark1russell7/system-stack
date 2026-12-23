@@ -167,7 +167,7 @@ Two groups of cuts that share no minimal set are independent, so the independent
   - With one cut, the change is a weighted sum of the chances of the Kaplan-Meier curve at up to four days. A read between two points of the curve has a weight on each point.
   - `survivalCombination` of rigor-statistics gives the Greenwood error of the sum. The covariance of the chances at two days `a <= b` is `S(a) * S(b) * V(a)`.
   - With two or more cuts, the curves of the stop are not smooth functions of the curves of the cuts. Thus the interval comes from a parametric bootstrap. Since 0.8.31.
-  - Each run of the bootstrap draws the curve of each cut (`survivalBootstrap` of rigor-statistics). Then it makes the event curve of the stop again (`stopRebuild`) and reads the change.
+  - Each run of the bootstrap draws the curve of each cut (`survivalBootstrap` of rigor-statistics). Then it reads the change of the event curve of the stop from the drawn curves (`stopRebuild`).
   - `interval` is for `change.event`. `interval.runs` gives the count of runs. The option `runs` sets it, and the default is `SENSITIVITY_RUNS`, 1000.
   - The seed is the hash of the case, the need and the input. Thus the same query gives the same interval.
   - Since 0.8.34, the interval is the bias-corrected percentile interval (option `biasCorrected` of rigor-statistics). It moves the two ends by the share of the runs below the change.
@@ -175,7 +175,8 @@ Two groups of cuts that share no minimal set are independent, so the independent
 - `chance.intervals` gives the 95% interval of the change of each curve of the stop: `event`, `independent` and `upper` (`CurveIntervals`). Since 0.8.32 (M2-interval-independent-upper).
   - `intervals.event` is equal to `interval`.
   - With one cut, the three changes are equal, so the three intervals are the interval of the delta method.
-  - With two or more cuts, one bootstrap gives the three intervals (`survivalBootstrapMany` of rigor-statistics). Each run makes the three curves of the stop again (`StopRebuild.curvesWith`) from the same drawn curves.
+  - With two or more cuts, one bootstrap gives the three intervals (`survivalBootstrapMany` of rigor-statistics). Each run reads the three curves of the stop before and after the step, from the same drawn curves.
+    Since 0.8.45, a run makes no curve of the stop (`StopRebuild.chancesWith`). Thus the `independent` interval can change by less than 0.000001.
   - The draws are the draws of 0.8.31. Since 0.8.34, each of the three intervals is bias-corrected.
   - The upper curve has a kink where the sum of the chances of the cuts reaches 1. Since 0.8.36, its interval comes from the terms of its change before the cap (`StopRebuild.upperSumWith`).
     There, a percentile interval of the capped change held the true change in 356 of 400 samples. The interval from the terms holds it in 387.
