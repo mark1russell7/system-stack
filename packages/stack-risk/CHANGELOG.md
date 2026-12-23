@@ -1,5 +1,13 @@
 # @mark1russell7/stack-risk
 
+## 0.2.27
+
+### Patch Changes
+
+- 776c58c: The package comes from a build with newer versions of the build tools. Its API does not change.
+- Updated dependencies [776c58c]
+  - @mark1russell7/system-stack@0.1.25
+
 ## 0.2.26
 
 ### Patch Changes
