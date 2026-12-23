@@ -1,5 +1,11 @@
 # @mark1russell7/stack-risk
 
+## 0.2.28
+
+### Patch Changes
+
+- 4f5a449: `labCells` gives the lab cells of the goals, `cutChance` gives the chance that a function works again in time after a cut, and `labFaults` holds a read of lab runs against the records. The entry `/schema` has `labReadSchema` and `parseLabRead` for the format `lab-read/1`.
+
 ## 0.2.27
 
 ### Patch Changes
