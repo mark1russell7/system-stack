@@ -1,5 +1,6 @@
 import { formErrors, needSchema } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
+import { LAB_READ_SCHEMA, type LabRead } from "./lab.ts";
 import { RISK_SCHEMA, type RiskLayer } from "./layer.ts";
 import { CHANCE_METHODS, CHANCE_UNITS, CHANCES_READ_SCHEMA, type ChancesRead } from "./measured.ts";
 
@@ -130,4 +131,41 @@ export function parseChancesRead(value: unknown): ChancesReadParse {
   const read = chancesReadSchema.safeParse(value);
   if (read.success) return { ok: true, read: read.data };
   return { ok: false, errors: formErrors(CHANCES_READ_SCHEMA, read.error.issues) };
+}
+
+const labRun = z.strictObject({
+  part: id,
+  cut: id,
+  times: z.array(z.number().min(0).nullable()).min(1).readonly(),
+  source: z.string().min(1),
+});
+
+/**
+ * The schema of a read of lab runs (`lab-read/1`). It examines the form of each record, one time or more in each record,
+ * and one record or none for each goal and cut. `labFaults` holds the read against the records.
+ */
+export const labReadSchema: z.ZodType<LabRead> = z
+  .strictObject({
+    schema: z.literal(LAB_READ_SCHEMA),
+    date: z.iso.date(),
+    reader: z.string().min(1),
+    runs: z.array(labRun).readonly(),
+  })
+  .superRefine((read, context) => {
+    const seen = new Set<string>();
+    read.runs.forEach((run, index) => {
+      const key = JSON.stringify([run.part, run.cut]);
+      if (seen.has(key)) context.addIssue({ code: "custom", path: ["runs", index], message: `The cut of ${run.cut} for ${run.part} has two records.` });
+      seen.add(key);
+    });
+  });
+
+/** The result of the read of lab runs: the read, or the faults of its form. */
+export type LabReadParse = { readonly ok: true; readonly read: LabRead } | { readonly ok: false; readonly errors: readonly string[] };
+
+/** This function reads the JSON of a read of lab runs. It gives the read, or the faults of its form. */
+export function parseLabRead(value: unknown): LabReadParse {
+  const read = labReadSchema.safeParse(value);
+  if (read.success) return { ok: true, read: read.data };
+  return { ok: false, errors: formErrors(LAB_READ_SCHEMA, read.error.issues) };
 }

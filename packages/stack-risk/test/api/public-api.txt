@@ -7,18 +7,19 @@
 ## . (build/index.d.ts): names
 
 Accepted: build/layer.chunk.d.ts#Accepted
-CHANCES_READ_SCHEMA: build/measured.chunk.d.ts#CHANCES_READ_SCHEMA
-CHANCE_METHODS: build/measured.chunk.d.ts#CHANCE_METHODS
-CHANCE_READ_DAYS: build/measured.chunk.d.ts#CHANCE_READ_DAYS
-CHANCE_TOLERANCE: build/measured.chunk.d.ts#CHANCE_TOLERANCE
-CHANCE_UNITS: build/measured.chunk.d.ts#CHANCE_UNITS
+CHANCES_READ_SCHEMA: build/lab.chunk.d.ts#CHANCES_READ_SCHEMA
+CHANCE_METHODS: build/lab.chunk.d.ts#CHANCE_METHODS
+CHANCE_READ_DAYS: build/lab.chunk.d.ts#CHANCE_READ_DAYS
+CHANCE_TOLERANCE: build/lab.chunk.d.ts#CHANCE_TOLERANCE
+CHANCE_UNITS: build/lab.chunk.d.ts#CHANCE_UNITS
 CaseChance: build/index.d.ts#CaseChance
 Chance: build/layer.chunk.d.ts#Chance
 ChanceMemo: build/index.d.ts#ChanceMemo
-ChanceMethod: build/measured.chunk.d.ts#ChanceMethod
+ChanceMethod: build/lab.chunk.d.ts#ChanceMethod
 ChanceOptions: build/index.d.ts#ChanceOptions
-ChanceUnit: build/measured.chunk.d.ts#ChanceUnit
-ChancesRead: build/measured.chunk.d.ts#ChancesRead
+ChanceUnit: build/lab.chunk.d.ts#ChanceUnit
+ChancesRead: build/lab.chunk.d.ts#ChancesRead
+CutLayer: build/lab.chunk.d.ts#CutLayer
 DelayPoint: build/layer.chunk.d.ts#DelayPoint
 type DeliveryOptions: build/index.d.ts#DeliveryOptions
 type DeliveryOrder: build/index.d.ts#DeliveryOrder
@@ -28,9 +29,15 @@ Goal: build/layer.chunk.d.ts#Goal
 GoalState: build/index.d.ts#GoalState
 GroupChances: build/index.d.ts#GroupChances
 KindChance: build/layer.chunk.d.ts#KindChance
+LAB_READ_DAYS: build/lab.chunk.d.ts#LAB_READ_DAYS
+LAB_READ_SCHEMA: build/lab.chunk.d.ts#LAB_READ_SCHEMA
+LabCell: build/lab.chunk.d.ts#LabCell
+LabFaultOptions: build/lab.chunk.d.ts#LabFaultOptions
+LabRead: build/lab.chunk.d.ts#LabRead
+LabRun: build/lab.chunk.d.ts#LabRun
 type LeftOut: build/index.d.ts#LeftOut
-MeasuredChance: build/measured.chunk.d.ts#MeasuredChance
-MeasuredFaultOptions: build/measured.chunk.d.ts#MeasuredFaultOptions
+MeasuredChance: build/lab.chunk.d.ts#MeasuredChance
+MeasuredFaultOptions: build/lab.chunk.d.ts#MeasuredFaultOptions
 PartImportance: build/index.d.ts#PartImportance
 RISK_CODES: build/check.chunk.d.ts#RISK_CODES
 RISK_SCHEMA: build/layer.chunk.d.ts#RISK_SCHEMA
@@ -46,6 +53,7 @@ caseChances: build/index.d.ts#caseChances
 chanceMemo: build/index.d.ts#chanceMemo
 chancesByPart: build/layer.chunk.d.ts#chancesByPart
 checkRisk: build/check.chunk.d.ts#checkRisk
+cutChance: build/lab.chunk.d.ts#cutChance
 delayFault: build/layer.chunk.d.ts#delayFault
 deliveryOrder: build/index.d.ts#deliveryOrder
 firstGoals: build/layer.chunk.d.ts#firstGoals
@@ -55,22 +63,27 @@ inTimeChance: build/layer.chunk.d.ts#inTimeChance
 intervalValid: build/layer.chunk.d.ts#intervalValid
 isChance: build/layer.chunk.d.ts#isChance
 joinRisk: build/index.d.ts#joinRisk
-measuredChance: build/measured.chunk.d.ts#measuredChance
-measuredFaults: build/measured.chunk.d.ts#measuredFaults
+labCells: build/lab.chunk.d.ts#labCells
+labFaults: build/lab.chunk.d.ts#labFaults
+measuredChance: build/lab.chunk.d.ts#measuredChance
+measuredFaults: build/lab.chunk.d.ts#measuredFaults
 partChances: build/layer.chunk.d.ts#partChances
 pathFault: build/layer.chunk.d.ts#pathFault
 pathsFor: build/index.d.ts#pathsFor
 sharedCauseFit: build/index.d.ts#sharedCauseFit
-withMeasured: build/measured.chunk.d.ts#withMeasured
+withMeasured: build/lab.chunk.d.ts#withMeasured
 worksChance: build/index.d.ts#worksChance
 worstCase: build/index.d.ts#worstCase
 
 ## ./schema (build/schema.d.ts): names
 
 ChancesReadParse: build/schema.d.ts#ChancesReadParse
+LabReadParse: build/schema.d.ts#LabReadParse
 RiskParse: build/schema.d.ts#RiskParse
 chancesReadSchema: build/schema.d.ts#chancesReadSchema
+labReadSchema: build/schema.d.ts#labReadSchema
 parseChancesRead: build/schema.d.ts#parseChancesRead
+parseLabRead: build/schema.d.ts#parseLabRead
 parseRisk: build/schema.d.ts#parseRisk
 riskSchema: build/schema.d.ts#riskSchema
 
@@ -256,6 +269,118 @@ export declare function worksChance(layer: RiskLayer, stack: Stack, part: string
 ### build/index.d.ts#worstCase
 export declare function worstCase(results: readonly CaseChance[]): CaseChance | undefined;
 
+### build/lab.chunk.d.ts#CHANCES_READ_SCHEMA
+export declare const CHANCES_READ_SCHEMA = "chances-read/1";
+
+### build/lab.chunk.d.ts#CHANCE_METHODS
+export declare const CHANCE_METHODS: readonly ["status-page", "fetch-gaps", "channel-calls", "check-flips", "outage-list", "weekly-test"];
+
+### build/lab.chunk.d.ts#CHANCE_READ_DAYS
+export declare const CHANCE_READ_DAYS = 14;
+
+### build/lab.chunk.d.ts#CHANCE_TOLERANCE
+export declare const CHANCE_TOLERANCE = 1e-9;
+
+### build/lab.chunk.d.ts#CHANCE_UNITS
+export declare const CHANCE_UNITS: readonly ["hour", "call", "fetch", "test"];
+
+### build/lab.chunk.d.ts#ChanceMethod
+export type ChanceMethod = (typeof CHANCE_METHODS)[number];
+
+### build/lab.chunk.d.ts#ChanceUnit
+export type ChanceUnit = (typeof CHANCE_UNITS)[number];
+
+### build/lab.chunk.d.ts#ChancesRead
+export interface ChancesRead {
+  readonly schema: typeof CHANCES_READ_SCHEMA;
+  readonly date: string;
+  readonly reader: string;
+  readonly chances: readonly MeasuredChance[];
+}
+
+### build/lab.chunk.d.ts#CutLayer
+export interface CutLayer {
+  readonly id: string;
+  readonly kinds: readonly string[];
+}
+
+### build/lab.chunk.d.ts#LAB_READ_DAYS
+export declare const LAB_READ_DAYS = 35;
+
+### build/lab.chunk.d.ts#LAB_READ_SCHEMA
+export declare const LAB_READ_SCHEMA = "lab-read/1";
+
+### build/lab.chunk.d.ts#LabCell
+export interface LabCell {
+  readonly part: string;
+  readonly layer: string;
+  readonly cut: string;
+  readonly works: boolean;
+}
+
+### build/lab.chunk.d.ts#LabFaultOptions
+export interface LabFaultOptions {
+  readonly maxDays?: number | undefined;
+  readonly at?: string | undefined;
+}
+
+### build/lab.chunk.d.ts#LabRead
+export interface LabRead {
+  readonly schema: typeof LAB_READ_SCHEMA;
+  readonly date: string;
+  readonly reader: string;
+  readonly runs: readonly LabRun[];
+}
+
+### build/lab.chunk.d.ts#LabRun
+export interface LabRun {
+  readonly part: string;
+  readonly cut: string;
+  readonly times: readonly (number | null)[];
+  readonly source: string;
+}
+
+### build/lab.chunk.d.ts#MeasuredChance
+export interface MeasuredChance {
+  readonly part: string;
+  readonly works: number;
+  readonly mean: number;
+  readonly successes: number;
+  readonly trials: number;
+  readonly unit: ChanceUnit;
+  readonly from: string;
+  readonly to: string;
+  readonly method: ChanceMethod;
+  readonly source: string;
+}
+
+### build/lab.chunk.d.ts#MeasuredFaultOptions
+export interface MeasuredFaultOptions {
+  readonly maxDays?: number | undefined;
+  readonly at?: string | undefined;
+}
+
+### build/lab.chunk.d.ts#cutChance
+export declare function cutChance(risk: RiskLayer, stack: Stack, cell: {
+  readonly part: string;
+  readonly cut: string;
+}, within: number): number | undefined;
+
+### build/lab.chunk.d.ts#labCells
+export declare function labCells(risk: RiskLayer, stack: Stack, layers: readonly CutLayer[]): LabCell[];
+
+### build/lab.chunk.d.ts#labFaults
+export declare function labFaults(risk: RiskLayer, stack: Stack, layers: readonly CutLayer[], read: LabRead, today: string, options?: LabFaultOptions): Fault[];
+
+### build/lab.chunk.d.ts#measuredChance
+export declare function measuredChance(chance: MeasuredChance): Chance;
+
+### build/lab.chunk.d.ts#measuredFaults
+export declare function measuredFaults(read: ChancesRead, today: string, options?: MeasuredFaultOptions): Fault[];
+
+### build/lab.chunk.d.ts#withMeasured
+export declare function withMeasured(chances: readonly Chance[], read: ChancesRead): Chance[];
+
 ### build/layer.chunk.d.ts#Accepted
 export interface Accepted {
   readonly part: string;
@@ -356,68 +481,19 @@ export declare function partChances(layer: RiskLayer, stack: Stack): Map<string,
 ### build/layer.chunk.d.ts#pathFault
 export declare function pathFault(path: DeliveryPath): string | undefined;
 
-### build/measured.chunk.d.ts#CHANCES_READ_SCHEMA
-export declare const CHANCES_READ_SCHEMA = "chances-read/1";
-
-### build/measured.chunk.d.ts#CHANCE_METHODS
-export declare const CHANCE_METHODS: readonly ["status-page", "fetch-gaps", "channel-calls", "check-flips", "outage-list", "weekly-test"];
-
-### build/measured.chunk.d.ts#CHANCE_READ_DAYS
-export declare const CHANCE_READ_DAYS = 14;
-
-### build/measured.chunk.d.ts#CHANCE_TOLERANCE
-export declare const CHANCE_TOLERANCE = 1e-9;
-
-### build/measured.chunk.d.ts#CHANCE_UNITS
-export declare const CHANCE_UNITS: readonly ["hour", "call", "fetch", "test"];
-
-### build/measured.chunk.d.ts#ChanceMethod
-export type ChanceMethod = (typeof CHANCE_METHODS)[number];
-
-### build/measured.chunk.d.ts#ChanceUnit
-export type ChanceUnit = (typeof CHANCE_UNITS)[number];
-
-### build/measured.chunk.d.ts#ChancesRead
-export interface ChancesRead {
-  readonly schema: typeof CHANCES_READ_SCHEMA;
-  readonly date: string;
-  readonly reader: string;
-  readonly chances: readonly MeasuredChance[];
-}
-
-### build/measured.chunk.d.ts#MeasuredChance
-export interface MeasuredChance {
-  readonly part: string;
-  readonly works: number;
-  readonly mean: number;
-  readonly successes: number;
-  readonly trials: number;
-  readonly unit: ChanceUnit;
-  readonly from: string;
-  readonly to: string;
-  readonly method: ChanceMethod;
-  readonly source: string;
-}
-
-### build/measured.chunk.d.ts#MeasuredFaultOptions
-export interface MeasuredFaultOptions {
-  readonly maxDays?: number | undefined;
-  readonly at?: string | undefined;
-}
-
-### build/measured.chunk.d.ts#measuredChance
-export declare function measuredChance(chance: MeasuredChance): Chance;
-
-### build/measured.chunk.d.ts#measuredFaults
-export declare function measuredFaults(read: ChancesRead, today: string, options?: MeasuredFaultOptions): Fault[];
-
-### build/measured.chunk.d.ts#withMeasured
-export declare function withMeasured(chances: readonly Chance[], read: ChancesRead): Chance[];
-
 ### build/schema.d.ts#ChancesReadParse
 export type ChancesReadParse = {
   readonly ok: true;
   readonly read: ChancesRead;
+} | {
+  readonly ok: false;
+  readonly errors: readonly string[];
+};
+
+### build/schema.d.ts#LabReadParse
+export type LabReadParse = {
+  readonly ok: true;
+  readonly read: LabRead;
 } | {
   readonly ok: false;
   readonly errors: readonly string[];
@@ -435,8 +511,14 @@ export type RiskParse = {
 ### build/schema.d.ts#chancesReadSchema
 export declare const chancesReadSchema: z.ZodType<ChancesRead>;
 
+### build/schema.d.ts#labReadSchema
+export declare const labReadSchema: z.ZodType<LabRead>;
+
 ### build/schema.d.ts#parseChancesRead
 export declare function parseChancesRead(value: unknown): ChancesReadParse;
+
+### build/schema.d.ts#parseLabRead
+export declare function parseLabRead(value: unknown): LabReadParse;
 
 ### build/schema.d.ts#parseRisk
 export declare function parseRisk(value: unknown): RiskParse;
