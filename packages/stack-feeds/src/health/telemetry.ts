@@ -71,10 +71,13 @@ export async function observedHealth<T>(call: HealthCall<T>, run: () => T | Prom
       return value;
     } catch (error) {
       const refused = error instanceof HostRefusedError;
-      point = { ...base, [HEALTH_ATTRIBUTES.outcome]: refused ? "refused" : "error", [HEALTH_ATTRIBUTES.errorType]: errorTypeOf(error) };
-      span.setAttributes({ ...point, ...(refused ? { [HEALTH_ATTRIBUTES.codes]: error.faults.map((fault) => fault.code) } : {}) });
+      const type = errorTypeOf(error);
+      point = { ...base, [HEALTH_ATTRIBUTES.outcome]: refused ? "refused" : "error", [HEALTH_ATTRIBUTES.errorType]: type };
       const host = call.spanAttributes?.[HEALTH_ATTRIBUTES.host];
-      reportError(error, { procedure: { name: call.method }, attributes: typeof host === "string" ? { [HEALTH_ATTRIBUTES.host]: host } : {} });
+      reportError(error, { procedure: { name: call.method }, attributes: { [HEALTH_ATTRIBUTES.errorType]: type, ...(typeof host === "string" ? { [HEALTH_ATTRIBUTES.host]: host } : {}) } });
+      // From otel-ts 0.20, `reportError` sets `error.type` of the span to the name of the class. The code of the error
+      // is more exact, so the attributes of the call come after it.
+      span.setAttributes({ ...point, ...(refused ? { [HEALTH_ATTRIBUTES.codes]: error.faults.map((fault) => fault.code) } : {}) });
       throw error;
     } finally {
       span.end();
