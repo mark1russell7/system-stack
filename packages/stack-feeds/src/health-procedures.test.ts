@@ -95,6 +95,8 @@ describe("stack.host.admit", () => {
     const records = await capture.logRecords();
     expect(records).toHaveLength(1);
     expect(records[0]?.severityText).toBe("ERROR");
+    // The span, the point and the log record give one type for one failure, with each version of otel-ts.
+    expect(records[0]?.attributes["error.type"]).toBe("HOST_REFUSED");
     expect(records[0]?.attributes["exception.message"]).toContain("4 segmentation fault lines");
     expect(records[0]?.spanContext?.spanId).toBe(span?.spanContext().spanId);
   });
