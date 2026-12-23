@@ -313,6 +313,20 @@ The needs come from `needsIndex` of the core. The order, the gate, the check of 
 
 The test `src/needs-reads.test.ts` counts the reads. It fails when a function reads the needs again.
 
+The record `bench/needs-index.json` has the time before and after this index, for the scripts of 6 hosts. The stack has 300 parts, and the layer has 120 profiles.
+
+| Code | Median of 12 processes | 10th to 90th percentile |
+| --- | --- | --- |
+| Before the index | 105.6 ms | 99.0 to 116.3 ms |
+| With the index | 1.63 ms | 1.57 to 1.69 ms |
+| With the index, a second time | 1.60 ms | 1.51 to 1.67 ms |
+
+The run is of 2026-12-23, on a shared virtual machine with a Ryzen 9 9950X. Read the ratio of the rows, and not the times. The record is no gate. This command makes a new record from two checkouts:
+
+```sh
+pnpm --filter @mark1russell7/stack-setup run bench --before <checkout> --after <checkout> --out <file>
+```
+
 ## The gate
 
 `checkSetup` gives each fault of a layer for a stack. A list with no error tells that the gate passes.
@@ -530,7 +544,7 @@ The workflow `windows-machine.yml` measures the time from a fresh Windows machin
 - WinGet makes the machine from the records: programs, a version of Node.js, a global npm package, an extension and a Git setting.
 - `winget configure test` then passes, and each program starts in a new terminal. A machine that fails one of these checks gives no record.
 - The record `setup-time.json` has the time of each phase, the image of the runner and the version of WinGet. It is an artifact of the job.
-- The job fails when the time is above `SETUP_LIMIT_SECONDS`. The limit is 1800 seconds.
+- The job fails when the time is above `SETUP_LIMIT_SECONDS`. The limit is 1800 seconds. A start by a person can give a different limit, for example 1 second to see the job fail.
 - A runner has some programs before the setup, for example Git. The record names them. An empty machine thus needs more time.
 
 The test installs programs, so start it only on a machine that you can discard:

@@ -1,0 +1,64 @@
+{
+  "schema": "setup-bench/1",
+  "input": {
+    "parts": 300,
+    "hosts": 6,
+    "profiles": 120
+  },
+  "commits": {
+    "before": "687187101451c6ec337188229094b338ea2754de",
+    "after": "2caefce01035e15485aa08de63df9c2bc22a0430",
+    "after-again": "2caefce01035e15485aa08de63df9c2bc22a0430"
+  },
+  "env": {
+    "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+    "cores": 16,
+    "os": "linux",
+    "arch": "x64",
+    "node": "v26.15.0",
+    "machine": {
+      "family": "26",
+      "model": "68",
+      "stepping": "0",
+      "microcode": "0xb404038",
+      "cacheKb": 512
+    }
+  },
+  "rounds": 12,
+  "warnings": [],
+  "times": [
+    {
+      "arm": "before",
+      "case": "scripts",
+      "processes": 12,
+      "median": 105.59723249999996,
+      "p10": 99.04798189999988,
+      "p90": 116.3490130999999,
+      "spread": 1.1746732327920357,
+      "min": 96.64551300000016,
+      "max": 118.72566800000004
+    },
+    {
+      "arm": "after",
+      "case": "scripts",
+      "processes": 12,
+      "median": 1.6252965624999973,
+      "p10": 1.5694435500000032,
+      "p90": 1.6944515500000008,
+      "spread": 1.0796511604383587,
+      "min": 1.5411870000000008,
+      "max": 2.1598063750000023
+    },
+    {
+      "arm": "after-again",
+      "case": "scripts",
+      "processes": 12,
+      "median": 1.5962140625000032,
+      "p10": 1.5058737624999972,
+      "p90": 1.6744285999999988,
+      "spread": 1.1119315853011298,
+      "min": 1.4594782500000036,
+      "max": 1.6964405000000014
+    }
+  ]
+}

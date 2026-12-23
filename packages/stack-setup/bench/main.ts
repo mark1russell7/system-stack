@@ -36,7 +36,6 @@ const record = {
   rounds: result.rounds,
   warnings: result.warnings,
   times: armTimes(result.processes),
-  aa: result.aa,
 };
 writeFileSync(out, `${JSON.stringify(record, null, 2)}\n`);
 for (const { arm: id, median, p10, p90 } of record.times) process.stdout.write(`${id}: ${median.toFixed(3)} ms (${p10.toFixed(3)} to ${p90.toFixed(3)})\n`);
