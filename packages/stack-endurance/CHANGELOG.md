@@ -1,5 +1,14 @@
 # @mark1russell7/stack-endurance
 
+## 0.8.45
+
+### Patch Changes
+
+- 776c58c: The package comes from a build with newer versions of the build tools. Its API does not change.
+- 776c58c: The interval of a stop of two or more cuts takes approximately one tenth of the time. Each run of the bootstrap reads the chances of the stop at two times, and it makes no curve of the stop. The new function `chancesWith` of `StopRebuild` gives these chances (`StopChances`). The `independent` interval can change by less than 0.000001. The other intervals do not change.
+- Updated dependencies [776c58c]
+  - @mark1russell7/system-stack@0.1.25
+
 ## 0.8.44
 
 ### Patch Changes
