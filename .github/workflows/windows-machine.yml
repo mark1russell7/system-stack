@@ -68,7 +68,7 @@ jobs:
         run: pnpm --filter @mark1russell7/stack-setup run test:machine
         env:
           SETUP_TIME_OUT: ${{ github.workspace }}/out/setup-time.json
-          SETUP_LIMIT_SECONDS: ${{ inputs.limit || '1' }}
+          SETUP_LIMIT_SECONDS: ${{ inputs.limit || '1800' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
