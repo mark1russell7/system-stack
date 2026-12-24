@@ -25,6 +25,6 @@
     "@mark1russell7/stack-risk": "workspace:*",
     "@mark1russell7/stack-spend": "workspace:*",
     "@mark1russell7/system-stack": "workspace:*",
-    "ireko": "^0.2.5"
+    "ireko": "^0.3.3"
   }
 }
