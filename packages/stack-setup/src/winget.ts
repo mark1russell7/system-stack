@@ -18,6 +18,12 @@ export const WINGET_FILE = "configuration.winget";
 /** The name of the server process of WinGet. The resource `WinGetPackage` finds and installs its packages through this process. */
 export const WINGET_SERVER = "WindowsPackageManagerServer";
 
+/**
+ * The oldest WinGet that can install the packages of a configuration file. WinGet downloads the newest module of its DSC resources.
+ * From this version, the module and WinGet speak through a local RPC port. An older WinGet has a named pipe, so the module does not find its server process.
+ */
+export const WINGET_LEAST_VERSION = "1.29.380";
+
 /** The first line of a unit in the output of WinGet: the name of its resource, and its `id` in brackets. */
 const UNIT_LINE = /^\S+ \[([^\]]+)\]\s*$/;
 
@@ -27,7 +33,9 @@ const NO_SERVER = /(?<![\w-])(?:-2147023174|2147944122|0x800706ba)(?!\w)/i;
 /**
  * This function reads the output of `winget configure`. It gives each resource that failed because the server process of WinGet did not answer.
  *
- * - This fault is not a fault of the records. A new try can repair it after the server process stops, because WinGet then starts a new one.
+ * - This fault is not a fault of the records. Its usual cause is a WinGet older than {@link WINGET_LEAST_VERSION}. Then each new try fails too, and only
+ *   {@link wingetUpdateScript} repairs it.
+ * - With a new WinGet, a new try can repair it after the server process stops, because WinGet then starts a new one.
  * - The function reads the number of the error and not its words, because WinGet writes the words in the language of the host.
  * - A resource that did not start because it needs a failed resource is not in the result.
  *
@@ -43,6 +51,42 @@ export function wingetServerFaults(output: string): string[] {
     if (unit !== undefined && NO_SERVER.test(line)) ids.add(unit);
   }
   return [...ids];
+}
+
+/**
+ * This function gives the PowerShell script that updates WinGet. Start it on a Windows host before `winget configure`.
+ *
+ * - A new Windows can have a WinGet that is older than {@link WINGET_LEAST_VERSION}. The configuration file cannot repair that, because the old WinGet reads the file.
+ * - The script changes nothing when WinGet is new enough.
+ * - It installs the module `Microsoft.WinGet.Client` of Microsoft for the user, and the module installs the newest WinGet.
+ * - It reads the version again after the update, and an old version stops it with a fault.
+ * - It works in Windows PowerShell 5.1, because a new Windows has no other PowerShell.
+ */
+export function wingetUpdateScript(): string {
+  return `${[
+    "# This script updates WinGet when it is too old for a configuration file. Do not change this file by hand.",
+    "$ErrorActionPreference = 'Stop'",
+    // The progress bar of Windows PowerShell makes a download many times slower.
+    "$ProgressPreference = 'SilentlyContinue'",
+    `$least = [version]${q(WINGET_LEAST_VERSION)}`,
+    "function Get-WinGetNumber {",
+    "  if (-not (Get-Command winget -ErrorAction Ignore)) { return [version]'0.0' }",
+    "  if ((winget --version | Out-String) -notmatch '\\d+\\.\\d+\\.\\d+') { return [version]'0.0' }",
+    "  return [version]$Matches[0]",
+    "}",
+    "$found = Get-WinGetNumber",
+    "if ($found -ge $least) { Write-Output \"WinGet $found is new enough.\"; exit 0 }",
+    "Write-Output \"WinGet $found is older than $least.\"",
+    "if ($PSVersionTable.PSVersion.Major -lt 6) {",
+    "  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12",
+    "  Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force | Out-Null",
+    "}",
+    "Install-Module -Name Microsoft.WinGet.Client -Repository PSGallery -Scope CurrentUser -Force",
+    "Repair-WinGetPackageManager -Latest -Force",
+    "$found = Get-WinGetNumber",
+    "if ($found -lt $least) { throw \"WinGet is $found after the update, and the setup needs $least or later.\" }",
+    "Write-Output \"WinGet is now $found.\"",
+  ].join("\n")}\n`;
 }
 
 /** The result of the writer: the text of the configuration file, or the faults of the gate. */
@@ -217,6 +261,7 @@ function resourceLines(resource: Resource, id: string, dependsOn: readonly strin
 /**
  * This function gives the configuration file of WinGet for one Windows host. The gate `checkSetup` comes first: a layer with an error gives no file.
  *
+ * - WinGet has the version {@link WINGET_LEAST_VERSION} or later. The script of {@link wingetUpdateScript} updates an older one.
  * - `winget configure test -f <file>` tells if the host has each record. `winget configure -f <file>` makes the changes.
  * - The `id` of a resource is the address of its step, a point and its number in the step.
  * - WinGet can start two resources at the same time. Thus each resource names the resources that come before it.
