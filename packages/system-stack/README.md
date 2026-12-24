@@ -300,6 +300,8 @@ checkStackLayers({ schema: "stack/1", parts: [{ id: "a", kind: "host" }], layers
 
 `neededParts(stack, part)` gives the `id` of each part that a part needs, directly or through other parts. An add-on uses it to put its records in the order of the needs. The part itself is not in the result, also in a cycle of needs.
 
+`needsIndex(stack)` gives the same answers from one read of the parts. Use it when a query asks for the needs of more than one part. One stack object has one index, so make a new object for a change of the stack.
+
 The contract of the layers is the entry `@mark1russell7/coeval/layers`. The core gives its names again: `AddOn`, `LayerFault`, `LayerFinding`, `LayerParse`, `readLayer` and `isLayerName`.
 
 ## One stack from the documents of some owners

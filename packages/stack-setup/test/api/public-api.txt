@@ -91,6 +91,7 @@ VscodeExtension: build/layer.chunk.d.ts#VscodeExtension
 VscodeStep: build/layer.chunk.d.ts#VscodeStep
 WINGET_CONFIGURATION_VERSION: build/index.d.ts#WINGET_CONFIGURATION_VERSION
 WINGET_FILE: build/index.d.ts#WINGET_FILE
+WINGET_SERVER: build/index.d.ts#WINGET_SERVER
 WingetConfiguration: build/index.d.ts#WingetConfiguration
 WingetPackage: build/layer.chunk.d.ts#WingetPackage
 WingetStep: build/layer.chunk.d.ts#WingetStep
@@ -128,6 +129,7 @@ voteFaults: build/index.d.ts#voteFaults
 voteNeed: build/index.d.ts#voteNeed
 voteProfiles: build/index.d.ts#voteProfiles
 wingetConfiguration: build/index.d.ts#wingetConfiguration
+wingetServerFaults: build/index.d.ts#wingetServerFaults
 writesConfig: build/layer.chunk.d.ts#writesConfig
 
 ## ./schema (build/schema.d.ts): names
@@ -338,6 +340,9 @@ export declare const WINGET_CONFIGURATION_VERSION = "0.2.0";
 ### build/index.d.ts#WINGET_FILE
 export declare const WINGET_FILE = "configuration.winget";
 
+### build/index.d.ts#WINGET_SERVER
+export declare const WINGET_SERVER = "WindowsPackageManagerServer";
+
 ### build/index.d.ts#WingetConfiguration
 export type WingetConfiguration = {
   readonly ok: true;
@@ -409,6 +414,9 @@ export declare function voteProfiles(vote: ClusterVote): Profile[];
 
 ### build/index.d.ts#wingetConfiguration
 export declare function wingetConfiguration(layer: SetupLayer, stack: Stack, host: string): WingetConfiguration;
+
+### build/index.d.ts#wingetServerFaults
+export declare function wingetServerFaults(output: string): string[];
 
 ### build/layer.chunk.d.ts#APT_SOURCE_FOLDERS
 export declare const APT_SOURCE_FOLDERS: readonly ["/etc/apt/", "/usr/share/keyrings/"];

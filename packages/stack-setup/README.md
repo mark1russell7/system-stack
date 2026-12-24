@@ -309,6 +309,24 @@ After the join, `pvecm status` shows the vote. The check of the setup reads only
 
 Two profiles whose parts need each other make a cycle. The gate gives the fault `setup-cycle` for it.
 
+The needs come from `needsIndex` of the core. The order, the gate, the check of a vote and the two writers read one index. Thus the package reads the needs of each part one time for each stack object, also for the files of many hosts. Give the same stack object to each call, and make a new object for a change.
+
+The test `src/needs-reads.test.ts` counts the reads. It fails when a function reads the needs again.
+
+The record `bench/needs-index.json` has the time before and after this index, for the scripts of 6 hosts. The stack has 300 parts, and the layer has 120 profiles.
+
+| Code | Median of 12 processes | 10th to 90th percentile |
+| --- | --- | --- |
+| Before the index | 105.6 ms | 99.0 to 116.3 ms |
+| With the index | 1.63 ms | 1.57 to 1.69 ms |
+| With the index, a second time | 1.60 ms | 1.51 to 1.67 ms |
+
+The run is of 2026-12-23, on a shared virtual machine with a Ryzen 9 9950X. Read the ratio of the rows, and not the times. The record is no gate. This command makes a new record from two checkouts:
+
+```sh
+pnpm --filter @mark1russell7/stack-setup run bench --before <checkout> --after <checkout> --out <file>
+```
+
 ## The gate
 
 `checkSetup` gives each fault of a layer for a stack. A list with no error tells that the gate passes.
@@ -412,6 +430,7 @@ The first command tells which records the host does not have. The second command
 - WinGet replaces a package whose version is different from the record. When the installed version is newer, WinGet removes the package and installs the older version. Thus give no version to a program that updates itself.
 - A `vscode` step needs VS Code, a `node` step needs the package `Schniz.fnm`, and a `git` step needs Git. Put a `winget` step with these packages before them.
 - The `npm` of a version of Node.js has its own global packages. The gate makes sure that a `node` step before the `npm` step installs the version.
+- The server process of WinGet can stop to answer. Each package then fails with the error `0x800706BA`, and a new try can repair it. `wingetServerFaults` reads the output of WinGet and gives each resource with this fault. Wait for the end of the process `WindowsPackageManagerServer`, then start `winget configure` again.
 - The step `node` does not change the profile of PowerShell. To get `node` in each new shell, add the line of `fnm env` to your profile.
 
 The packages use the resource `Microsoft.WinGet.DSC/WinGetPackage`, and the extensions use `Microsoft.VSCode.Dsc/VSCodeExtension`. The PowerShell Gallery has only a prerelease of the second module, so the file permits it. No resource sets an exact version of an npm package, a version of Node.js or each Git setting. These steps use the resource `PSDscResources/Script` with PowerShell code.
@@ -526,7 +545,8 @@ The workflow `windows-machine.yml` measures the time from a fresh Windows machin
 - WinGet makes the machine from the records: programs, a version of Node.js, a global npm package, an extension and a Git setting.
 - `winget configure test` then passes, and each program starts in a new terminal. A machine that fails one of these checks gives no record.
 - The record `setup-time.json` has the time of each phase, the image of the runner and the version of WinGet. It is an artifact of the job.
-- The job fails when the time is above `SETUP_LIMIT_SECONDS`. The limit is 1800 seconds.
+- The job fails when the time is above `SETUP_LIMIT_SECONDS`. The limit is 1800 seconds. A start by a person can give a different limit, for example 1 second to see the job fail.
+- When the server process of WinGet does not answer, the test waits for the end of this process, for 5 minutes at most. Then it starts WinGet again, two times at most. The log and the summary of the job have each try. The time of the new tries is in the record.
 - A runner has some programs before the setup, for example Git. The record names them. An empty machine thus needs more time.
 
 The test installs programs, so start it only on a machine that you can discard:

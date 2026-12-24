@@ -102,7 +102,23 @@ describe("the configuration file of the sample records", () => {
   it("uses the npm of the PATH for a step with no version of Node.js", () => {
     const code = resources(layerWith({ kind: "npm", id: "npm", packages: [{ name: "pnpm" }] }))[0]?.settings;
     expect(JSON.stringify(code)).not.toContain("fnm");
-    expect(code?.["SetScript"]).toContain("npm.cmd install --global 'pnpm' | Out-Null");
+    expect(code?.["SetScript"]).toContain("$text = npm.cmd install --global 'pnpm' 2>&1 | Out-String");
+  });
+
+  it("does not let the progress text of fnm or npm fail a unit, and gives that text with a real fault", () => {
+    const steps: Step[] = [
+      { kind: "node", id: "node", versions: ["22.14.0"], default: "22.14.0" },
+      { kind: "npm", id: "npm", node: "22.14.0", packages: [{ name: "pnpm", version: "10.12.1" }] },
+    ];
+    const changes = resources(layerWith(...steps)).map((item) => item.settings["SetScript"]?.split("\n") ?? []);
+    expect(changes).toHaveLength(3);
+    for (const lines of changes) {
+      // WinGet reads each line of the error stream as a fault of the unit. Thus no program writes to that stream.
+      const starts = lines.filter((line) => /(?:^|= |\()(?:fnm|npm\.cmd) /.test(line));
+      expect(starts.length).toBeGreaterThan(0);
+      for (const line of starts) expect(line).toMatch(/ 2>(?:&1 \||\$null\))/);
+      expect(lines.at(-1)).toMatch(/^if \(\$LASTEXITCODE -ne 0\) \{ throw '.* failed with the exit code ' \+ \$LASTEXITCODE \+ ': ' \+ \$text \}$/);
+    }
   });
 
   it("gives a file with no resource for a host with no step", () => {

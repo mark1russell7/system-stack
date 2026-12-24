@@ -15,6 +15,36 @@ export const WINGET_CONFIGURATION_VERSION = "0.2.0";
 /** The name that WinGet gives to a configuration file. A repository keeps it in its folder `.config`. */
 export const WINGET_FILE = "configuration.winget";
 
+/** The name of the server process of WinGet. The resource `WinGetPackage` finds and installs its packages through this process. */
+export const WINGET_SERVER = "WindowsPackageManagerServer";
+
+/** The first line of a unit in the output of WinGet: the name of its resource, and its `id` in brackets. */
+const UNIT_LINE = /^\S+ \[([^\]]+)\]\s*$/;
+
+/** The error `0x800706BA` of Windows, "The RPC server is unavailable", in the three forms of its number. */
+const NO_SERVER = /(?<![\w-])(?:-2147023174|2147944122|0x800706ba)(?!\w)/i;
+
+/**
+ * This function reads the output of `winget configure`. It gives each resource that failed because the server process of WinGet did not answer.
+ *
+ * - This fault is not a fault of the records. A new try can repair it after the server process stops, because WinGet then starts a new one.
+ * - The function reads the number of the error and not its words, because WinGet writes the words in the language of the host.
+ * - A resource that did not start because it needs a failed resource is not in the result.
+ *
+ * @param output - The text that `winget configure` or `winget configure test` wrote.
+ * @returns The `id` of each resource with this fault, in the order of the output.
+ */
+export function wingetServerFaults(output: string): string[] {
+  const ids = new Set<string>();
+  let unit: string | undefined;
+  // The progress mark of WinGet ends with a carriage return only.
+  for (const line of output.split(/\r\n|\r|\n/)) {
+    unit = UNIT_LINE.exec(line)?.[1] ?? unit;
+    if (unit !== undefined && NO_SERVER.test(line)) ids.add(unit);
+  }
+  return [...ids];
+}
+
 /** The result of the writer: the text of the configuration file, or the faults of the gate. */
 export type WingetConfiguration = { readonly ok: true; readonly configuration: string } | { readonly ok: false; readonly faults: readonly SetupFault[] };
 
@@ -59,6 +89,16 @@ const needs = (program: string): string => `if (-not (Get-Command ${program} -Er
 /** This function gives the line that stops a change when its last program failed. */
 const stopOnFault = (command: string): string => `if ($LASTEXITCODE -ne 0) { throw ${q(`${command} failed with the exit code `)} + $LASTEXITCODE }`;
 
+/**
+ * This function gives the lines that start a program which writes its progress to the error stream, as `fnm` and `npm` do.
+ * WinGet reads each text in that stream as a fault of the resource, also when the exit code is 0. Thus the lines keep the text, and only a
+ * fault shows it.
+ */
+const quiet = (command: string, name: string): string[] => [
+  `$text = ${command} 2>&1 | Out-String`,
+  `if ($LASTEXITCODE -ne 0) { throw ${q(`${name} failed with the exit code `)} + $LASTEXITCODE + ': ' + $text }`,
+];
+
 /** This function gives a resource that tests and changes the host with PowerShell code. A command of the change that does not start stops the change. */
 function scriptResource(description: string, test: readonly string[], change: readonly string[]): Resource {
   const code = (lines: readonly string[]): string => [...PRELUDE, ...lines].join("\n");
@@ -92,9 +132,9 @@ function vscodeResources(step: VscodeStep): Resource[] {
 function nodeResources(step: NodeStep): Resource[] {
   // `fnm exec` fails for a version that is not installed. Thus one command tests a version and the default.
   const isVersion = (name: string, version: string): string[] => [needs("fnm"), `return "$(fnm exec ${q(`--using=${name}`)} node --version 2>$null)" -ceq ${q(`v${version}`)}`];
-  const resources = step.versions.map((version) => scriptResource(`Node.js ${version}`, isVersion(version, version), [`fnm install ${q(version)} | Out-Null`, stopOnFault("fnm install")]));
+  const resources = step.versions.map((version) => scriptResource(`Node.js ${version}`, isVersion(version, version), quiet(`fnm install ${q(version)}`, "fnm install")));
   if (step.default === undefined) return resources;
-  const change = [`fnm default ${q(step.default)} | Out-Null`, stopOnFault("fnm default")];
+  const change = quiet(`fnm default ${q(step.default)}`, "fnm default");
   return [...resources, { ...scriptResource(`Node.js ${step.default} as the default version`, isVersion("default", step.default), change), after: true }];
 }
 
@@ -115,7 +155,7 @@ function npmResources(step: NpmStep): Resource[] {
         `$found = $list['dependencies'][${q(name)}]`,
         version === undefined ? "return $null -ne $found" : `return $null -ne $found -and $found['version'] -ceq ${q(version)}`,
       ],
-      [...change, `npm.cmd install --global ${q(version === undefined ? name : `${name}@${version}`)} | Out-Null`, stopOnFault("npm install")],
+      [...change, ...quiet(`npm.cmd install --global ${q(version === undefined ? name : `${name}@${version}`)}`, "npm install")],
     ),
   );
 }

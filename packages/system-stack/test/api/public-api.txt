@@ -37,6 +37,7 @@ type LayerJoiner: @mark1russell7/coeval/layers#LayerJoiner (external)
 type LayerParse: @mark1russell7/coeval/layers#LayerParse (external)
 type LayerPiece: @mark1russell7/coeval/layers#LayerPiece (external)
 Need: build/reach.chunk.d.ts#Need
+NeedsIndex: build/reach.chunk.d.ts#NeedsIndex
 Part: build/reach.chunk.d.ts#Part
 PartSets: build/index.d.ts#PartSets
 PathOptions: build/index.d.ts#PathOptions
@@ -92,6 +93,7 @@ layerParts: build/reach.chunk.d.ts#layerParts
 needHolds: build/index.d.ts#needHolds
 needParts: build/reach.chunk.d.ts#needParts
 neededParts: build/reach.chunk.d.ts#neededParts
+needsIndex: build/reach.chunk.d.ts#needsIndex
 partNeeds: build/reach.chunk.d.ts#partNeeds
 partsById: build/reach.chunk.d.ts#partsById
 pathSets: build/index.d.ts#pathSets
@@ -451,6 +453,11 @@ export type FaultLevel = (typeof FAULT_LEVELS)[number];
 ### build/reach.chunk.d.ts#Need
 export type Need = string | AllOf | AnyOf;
 
+### build/reach.chunk.d.ts#NeedsIndex
+export interface NeedsIndex {
+  readonly neededParts: (part: string) => ReadonlySet<string>;
+}
+
 ### build/reach.chunk.d.ts#Part
 export interface Part {
   readonly id: string;
@@ -535,6 +542,9 @@ export declare function needParts(need: Need): string[];
 
 ### build/reach.chunk.d.ts#neededParts
 export declare function neededParts(stack: Stack, part: string): Set<string>;
+
+### build/reach.chunk.d.ts#needsIndex
+export declare function needsIndex(stack: Stack): NeedsIndex;
 
 ### build/reach.chunk.d.ts#partNeeds
 export declare function partNeeds(part: Part): string[];

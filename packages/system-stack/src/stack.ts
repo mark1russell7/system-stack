@@ -95,14 +95,59 @@ export function partsById(stack: Stack): Map<string, Part> {
  * @returns The `id` of each needed part.
  */
 export function neededParts(stack: Stack, part: string): Set<string> {
+  return needsOf(needsGraph(stack), part);
+}
+
+/** This function gives the graph of the needs of a stack. It reads the needs of each part one time. */
+function needsGraph(stack: Stack): Map<string, DAGNode> {
   const graph = new Map<string, DAGNode>();
   for (const [id, record] of partsById(stack)) graph.set(id, createNode(id, partNeeds(record)));
   for (const node of [...graph.values()]) {
     for (const id of node.dependencies) if (!graph.has(id)) graph.set(id, createNode(id));
   }
+  return graph;
+}
+
+/** This function gives the `id` of each part that a part of the graph needs, and not the part itself. */
+function needsOf(graph: Map<string, DAGNode>, part: string): Set<string> {
   const found = getAncestors(graph, part);
   found.delete(part);
   return found;
+}
+
+/** The needs of each part of one stack, from one read of its records. */
+export interface NeedsIndex {
+  /** This function gives the same parts as the function `neededParts`, in the same order. A second call for a part gives the same set. */
+  readonly neededParts: (part: string) => ReadonlySet<string>;
+}
+
+/** The index of each stack object. An entry goes away with its stack. */
+const INDEXES = new WeakMap<Stack, NeedsIndex>();
+
+/**
+ * This function gives the index of the needs of a stack. Use it when a query asks for the needs of more than one part.
+ * The function `neededParts` reads the needs of all the parts at each call. The index reads them one time.
+ *
+ * - One stack object has one index: a second call with the same object gives the same index.
+ * - The index does not see a change in place of the stack object. The fields of a stack are read-only, so make a new object for a change.
+ *
+ * @param stack - The stack.
+ * @returns The index.
+ */
+export function needsIndex(stack: Stack): NeedsIndex {
+  const known = INDEXES.get(stack);
+  if (known !== undefined) return known;
+  const graph = needsGraph(stack);
+  const found = new Map<string, ReadonlySet<string>>();
+  const index: NeedsIndex = {
+    neededParts: (part) => {
+      const parts = found.get(part) ?? needsOf(graph, part);
+      found.set(part, parts);
+      return parts;
+    },
+  };
+  INDEXES.set(stack, index);
+  return index;
 }
 
 /**

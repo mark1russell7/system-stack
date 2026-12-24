@@ -7,9 +7,11 @@ import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { WINGET_FILE, wingetConfiguration } from "../src/index.ts";
+import { setTimeout as sleep } from "node:timers/promises";
+import { WINGET_FILE, WINGET_SERVER, wingetConfiguration } from "../src/index.ts";
 import { RUNNER_EXTENSION, RUNNER_HOST, RUNNER_NODE, RUNNER_PNPM, RUNNER_SETUP, RUNNER_STACK } from "./runner-machine.ts";
 import { setupTime, setupTimeSummary, type Phase } from "./setup-time.ts";
+import { runWinget, type WingetResult } from "./winget-run.ts";
 
 const OUT = process.env["SETUP_TIME_OUT"] ?? join(tmpdir(), "setup-time.json");
 const LIMIT = Number(process.env["SETUP_LIMIT_SECONDS"] ?? "1800");
@@ -17,13 +19,14 @@ const LIMIT = Number(process.env["SETUP_LIMIT_SECONDS"] ?? "1800");
 interface Run {
   readonly status: number | null;
   readonly stdout: string;
+  readonly output: string;
 }
 
 function start(program: string, args: readonly string[]): Run {
   const run = spawnSync(program, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   process.stdout.write(`${program} ${args.join(" ").slice(0, 200)}: the exit code ${String(run.status)}\n${run.stdout}${run.stderr}\n`);
   if (run.error !== undefined) throw run.error;
-  return { status: run.status, stdout: run.stdout };
+  return { status: run.status, stdout: run.stdout, output: `${run.stdout}\n${run.stderr}` };
 }
 
 /** This function starts PowerShell with the `PATH` that a new terminal gets, because the setup changes the `PATH` of the machine and the user. */
@@ -35,30 +38,49 @@ function terminal(code: string): Run {
 /** This function gives the programs of the records that a new terminal finds. */
 const programs = (): string[] => ["git", "fnm", "node", "pnpm", "code"].filter((name) => terminal(`if (-not (Get-Command ${name} -ErrorAction Ignore)) { exit 1 }`).status === 0);
 
-test("a fresh machine becomes the machine of the records, in the limit of the time", () => {
+/** This function tells if the server process of WinGet runs. A look that fails is an error, because it does not tell that the process stopped. */
+function serverRuns(): boolean {
+  const look = spawnSync("tasklist", ["/FI", `IMAGENAME eq ${WINGET_SERVER}.exe`, "/FO", "CSV", "/NH"], { encoding: "utf8" });
+  if (look.error !== undefined) throw look.error;
+  if (look.status !== 0) throw new Error(`tasklist failed with the exit code ${String(look.status)}: ${look.stderr}`);
+  // The table of tasklist cuts a long name, and its CSV form does not.
+  return look.stdout.toLowerCase().includes(`"${WINGET_SERVER.toLowerCase()}.exe"`);
+}
+
+/** This function writes a line to the log and to the summary of the job. Thus the summary has each try, also when the test fails. */
+function report(line: string): void {
+  process.stdout.write(`${line}\n`);
+  const summary = process.env["GITHUB_STEP_SUMMARY"];
+  if (summary !== undefined) appendFileSync(summary, `- ${line}\n`);
+}
+
+const winget = (name: string, args: readonly string[]): Promise<WingetResult> =>
+  runWinget(name, { start: () => start("winget", args), serverRuns, now: () => performance.now(), sleep: (milliseconds) => sleep(milliseconds), report });
+
+test("a fresh machine becomes the machine of the records, in the limit of the time", async () => {
   const at = new Date().toISOString();
-  const winget = start("winget", ["--version"]).stdout.trim();
+  const version = start("winget", ["--version"]).stdout.trim();
   const before = programs();
   const phases: Phase[] = [];
-  const phase = <T>(name: string, run: () => T): T => {
+  const phase = async <T>(name: string, run: () => T | Promise<T>): Promise<T> => {
     const begin = performance.now();
-    const value = run();
+    const value = await run();
     phases.push({ name, start: begin, end: performance.now() });
     return value;
   };
 
   const file = join(mkdtempSync(join(tmpdir(), "machine-")), WINGET_FILE);
-  const configuration = phase("write the configuration file", () => {
+  const configuration = await phase("write the configuration file", () => {
     const result = wingetConfiguration(RUNNER_SETUP, RUNNER_STACK, RUNNER_HOST);
     assert.ok(result.ok, "the gate refuses the records");
     writeFileSync(file, result.configuration);
     return result.configuration;
   });
   const options = ["-f", file, "--accept-configuration-agreements", "--disable-interactivity"];
-  const configured = phase("configure", () => start("winget", ["configure", ...options]));
-  const tested = phase("test the records", () => start("winget", ["configure", "test", ...options]));
+  const configured = await phase("configure", () => winget("winget configure", ["configure", ...options]));
+  const tested = await phase("test the records", () => winget("winget configure test", ["configure", "test", ...options]));
   // WinGet tells what it installed. This phase tells that a person can work: each program starts in a new terminal.
-  const used = phase("start each program", () => [
+  const used = await phase("start each program", () => [
     terminal(`if ("$(fnm exec --using=${RUNNER_NODE} node --version)" -cne 'v${RUNNER_NODE}') { exit 1 }`),
     terminal(`if ("$(fnm exec --using=${RUNNER_NODE} pnpm.cmd --version)" -cne '${RUNNER_PNPM}') { exit 1 }`),
     terminal("if (\"$(git config --global --get init.defaultBranch)\" -cne 'main') { exit 1 }"),
@@ -69,21 +91,22 @@ test("a fresh machine becomes the machine of the records, in the limit of the ti
     {
       at,
       image: `${process.env["ImageOS"] ?? "unknown"} ${process.env["ImageVersion"] ?? ""}`.trim(),
-      winget,
+      winget: version,
       before,
       resources: configuration.split("\n").filter((line) => line.startsWith("    - resource: ")).length,
+      retries: configured.retries + tested.retries,
       limitSeconds: LIMIT,
     },
     phases,
   );
   // The checks come first: a time of a machine that does not work is not a record.
-  assert.equal(configured.status, 0, "winget configure failed");
-  assert.equal(tested.status, 0, "the machine does not have each record");
+  assert.equal(configured.run.status, 0, "winget configure failed");
+  assert.equal(tested.run.status, 0, "the machine does not have each record");
   assert.deepEqual(used.map((run) => run.status), [0, 0, 0, 0], "a program does not start in a new terminal");
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, `${JSON.stringify(record, null, 2)}\n`);
   const summary = process.env["GITHUB_STEP_SUMMARY"];
-  if (summary !== undefined) appendFileSync(summary, setupTimeSummary(record));
+  if (summary !== undefined) appendFileSync(summary, `\n${setupTimeSummary(record)}`);
   process.stdout.write(`${setupTimeSummary(record)}\n`);
   assert.ok(record.inLimit, `the setup needs ${String(record.seconds)} s, more than the limit of ${String(LIMIT)} s`);
 });

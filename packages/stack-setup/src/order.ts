@@ -1,5 +1,5 @@
 import { stronglyConnectedComponents } from "@mark1russell7/collections/graph";
-import { neededParts, type Stack } from "@mark1russell7/system-stack";
+import { needsIndex, type Stack } from "@mark1russell7/system-stack";
 import { expandSetup } from "./expand.ts";
 import type { Profile, SetupLayer } from "./layer.ts";
 
@@ -31,12 +31,13 @@ export function hostProfiles(layer: SetupLayer, host: string): Profile[] {
  * A profile comes after each other profile whose part is a needed part of its part. Two profiles of one part have no order.
  *
  * @param profiles - The profiles of one host.
- * @param stack - The stack. `neededParts` of the core gives the needs.
+ * @param stack - The stack. `needsIndex` of the core gives the needs, from one read of its parts.
  * @returns For each position of the list, the positions that come before it.
  */
 export function profilesBefore(profiles: readonly Profile[], stack: Stack): number[][] {
+  const needs = needsIndex(stack);
   return profiles.map((profile, at) => {
-    const needed = neededParts(stack, profile.part);
+    const needed = needs.neededParts(profile.part);
     const before: number[] = [];
     profiles.forEach((other, position) => {
       if (position !== at && other.part !== profile.part && needed.has(other.part)) before.push(position);

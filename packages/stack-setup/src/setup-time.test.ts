@@ -6,7 +6,7 @@ import { wingetConfiguration } from "./winget.ts";
 
 // The record of the time to a working machine, and the sample records of the measured run on a Windows runner.
 
-const FACTS: SetupTimeFacts = { at: "2026-01-05T08:00:00.000Z", image: "win25 1", winget: "v1.10", before: [], resources: 7, limitSeconds: 60 };
+const FACTS: SetupTimeFacts = { at: "2026-01-05T08:00:00.000Z", image: "win25 1", winget: "v1.10", before: [], resources: 7, retries: 0, limitSeconds: 60 };
 
 describe("setupTime", () => {
   it("counts from the start of the first phase to the end of the last phase, with the time between them", () => {
@@ -35,6 +35,14 @@ describe("setupTime", () => {
     const phases = [{ name: "configure", start: 0, end: 1_000 }];
     expect(setupTimeSummary(setupTime({ ...FACTS, before: ["git", "code"] }, phases))).toContain("git, code. Thus an empty machine needs more time.");
     expect(setupTimeSummary(setupTime(FACTS, phases))).toContain("no program of the records before");
+  });
+});
+
+describe("the new tries of the measured run", () => {
+  it("are in the summary only when there is one or more", () => {
+    const phases = [{ name: "configure", start: 0, end: 1_000 }];
+    expect(setupTimeSummary(setupTime({ ...FACTS, retries: 2 }, phases))).toContain("The time includes the new tries: 2.");
+    expect(setupTimeSummary(setupTime(FACTS, phases))).not.toContain("new tries");
   });
 });
 

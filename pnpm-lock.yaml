@@ -583,6 +583,9 @@ importers:
       '@mark1russell7/cue':
         specifier: ^2.0.0
         version: 2.1.8
+      '@mark1russell7/rigor-bench':
+        specifier: ^0.3.34
+        version: 0.3.38(esbuild@0.28.2)
       '@mark1russell7/rigor-generators':
         specifier: ^0.2.4
         version: 0.2.10

@@ -1,0 +1,77 @@
+# The time from a fresh Windows machine to a working machine. A runner is a new machine for each job.
+# The records are the sample records of packages/stack-setup/e2e/runner-machine.ts: no person has this machine, and the job needs no secret.
+# WinGet makes the machine from the records, and then each program starts in a new terminal. The job fails above the limit of the time.
+# The artifact windows-machine holds the record setup-time.json. The summary of the job shows the time of each phase.
+# Each pull request starts it. The job changes runs the gate only when the pull request changes the Windows target (CI.md, "A gate with paths").
+# It is not in the check CI OK: the servers of the packages are not ours, so their fault does not stop a merge.
+name: windows-machine
+
+on:
+  # A start with a small limit, for example 1, shows that the job fails above the limit
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: The largest time that passes, in seconds
+        type: string
+        default: "1800"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-machine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      match: ${{ steps.changes.outputs.match }}
+    steps:
+      - id: changes
+        uses: mark1russell7/template/.github/actions/changes@88d867839b2a903ee8c988bdb51044a843fb070b # main
+        with:
+          paths: |
+            .github/workflows/windows-machine.yml
+            packages/stack-setup/e2e/runner-machine.ts
+            packages/stack-setup/e2e/setup-time.ts
+            packages/stack-setup/e2e/windows-machine.e2e.ts
+            packages/stack-setup/e2e/winget-run.ts
+            packages/stack-setup/e2e/winget.e2e.ts
+            packages/stack-setup/src/winget.ts
+
+  machine:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.match == 'true' }}
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The pnpm version comes from "packageManager" in package.json
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@88d867839b2a903ee8c988bdb51044a843fb070b # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: pnpm
+      - uses: mark1russell7/template/.github/actions/pnpm-install@88d867839b2a903ee8c988bdb51044a843fb070b # main
+      - run: winget --version
+      # WinGet reads the sample file, and two Git settings go through a test, a change and a second test
+      - run: pnpm --filter @mark1russell7/stack-setup run test:winget
+      - name: Make the machine and measure the time
+        run: pnpm --filter @mark1russell7/stack-setup run test:machine
+        env:
+          SETUP_TIME_OUT: ${{ github.workspace }}/out/setup-time.json
+          SETUP_LIMIT_SECONDS: ${{ inputs.limit || '1800' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-machine
+          path: out/setup-time.json
+          if-no-files-found: warn
