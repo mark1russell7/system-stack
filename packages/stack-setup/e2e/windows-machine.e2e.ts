@@ -2,9 +2,9 @@
 // This file installs programs with WinGet, so start it only on a machine that you can discard. The workflow windows-machine.yml starts it.
 // SETUP_TIME_OUT names the file of the record. SETUP_LIMIT_SECONDS is the largest time that passes.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -22,17 +22,21 @@ interface Run {
   readonly output: string;
 }
 
-function start(program: string, args: readonly string[], env: NodeJS.ProcessEnv = process.env): Run {
-  const run = spawnSync(program, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env });
+function start(program: string, args: readonly string[], options: Pick<SpawnSyncOptions, "cwd" | "env"> = {}): Run {
+  const run = spawnSync(program, args, { ...options, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   process.stdout.write(`${program} ${args.join(" ").slice(0, 200)}: the exit code ${String(run.status)}\n${run.stdout}${run.stderr}\n`);
   if (run.error !== undefined) throw run.error;
   return { status: run.status, stdout: run.stdout, output: `${run.stdout}\n${run.stderr}` };
 }
 
-/** This function starts PowerShell with the `PATH` that a new terminal gets, because the setup changes the `PATH` of the machine and the user. */
+/**
+ * This function starts PowerShell with the `PATH` that a new terminal gets, because the setup changes the `PATH` of the machine and the user.
+ * It starts in the home folder, as a new terminal does. In the folder of this repository, pnpm starts the version of its `packageManager`
+ * field and not the version of the machine.
+ */
 function terminal(code: string): Run {
   const path = "$env:Path = @([Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User')) -join ';'";
-  return start("pwsh", ["-NoProfile", "-NonInteractive", "-Command", `${path}; ${code}`]);
+  return start("pwsh", ["-NoProfile", "-NonInteractive", "-Command", `${path}; ${code}`], { cwd: homedir() });
 }
 
 /**
@@ -41,8 +45,11 @@ function terminal(code: string): Run {
  */
 function windowsPowerShell(file: string): Run {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toLowerCase() !== "psmodulepath"));
-  return start("powershell", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", file], env);
+  return start("powershell", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", file], { env });
 }
+
+/** This function gives the code that compares the output of a command with a text. The log shows an output that is different. */
+const gives = (command: string, text: string): string => `$text = "$(${command})"; if ($text -cne '${text}') { Write-Output "The output is '$text', and not '${text}'."; exit 1 }`;
 
 /** This function gives the programs of the records that a new terminal finds. */
 const programs = (): string[] => ["git", "fnm", "node", "pnpm", "code"].filter((name) => terminal(`if (-not (Get-Command ${name} -ErrorAction Ignore)) { exit 1 }`).status === 0);
@@ -99,9 +106,9 @@ test("a fresh machine becomes the machine of the records, in the limit of the ti
   const tested = await phase("test the records", () => winget("winget configure test", ["configure", "test", ...options]));
   // WinGet tells what it installed. This phase tells that a person can work: each program starts in a new terminal.
   const used = await phase("start each program", () => [
-    terminal(`if ("$(fnm exec --using=${RUNNER_NODE} node --version)" -cne 'v${RUNNER_NODE}') { exit 1 }`),
-    terminal(`if ("$(fnm exec --using=${RUNNER_NODE} pnpm.cmd --version)" -cne '${RUNNER_PNPM}') { exit 1 }`),
-    terminal("if (\"$(git config --global --get init.defaultBranch)\" -cne 'main') { exit 1 }"),
+    terminal(gives(`fnm exec --using=${RUNNER_NODE} node --version`, `v${RUNNER_NODE}`)),
+    terminal(gives(`fnm exec --using=${RUNNER_NODE} pnpm.cmd --version`, RUNNER_PNPM)),
+    terminal(gives("git config --global --get init.defaultBranch", "main")),
     terminal(`if (@(code --list-extensions) -notcontains '${RUNNER_EXTENSION}') { exit 1 }`),
   ]);
 
