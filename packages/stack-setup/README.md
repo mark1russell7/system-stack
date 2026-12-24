@@ -340,7 +340,7 @@ pnpm --filter @mark1russell7/stack-setup run bench --before <checkout> --after <
 | `setup-part` | error | The part of a profile is not a part of the stack. |
 | `setup-host` | error | A profile names no host. Or a profile or an install record names a host that is not a part of the stack. |
 | `setup-variable` | error | A text reads a variable that the layer does not have. |
-| `setup-secret-exposed` | error | A sensitive variable is in a unit, in the arguments of a command or in a file that each user can read. Or a Git setting can hold a secret. Or the variable of a root password hash is not sensitive. |
+| `setup-secret-exposed` | error | A sensitive variable is in a unit, in the arguments of a command or in a file that each user can read. Or a record holds a token or a private key. Or a Git setting can hold a secret. Or the variable of a root password hash is not sensitive. |
 | `setup-text` | error | A text has the character NUL, or a key is not one line. |
 | `setup-path` | error | A path is not an absolute path of the safe characters. |
 | `setup-path-twice` | error | Two steps of one host write one path. Or a step writes a path in the folder of an `archive` step, or the file of a UCI config. |
@@ -439,7 +439,9 @@ The first command updates WinGet. The second command tells which records the hos
 
 The packages use the resource `Microsoft.WinGet.DSC/WinGetPackage`, and the extensions use `Microsoft.VSCode.Dsc/VSCodeExtension`. The PowerShell Gallery has only a prerelease of the second module, so the file permits it. No resource sets an exact version of an npm package, a version of Node.js or each Git setting. These steps use the resource `PSDscResources/Script` with PowerShell code.
 
-The file is plain text, and each user of the file can read it. Thus a step of Windows reads no variable. The gate refuses a Git setting that can hold a secret. Such a setting is an extra header, a password or a token. An address with a password and an HTTP address with a user are also refused. The gate cannot tell a secret in a different setting. Put no secret in a record.
+The file is plain text, and each user of the file can read it. Thus a step of Windows reads no variable. The gate refuses a Git setting that can hold a secret. Such a setting is an extra header, a password, a token or an API key. An address with a password and an HTTP address with a user are also refused. A credential helper and an alias are commands, so the gate refuses a literal password in them. The command `!gh auth git-credential` reads the token from a program, so it passes.
+
+The gate also refuses a token in each text of a layer, for each system. It knows the tokens of GitHub, npm, Anthropic, AWS and Slack, a Bearer credential and a private key. The fault gives the address of the record and not the token. The gate cannot tell a password in a plain text. Put no secret in a record.
 
 ## The install of the system
 

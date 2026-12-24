@@ -1,3 +1,4 @@
+import { CONTEXT_SHAPES, findSecretShapes } from "@mark1russell7/text/redact";
 import { textParts, type HostSystem, type SetupText } from "./layer.ts";
 
 // The forms of the values of a setup layer. The gate and the script use them. The root entry does not export this module.
@@ -172,15 +173,32 @@ export function gitSettingName(name: string): string {
   return `${name.slice(0, first).toLowerCase()}${name.slice(first, last)}${name.slice(last).toLowerCase()}`;
 }
 
+/** The start of a value that the shell reads from a different place: a variable or the output of a command. */
+const SHELL_READ = /^[$`%]/;
+
+/** The end of a text whose next word is the name of a method, for example `--auth oauth`, and not a secret. */
+const METHOD_NAME = /auth["']?\s*[:=]?\s*["']?$/i;
+
+/**
+ * This function tells if a command holds a literal secret, for example `--token abc` or `echo password=abc`.
+ * A command that reads the secret from a variable or from a program holds none.
+ */
+function hasCommandSecret(command: string): boolean {
+  return findSecretShapes(command, CONTEXT_SHAPES).some(({ start, end }) => !SHELL_READ.test(command.slice(start, end)) && !METHOD_NAME.test(command.slice(0, start)));
+}
+
 /**
  * This function tells if a Git setting can hold a secret.
- * Such a setting is an extra HTTP header, a password or a token. An address with a user of HTTP or with a password is also one.
+ * Such a setting is an extra HTTP header, a password, a token or an API key. An address with a user of HTTP or with a password is also one.
+ * A credential helper or an alias is a command, and a literal password or token in that command is a secret.
  * A configuration file of WinGet is plain text, so a layer cannot have such a setting.
  */
 export function isSecretSetting(name: string, value: string): boolean {
   const key = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
   // core.askPass names a program that asks for a password. It holds none.
-  if (key !== "askpass" && /(?:extraheader|pass|password|token|secret)$/.test(key)) return true;
+  if (key !== "askpass" && /(?:extraheader|pass|passwd|password|passphrase|token|secret|(?:api|access|secret)-?key)$/.test(key)) return true;
   // A token can be the user of an address of HTTP. The user of an address of SSH is only a name.
-  return [name, value].some((text) => /https?:\/\/[^/\s]*@|:\/\/[^/\s]*:[^/\s]*@/i.test(text));
+  if ([name, value].some((text) => /https?:\/\/[^/\s]*@|:\/\/[^/\s]*:[^/\s]*@/i.test(text))) return true;
+  // Git starts a helper as a command. A value that starts with "!" is a command of the shell.
+  return (key === "helper" || value.startsWith("!")) && hasCommandSecret(value);
 }

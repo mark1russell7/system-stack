@@ -52,6 +52,7 @@ import {
 } from "./layer.ts";
 import { expandSetup, instanceProfileName, parametersOf, valueOf } from "./expand.ts";
 import { hostProfiles, profileOrder, profilesBefore, setupHosts } from "./order.ts";
+import { tokenRecords } from "./tokens.ts";
 
 // The gate of the setup layer. A gate with no error tells that the script of each host is safe to write:
 // each record has its form, each variable is known, no secret is in a place that each user can read, and the needs have no cycle.
@@ -296,7 +297,7 @@ function checkTools(faults: Faults, at: string, step: ToolStep): void {
       for (const [name, value] of Object.entries(step.settings)) {
         // The messages do not repeat the value, because a value that is refused can be a secret.
         if (isSecretSetting(name, value)) {
-          faults.error("setup-secret-exposed", at, "A Git setting of the step can hold a secret: an extra header, a password, a token or an address with a password. Each user of the file can read it.");
+          faults.error("setup-secret-exposed", at, "A Git setting of the step can hold a secret: an extra header, a password, a token, an address with a password or a command with one of them. Each user of the file can read it.");
           continue;
         }
         form("name of the Git setting", name, GIT_SETTING_FORM.test(name));
@@ -686,7 +687,7 @@ function checkInstances(faults: Faults, layer: SetupLayer): void {
  * - `setup-part`: the part of a profile is not a part of the stack.
  * - `setup-host`: a profile names no host, or a profile or an install record names a host that is not a part of the stack.
  * - `setup-variable`: a text reads a variable that the layer does not have.
- * - `setup-secret-exposed`: a sensitive variable is in a unit, in the arguments of a command, or in a file that each user can read. Or a Git setting can hold a secret. Or the variable of a root password hash is not sensitive.
+ * - `setup-secret-exposed`: a sensitive variable is in a unit, in the arguments of a command, or in a file that each user can read. Or a record holds a token or a private key. Or a Git setting can hold a secret. Or the variable of a root password hash is not sensitive.
  * - `setup-text`: a text has the character NUL, or a key is not one line.
  * - `setup-path`: a path is not an absolute path of the safe characters.
  * - `setup-path-twice`: two steps of one host write one path, or a step writes a path in the folder of an archive step.
@@ -709,6 +710,8 @@ function checkInstances(faults: Faults, layer: SetupLayer): void {
  * - `setup-template-twice`, `setup-instance-twice`: two templates or two instances have one name.
  * - `setup-parameter`: a step reads a parameter that its template does not have, or a template has one parameter two times. Or an instance has no value for a parameter, or a value that no template of it reads.
  *
+ * A record with a token stops the gate at once. The result then has only the faults `setup-secret-exposed` of these records, because the message of a different fault can repeat a text of the record.
+ *
  * The gate examines the profile of each instance as each other profile. Thus a value that breaks a form is a fault at the address of the step.
  *
  * The warnings:
@@ -722,6 +725,10 @@ function checkInstances(faults: Faults, layer: SetupLayer): void {
  */
 export function checkSetup(layer: SetupLayer, stack: Stack): SetupFault[] {
   const faults = faultList();
+  for (const { at, labels } of tokenRecords(layer)) {
+    faults.error("setup-secret-exposed", at, `The record holds ${labels.join(" and ")}. The files of the setup are plain text. Remove the secret from the record. If the record was in a repository, make a new secret.`);
+  }
+  if (faults.list.length > 0) return faults.list;
   checkTemplates(faults, layer);
   checkInstances(faults, layer);
   checkPlain(faults, expandSetup(layer), stack);
