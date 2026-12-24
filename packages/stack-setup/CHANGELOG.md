@@ -1,5 +1,15 @@
 # @mark1russell7/stack-setup
 
+## 0.6.2
+
+### Patch Changes
+
+- ed95523: `needsIndex` of system-stack gives one index of the needs for each stack object. `stack-setup` reads it for the order of the profiles, the gate, the check of a vote and the WinGet file. Thus the setup files of all the hosts read the needs of each part one time. The files do not change.
+- ed95523: The configuration file of WinGet keeps the progress text of `fnm` and `npm` out of the error stream. WinGet read that text as a fault: the unit failed, although Node.js was installed, and the units after it did not start. A real fault now shows the text of the program with its exit code.
+- ed95523: `wingetServerFaults` reads the output of `winget configure`. It gives each resource that failed because the server process of WinGet did not answer (`0x800706BA`). A new try can repair this fault after the process `WINGET_SERVER` stops.
+- Updated dependencies [ed95523]
+  - @mark1russell7/system-stack@0.1.26
+
 ## 0.6.1
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @mark1russell7/stack-risk
 
+## 0.2.29
+
+### Patch Changes
+
+- Updated dependencies [ed95523]
+  - @mark1russell7/system-stack@0.1.26
+
 ## 0.2.28
 
 ### Patch Changes

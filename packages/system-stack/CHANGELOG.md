@@ -1,5 +1,11 @@
 # @mark1russell7/system-stack
 
+## 0.1.26
+
+### Patch Changes
+
+- ed95523: `needsIndex` of system-stack gives one index of the needs for each stack object. `stack-setup` reads it for the order of the profiles, the gate, the check of a vote and the WinGet file. Thus the setup files of all the hosts read the needs of each part one time. The files do not change.
+
 ## 0.1.25
 
 ### Patch Changes
