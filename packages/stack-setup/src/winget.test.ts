@@ -13,7 +13,7 @@ import { profileOrder } from "./order.ts";
 import { SAMPLE_SETUP, SAMPLE_WINDOWS_SETUP, SAMPLE_WINDOWS_STACK } from "./sample.ts";
 import { parseSetup } from "./schema.ts";
 import { setupScript } from "./script.ts";
-import { wingetConfiguration } from "./winget.ts";
+import { WINGET_LEAST_VERSION, wingetConfiguration, wingetUpdateScript } from "./winget.ts";
 
 /** A resource of a configuration file, after the read of the YAML. */
 interface ReadResource {
@@ -330,5 +330,37 @@ describe("the Git commands of the file, with a real Git", () => {
       }),
       { seed: seedOf("stack-setup/winget-git"), numRuns: 60 },
     );
+  });
+});
+
+describe("the script that updates WinGet", () => {
+  const lines = wingetUpdateScript().split("\n");
+  const at = (text: string): number => {
+    const found = lines.flatMap((line, index) => (line.includes(text) ? [index] : []));
+    expect(found, text).toHaveLength(1);
+    return found[0] ?? -1;
+  };
+
+  it("needs the version from which the module of the DSC resources finds the server process", () => {
+    expect(WINGET_LEAST_VERSION).toBe("1.29.380");
+    expect(lines).toContain("$least = [version]'1.29.380'");
+  });
+
+  it("ends before each change when WinGet is new enough", () => {
+    const end = at("if ($found -ge $least)");
+    expect(lines[end]).toMatch(/exit 0 \}$/);
+    for (const change of ["Install-PackageProvider", "Install-Module", "Repair-WinGetPackageManager"]) expect(at(change), change).toBeGreaterThan(end);
+  });
+
+  it("reads the version again after the update, and stops with a fault when it is still old", () => {
+    const reads = lines.flatMap((line, index) => (line === "$found = Get-WinGetNumber" ? [index] : []));
+    expect(reads).toHaveLength(2);
+    expect(reads[1]).toBeGreaterThan(at("Repair-WinGetPackageManager"));
+    expect(at("if ($found -lt $least) { throw ")).toBeGreaterThan(reads[1] ?? Infinity);
+    expect(at("$ErrorActionPreference = 'Stop'")).toBeLessThan(at("$least = "));
+  });
+
+  it("has only ASCII characters, because Windows PowerShell reads a file with no mark in the encoding of the host", () => {
+    expect(wingetUpdateScript()).toMatch(/^[\x20-\x7e\n]+\n$/);
   });
 });

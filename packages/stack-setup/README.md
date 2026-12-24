@@ -181,7 +181,7 @@ The field `systems` of a layer gives the system of a host. A host with no record
 | --- | --- | --- |
 | `debian` | `package`, `user`, `file`, `download`, `archive`, `swap`, `service` and `command` | `apt-get`, `systemd` and the GNU tools |
 | `openwrt` | `package`, `user`, `file`, `service`, `command` and `uci` | `uci`, `apk` or `opkg`, `procd` and the tools of BusyBox |
-| `windows` | `winget`, `vscode`, `node`, `npm` and `git` | WinGet 1.6 or later, and its DSC resources. It has no script. |
+| `windows` | `winget`, `vscode`, `node`, `npm` and `git` | WinGet 1.29.380 or later, and its DSC resources. It has no script. |
 
 On `openwrt`, a `command` step operates as root, because OpenWrt has no `runuser`.
 
@@ -415,14 +415,17 @@ const result = wingetConfiguration(SAMPLE_WINDOWS_SETUP, SAMPLE_WINDOWS_STACK, "
 if (result.ok) console.log(result.configuration);
 ```
 
-Write the text to a file with the name `configuration.winget`. Then start WinGet on the host:
+The setup needs WinGet 1.29.380 or later, and a new Windows can have an older version. `wingetUpdateScript` gives a PowerShell script that updates it. The script changes nothing when WinGet is new enough. In all other cases, it installs the module `Microsoft.WinGet.Client` for the user, and the module installs the newest WinGet.
+
+Write the script to a file with the name `update-winget.ps1`, and the configuration to a file with the name `configuration.winget`. Then start them on the host:
 
 ```sh
+powershell -ExecutionPolicy Bypass -File update-winget.ps1
 winget configure test -f configuration.winget
 winget configure -f configuration.winget
 ```
 
-The first command tells which records the host does not have. The second command makes the changes. Each resource tests the host before it changes it, so a second start changes nothing.
+The first command updates WinGet. The second command tells which records the host does not have. The third command makes the changes. Each resource tests the host before it changes it, so a second start changes nothing.
 
 - Each resource has the address of its step and a number for its `id`, for example `base.programs.1`.
 - WinGet can start two resources at the same time. Thus each resource names the resources that must come before it, from the order of the steps and the needs of the stack.
@@ -430,7 +433,8 @@ The first command tells which records the host does not have. The second command
 - WinGet replaces a package whose version is different from the record. When the installed version is newer, WinGet removes the package and installs the older version. Thus give no version to a program that updates itself.
 - A `vscode` step needs VS Code, a `node` step needs the package `Schniz.fnm`, and a `git` step needs Git. Put a `winget` step with these packages before them.
 - The `npm` of a version of Node.js has its own global packages. The gate makes sure that a `node` step before the `npm` step installs the version.
-- The server process of WinGet can stop to answer. Each package then fails with the error `0x800706BA`, and a new try can repair it. `wingetServerFaults` reads the output of WinGet and gives each resource with this fault. Wait for the end of the process `WindowsPackageManagerServer`, then start `winget configure` again.
+- With a WinGet older than 1.29.380, each package fails with the error `0x800706BA`. WinGet downloads the newest module of its resources, and that module cannot speak to the old server process. A new try does not repair it. Start the update script.
+- A new WinGet can also give this error, when its server process stops to answer. Wait for the end of the process `WindowsPackageManagerServer`, then start `winget configure` again. `wingetServerFaults` reads the output of WinGet and gives each resource with this fault.
 - The step `node` does not change the profile of PowerShell. To get `node` in each new shell, add the line of `fnm env` to your profile.
 
 The packages use the resource `Microsoft.WinGet.DSC/WinGetPackage`, and the extensions use `Microsoft.VSCode.Dsc/VSCodeExtension`. The PowerShell Gallery has only a prerelease of the second module, so the file permits it. No resource sets an exact version of an npm package, a version of Node.js or each Git setting. These steps use the resource `PSDscResources/Script` with PowerShell code.
@@ -542,6 +546,7 @@ pnpm --filter @mark1russell7/stack-setup run test:winget
 
 The workflow `windows-machine.yml` measures the time from a fresh Windows machine to a working machine. It uses a new runner of CI and sample records only.
 
+- The update script comes first, and its time is in the record. The image of the runner does not always have the same version of WinGet.
 - WinGet makes the machine from the records: programs, a version of Node.js, a global npm package, an extension and a Git setting.
 - `winget configure test` then passes, and each program starts in a new terminal. A machine that fails one of these checks gives no record.
 - The record `setup-time.json` has the time of each phase, the image of the runner and the version of WinGet. It is an artifact of the job.
