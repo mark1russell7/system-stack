@@ -1,5 +1,12 @@
 # @mark1russell7/stack-hazards
 
+## 0.7.30
+
+### Patch Changes
+
+- Updated dependencies [ed95523]
+  - @mark1russell7/system-stack@0.1.26
+
 ## 0.7.29
 
 ### Patch Changes

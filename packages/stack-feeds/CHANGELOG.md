@@ -1,5 +1,12 @@
 # @mark1russell7/stack-feeds
 
+## 0.1.23
+
+### Patch Changes
+
+- Updated dependencies [ed95523]
+  - @mark1russell7/system-stack@0.1.26
+
 ## 0.1.22
 
 ### Patch Changes
