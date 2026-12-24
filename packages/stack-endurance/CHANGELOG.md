@@ -1,5 +1,12 @@
 # @mark1russell7/stack-endurance
 
+## 0.8.46
+
+### Patch Changes
+
+- Updated dependencies [ed95523]
+  - @mark1russell7/system-stack@0.1.26
+
 ## 0.8.45
 
 ### Patch Changes

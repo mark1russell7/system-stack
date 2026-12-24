@@ -1,5 +1,12 @@
 # @mark1russell7/stack-spend
 
+## 0.4.5
+
+### Patch Changes
+
+- Updated dependencies [ed95523]
+  - @mark1russell7/system-stack@0.1.26
+
 ## 0.4.4
 
 ### Patch Changes

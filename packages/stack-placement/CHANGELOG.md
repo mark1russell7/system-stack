@@ -1,5 +1,12 @@
 # @mark1russell7/stack-placement
 
+## 0.1.25
+
+### Patch Changes
+
+- Updated dependencies [ed95523]
+  - @mark1russell7/system-stack@0.1.26
+
 ## 0.1.24
 
 ### Patch Changes
