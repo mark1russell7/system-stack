@@ -1,5 +1,11 @@
 # @mark1russell7/stack-setup
 
+## 0.6.3
+
+### Patch Changes
+
+- d85669c: `wingetUpdateScript` gives a PowerShell script that updates WinGet when it is older than `WINGET_LEAST_VERSION` (1.29.380). With an older WinGet, each package of the configuration file failed with `0x800706BA`, because the newest module of the resources cannot speak to its server process.
+
 ## 0.6.2
 
 ### Patch Changes
