@@ -44,7 +44,7 @@
   "dependencies": {
     "@mark1russell7/strategy-search": "^0.1.1",
     "@mark1russell7/strategy-space": "^0.1.1",
-    "@mark1russell7/system-stack": "workspace:*",
+    "@mark1russell7/system-stack": "workspace:^",
     "zod": "^4.6.7"
   },
   "devDependencies": {

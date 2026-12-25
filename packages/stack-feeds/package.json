@@ -44,7 +44,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@mark1russell7/system-stack": "workspace:*",
+    "@mark1russell7/system-stack": "workspace:^",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

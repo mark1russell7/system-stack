@@ -295,7 +295,7 @@ export interface ModuleOptions {
 const sourceText = (source: HazardSource, indent: number): string =>
   JSON.stringify(source, null, 2)
     .replace(/"codes": \[[^\]]*\]/u, () => `"codes": ${JSON.stringify(source.regions?.codes ?? [])}`)
-    .replaceAll("\n", `\n${" ".repeat(indent)}`);
+    .replaceAll("\n", () => `\n${" ".repeat(indent)}`);
 
 /** This function gives the text of the module `src/eaglei-law.ts` for a source and a law. */
 export function lawModule({ source, law, causes }: EagleLaw, options: ModuleOptions = {}): string {
