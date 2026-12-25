@@ -49,7 +49,7 @@
     "@mark1russell7/rational": "^0.1.3",
     "@mark1russell7/rigor-generators": "^0.2.4",
     "@mark1russell7/rigor-statistics": "^0.2.42",
-    "@mark1russell7/system-stack": "workspace:*",
+    "@mark1russell7/system-stack": "workspace:^",
     "zod": "^4.6.7"
   },
   "devDependencies": {
