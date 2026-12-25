@@ -261,25 +261,26 @@ OpenWrt has no `useradd`, `usermod` and `getent`. A user step of a router reads 
 
 ### The network of a router
 
-A `RouterNetwork` record gives the network of one OpenWrt router: its bridges, interfaces, DHCP pools, firewall zones, forwardings, radios and Wi-Fi networks.
+A `RouterNetwork` record gives the network of one OpenWrt router: its bridges, interfaces, DHCP pools, hosts, firewall zones, forwardings, radios and Wi-Fi networks.
 
 - `routerSteps(router)` gives one whole `uci` step for each of the configs `network`, `dhcp` and `firewall`. A network with a radio also gets a step for `wireless`.
 - Each step reloads its services. The options of the record start from the defaults of OpenWrt 24.10.
 - A zone with `masquerade: true` goes to the internet. Its step also adds the rules of OpenWrt for such a zone: DHCP renew, ping, IGMP, DHCPv6, MLD and ICMPv6.
 - The field `behind` of a zone names the private networks on its other side, for example the home LAN of a main router. Each forwarding to the zone then gets a rule that refuses them.
 - A forwarding with `private: true` can also reach those networks. Thus a network of virtual machines goes to the internet and not to the home LAN.
+- `hosts` gives a fixed address and a DNS name to each host. A host with MAC addresses gets its address from DHCP (a `host` section). A host with none sets its address itself, and the router gives only its name (a `domain` section).
 - `routerFaults(router)` gives the faults of a record before the steps exist. Give the steps only a record with no fault.
 
 | Code | Meaning |
 | --- | --- |
 | `router-name` | A name does not have its form, or a section of the steps has the name. |
-| `router-twice` | Two records of one kind have one name. |
-| `router-reference` | A record names a bridge, an interface, a zone or a radio that the network does not have. |
-| `router-address` | A static interface has no address, a DHCP pool is not on a static interface, or a number is not valid. Or a network in `behind` does not have its form. |
+| `router-twice` | Two records of one kind have one name. Or two hosts have one address or one MAC address, or a host has the address of the router. |
+| `router-reference` | A record names a bridge, an interface, a zone or a radio that the network does not have. Or a host with a MAC address is on an interface with no DHCP pool. |
+| `router-address` | A static interface has no address, a DHCP pool is not on a static interface, or a number is not valid. Or a network in `behind`, the address of a host or its MAC address does not have its form. |
 | `router-zone` | An interface is in two zones, or in no zone. |
 | `router-key` | A Wi-Fi key does not read a variable, a Wi-Fi network with encryption has no key, or an open network has a key. |
 
-The record has the addresses in the forms of UCI, for example `192.0.2.1` and `255.255.255.0`. The function examines only the form of the networks in `behind`. Thus it does not find two subnets that overlap.
+The record has the addresses in the forms of UCI, for example `192.0.2.1` and `255.255.255.0`. The function examines only the form of the networks in `behind` and of the hosts. Thus it does not find two subnets that overlap, or a host outside its subnet.
 
 ### The vote of a cluster
 

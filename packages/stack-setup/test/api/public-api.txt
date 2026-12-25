@@ -47,6 +47,7 @@ RouterCode: build/index.d.ts#RouterCode
 RouterDhcp: build/index.d.ts#RouterDhcp
 RouterFault: build/index.d.ts#RouterFault
 RouterForwarding: build/index.d.ts#RouterForwarding
+RouterHost: build/index.d.ts#RouterHost
 RouterInterface: build/index.d.ts#RouterInterface
 RouterNetwork: build/index.d.ts#RouterNetwork
 RouterRadio: build/index.d.ts#RouterRadio
@@ -214,6 +215,14 @@ export interface RouterForwarding {
   readonly private?: boolean | undefined;
 }
 
+### build/index.d.ts#RouterHost
+export interface RouterHost {
+  readonly name: string;
+  readonly network: string;
+  readonly ipaddr: string;
+  readonly mac?: readonly string[] | undefined;
+}
+
 ### build/index.d.ts#RouterInterface
 export interface RouterInterface {
   readonly name: string;
@@ -229,6 +238,7 @@ export interface RouterNetwork {
   readonly bridges?: readonly RouterBridge[] | undefined;
   readonly interfaces: readonly RouterInterface[];
   readonly dhcp?: readonly RouterDhcp[] | undefined;
+  readonly hosts?: readonly RouterHost[] | undefined;
   readonly domain?: string | undefined;
   readonly upstream?: readonly string[] | undefined;
   readonly ulaPrefix?: string | undefined;

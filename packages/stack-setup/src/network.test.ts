@@ -1,8 +1,9 @@
 import { STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkSetup } from "./check.ts";
 import { SETUP_SCHEMA, type SetupLayer, type UciSection, type UciStep } from "./layer.ts";
-import { routerFaults, routerSteps, ROUTER_CODES, type RouterCode, type RouterNetwork } from "./network.ts";
+import { routerFaults, routerSteps, ROUTER_CODES, type RouterCode, type RouterHost, type RouterNetwork } from "./network.ts";
 import { setupScript } from "./script.ts";
 
 // The network of a router as data: its faults, its UCI steps, and the gate and the script of a layer with them.
@@ -78,6 +79,69 @@ describe("a router behind a different router", () => {
     for (const network of ["10.0.0.0/8", "0.0.0.0/0", "::/0", "fd00::/8", "2001:db8:1:2:3:4:5:6/128"]) {
       expect(codes({ ...INNER, zones: INNER.zones.map((zone) => (zone.name === "wan" ? { ...zone, behind: [network] } : zone)) }), network).toEqual([]);
     }
+  });
+});
+
+describe("the hosts of a router", () => {
+  const nas: RouterHost = { name: "nas", network: "lan", ipaddr: "192.0.2.20", mac: ["00:00:5E:00:53:01", "00:00:5e:00:53:02"] };
+  const node: RouterHost = { name: "node-1", network: "lan", ipaddr: "192.0.2.11" };
+  const withHosts = (...hosts: readonly RouterHost[]): RouterNetwork => ({ ...GOOD, hosts });
+
+  it("gives a fixed lease with its DNS name to a host with a MAC address, and only a DNS name to a host with none", () => {
+    expect(routerFaults(withHosts(nas, node))).toEqual([]);
+    const dhcp = stepOf(routerSteps(withHosts(nas, node)), "dhcp");
+    expect(dhcp.sections.slice(-2)).toEqual([
+      { name: "host_nas", type: "host", options: { name: "nas", ip: "192.0.2.20", dns: "1" }, lists: { mac: ["00:00:5e:00:53:01", "00:00:5e:00:53:02"] } },
+      { name: "host_node_1", type: "domain", options: { name: "node-1", ip: "192.0.2.11" } },
+    ]);
+  });
+
+  it("changes no step of a router with no host", () => {
+    expect(routerSteps(withHosts())).toEqual(routerSteps(GOOD));
+  });
+
+  it("refuses a name that is not a DNS label, and a name that gives the section of an interface", () => {
+    for (const name of ["Nas", "nas.lan", "nas_1", "-nas", "nas-", "", "a".repeat(64)]) expect(codes(withHosts({ ...node, name })), name).toEqual(["router-name"]);
+    for (const name of ["a", "1", "a".repeat(63)]) expect(codes(withHosts({ ...node, name })), name).toEqual([]);
+    const taken: RouterNetwork = {
+      ...withHosts(nas),
+      interfaces: [...GOOD.interfaces, { name: "host_nas", device: "lan4", proto: "none" }],
+      zones: GOOD.zones.map((zone) => (zone.name === "lan" ? { ...zone, networks: ["lan", "host_nas"] } : zone)),
+    };
+    expect(codes(taken)).toEqual(["router-name"]);
+  });
+
+  it("refuses two hosts with one name, one address or one MAC address, and the address of the router", () => {
+    expect(codes(withHosts(node, { ...node, ipaddr: "192.0.2.12" }))).toEqual(["router-twice"]);
+    expect(codes(withHosts(node, { ...node, name: "node-2" }))).toEqual(["router-twice"]);
+    expect(codes(withHosts(node, { ...node, name: "node-2", ipaddr: "192.0.2.1" }))).toEqual(["router-twice"]);
+    expect(codes(withHosts(nas, { ...nas, name: "nas-2", ipaddr: "192.0.2.21", mac: ["00:00:5e:00:53:01"] }))).toEqual(["router-twice"]);
+  });
+
+  it("refuses an address or a MAC address with no form, because dnsmasq then does not start", () => {
+    for (const ipaddr of ["192.0.2", "192.0.2.256", "192.0.2.11/24", "2001:db8::1", ""]) expect(codes(withHosts({ ...node, ipaddr })), ipaddr).toEqual(["router-address"]);
+    for (const mac of ["00:00:5e:00:53", "00-00-5e-00-53-01", "00:00:5e:00:53:0g", ""]) expect(codes(withHosts({ ...nas, mac: [mac] })), mac).toEqual(["router-address"]);
+    expect(codes(withHosts({ ...nas, mac: [] }))).toEqual(["router-address"]);
+  });
+
+  it("refuses an interface that is not there or is not static, and a fixed lease with no pool", () => {
+    expect(codes(withHosts({ ...node, network: "dmz" }))).toEqual(["router-reference"]);
+    expect(codes(withHosts({ ...node, network: "wan" }))).toEqual(["router-address"]);
+    const noPool = { ...withHosts(nas, node), dhcp: [] };
+    expect(routerFaults(noPool)).toMatchObject([{ code: "router-reference", at: "host.nas" }]);
+  });
+
+  it("gives each section of the config its own name, for each set of hosts with no fault", () => {
+    const label = fc.stringMatching(/^[a-z0-9](?:[a-z0-9-]{0,6}[a-z0-9])?$/);
+    fc.assert(
+      fc.property(fc.uniqueArray(label, { maxLength: 20 }), (names) => {
+        const router = withHosts(...names.map((name, at): RouterHost => ({ name, network: "lan", ipaddr: `192.0.2.${String(at + 2)}` })));
+        expect(routerFaults(router)).toEqual([]);
+        const sections = stepOf(routerSteps(router), "dhcp").sections.map((item) => item.name);
+        expect(new Set(sections).size).toBe(sections.length);
+      }),
+      { seed: 122, numRuns: 100 },
+    );
   });
 });
 
@@ -185,7 +249,7 @@ describe("the steps of a router in a setup layer", () => {
     schema: SETUP_SCHEMA,
     systems: [{ host: "router", system: "openwrt" }],
     variables: [{ name: "WIFI_KEY", sensitive: true }],
-    profiles: [{ name: "net", part: "router", hosts: ["router"], steps: routerSteps(GOOD) }],
+    profiles: [{ name: "net", part: "router", hosts: ["router"], steps: routerSteps({ ...GOOD, hosts: [{ name: "node-1", network: "lan", ipaddr: "192.0.2.11", mac: ["00:00:5e:00:53:01"] }] }) }],
   };
 
   it("passes the gate of the layer", () => {
@@ -196,6 +260,7 @@ describe("the steps of a router in a setup layer", () => {
     const result = setupScript(layer, stack, "router");
     if (!result.ok) throw new Error(JSON.stringify(result.faults));
     expect(result.script).toContain("  [ \"$(uci_sections firewall)\" = 'defaults forwarding_guest_wan forwarding_lan_wan rule_wan_Allow_DHCP_Renew");
+    expect(result.script).toContain("[ \"$(uci_sections dhcp)\" = 'dnsmasq guest host_node_1 lan odhcpd wan '");
     expect(result.script).toContain("chmod 600 /etc/config/wireless || return 1");
     expect(result.script).not.toContain("chmod 600 /etc/config/network");
   });
