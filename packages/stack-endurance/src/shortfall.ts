@@ -1,5 +1,5 @@
 import { type OrderedRing, pathSetReliability, stronglyConnectedComponents } from "@mark1russell7/collections/graph";
-import { dateOfDay, dayNumber, DEFAULT_MAX_SETS, neededParts, survivalAt, weakestBound, type CutBound, type PathOptions } from "@mark1russell7/system-stack";
+import { dateOfDay, dayNumber, DEFAULT_MAX_SETS, needsIndex, survivalAt, weakestBound, type CutBound, type PathOptions } from "@mark1russell7/system-stack";
 import { bestEndurance } from "./best.ts";
 import { caseDraws, caseStopped, enduranceOf, type CaseOptions } from "./endurance.ts";
 import type { CaseCuts, Draw, DrawEndurance, Endurance, EnduranceLayer, IsoDate, Prior, Survival } from "./layer.ts";
@@ -505,10 +505,9 @@ function stoppedMemo(caseCuts: CaseCuts, options: Pick<CaseOptions, "stack" | "d
 }
 
 /** This function gives the parts whose cut can stop a supply: the supply, and each part that it needs through the stack. */
-function supplyReach(supply: string, options: Pick<CaseOptions, "stack">): Set<string> {
-  const reach = options.stack === undefined ? new Set<string>() : neededParts(options.stack, supply);
-  reach.add(supply);
-  return reach;
+function supplyReach(supply: string, options: Pick<CaseOptions, "stack">): ReadonlySet<string> {
+  // The set of the index is shared, so the supply goes in a new set.
+  return new Set(options.stack === undefined ? [supply] : [...needsIndex(options.stack).neededParts(supply), supply]);
 }
 
 /**
@@ -579,6 +578,15 @@ function stopReadWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions,
 
 function stopCurvesWith(caseCuts: CaseCuts, draw: Draw, options: StopCurveOptions, stoppedOf: StoppedOf): StopCurves | undefined {
   return stopReadWith(caseCuts, draw, options, stoppedOf)?.curves;
+}
+
+/** This function gives the curves of each draw of a case. The curves use only the supply of a draw, so the draws of one supply share them. */
+function drawCurves(caseCuts: CaseCuts, options: StopCurveOptions, stoppedOf: StoppedOf): (draw: Draw) => StopCurves | undefined {
+  const known = new Map<string, StopCurves | undefined>();
+  return (draw) => {
+    if (!known.has(draw.supply)) known.set(draw.supply, stopCurvesWith(caseCuts, draw, options, stoppedOf));
+    return known.get(draw.supply);
+  };
 }
 
 /**
@@ -727,9 +735,10 @@ export function caseShortfall(layer: EnduranceLayer, caseCuts: CaseCuts, enduran
   const independentUpper: string[] = [];
   const bounds: CutBound[] = [];
   const stoppedOf = stoppedMemo(caseCuts, options);
+  const curvesOf = drawCurves(caseCuts, options, stoppedOf);
   for (const draw of caseDraws(layer, caseCuts, caseStopped(caseCuts, options))) {
     const held = endurance.needs[draw.need];
-    const curves = stopCurvesWith(caseCuts, draw, options, stoppedOf);
+    const curves = curvesOf(draw);
     if (held === undefined || curves === undefined) {
       unread.push(draw.need);
       continue;
@@ -1022,6 +1031,7 @@ export function caseOutlook(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
   const stopped = caseDraws(layer, caseCuts, caseStopped(caseCuts, options));
   const stoppedNeeds = new Set(stopped.map((draw) => draw.need));
   const stoppedOf = stoppedMemo(caseCuts, options);
+  const curvesOf = drawCurves(caseCuts, options, stoppedOf);
   // Each end of the bands: a cut with a band takes that end as its curve, and a cut with no band has no curve.
   const banded = caseCuts.cuts.some((cut) => cut.band !== undefined);
   const endCuts = (end: "low" | "high"): CaseCuts => ({ ...caseCuts, cuts: caseCuts.cuts.map(({ duration: _, band, ...cut }) => (band === undefined ? cut : { ...cut, duration: band[end], band })) });
@@ -1031,7 +1041,7 @@ export function caseOutlook(layer: EnduranceLayer, caseCuts: CaseCuts, options: 
   const bounds: CutBound[] = [];
   for (const draw of stopped) {
     const held = endurance.needs[draw.need];
-    const curves = stopCurvesWith(caseCuts, draw, options, stoppedOf);
+    const curves = curvesOf(draw);
     if (held === undefined || curves === undefined) {
       unread.push(draw.need);
       continue;

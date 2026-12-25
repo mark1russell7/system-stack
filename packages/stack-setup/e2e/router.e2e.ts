@@ -35,6 +35,10 @@ const ROUTER: RouterNetwork = {
     { network: "lan", start: 100, limit: 150 },
     { network: "guest", start: 10, limit: 50, leasetime: "1h" },
   ],
+  hosts: [
+    { name: "nas", network: "lan", ipaddr: "192.0.2.20", mac: ["00:00:5e:00:53:01", "00:00:5e:00:53:02"] },
+    { name: "node-1", network: "lan", ipaddr: "192.0.2.11" },
+  ],
   ulaPrefix: "fd00:db8::/48",
   zones: [
     { name: "lan", networks: ["lan"], input: "ACCEPT", output: "ACCEPT", forward: "ACCEPT" },
@@ -175,6 +179,10 @@ test("uci reads the values of the record", () => {
   assert.equal(inside(["uci", "get", "network.globals.ula_prefix"]), "fd00:db8::/48\n");
   assert.equal(inside(["uci", "get", "dhcp.guest.leasetime"]), "1h\n");
   assert.equal(inside(["uci", "get", "dhcp.wan.ignore"]), "1\n");
+  assert.equal(inside(["uci", "get", "dhcp.host_nas"]), "host\n");
+  assert.equal(inside(["uci", "show", "dhcp.host_nas.mac"]), "dhcp.host_nas.mac='00:00:5e:00:53:01' '00:00:5e:00:53:02'\n");
+  assert.equal(inside(["uci", "get", "dhcp.host_node_1"]), "domain\n");
+  assert.equal(inside(["uci", "get", "dhcp.host_node_1.ip"]), "192.0.2.11\n");
   assert.equal(inside(["uci", "get", "firewall.zone_wan.masq"]), "1\n");
   assert.equal(inside(["uci", "get", "firewall.forwarding_guest_wan.dest"]), "wan\n");
   assert.equal(inside(["uci", "get", "firewall.refuse_guest_wan_ipv4.dest_ip"]), "203.0.113.0/24\n");

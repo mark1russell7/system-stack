@@ -70,6 +70,8 @@ Up to collections 0.12.4, the Shannon expansion of 16 cuts had 17662 steps, and 
 - In the freeze of 57 jobs, the window cut 2 jobs of run 46253402869. The rest of that run had a lone job of the Xeon 6975P-C, and the cover did not block it at 1.05 times. A replay of the full records of the 10 runs blocks the same runs with and without the cover.
 - A job at the ceiling is a group of its own. A job with a no read is not in a group, so its value does not keep a group within.
 - With the variable `GATE_RECORD_DIR`, the read also writes a gate record (`gate-run/1`) to that folder. The record has the value and the limit of the group that is the nearest to its limit (`recordCases`).
+- The job `read` of `bench.yml` sets this variable with the shared action `gate-record`, and it uploads the record as the artifact `gate-run-read-bench-0`. A run that blocks keeps its record too.
+- `bench.yml` also starts one time each week on `main`. That run reports and does not block. Thus a reader of the artifacts of `main` finds a record of the current code.
 - Each job keeps its own outcome against the limit of one job. The report gives it in the column "Gate of the job alone". The gate of the run reads the groups.
 - The report shows each group with a lowest value in the margin of its limit: above the worst value of the freeze. Such a group is slower than each value of the freeze. It also shows each group with a job beyond the limit of one job.
 - A commit can change the timed code, and the rule of one job can give beyond. In that case, read the table of groups before the merge.

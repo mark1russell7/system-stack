@@ -1,7 +1,7 @@
 /**
  * The network of an OpenWrt router as data, and the UCI steps that make it.
  *
- * - A record of the router names its bridges, its interfaces, its DHCP pools, its firewall zones and its Wi-Fi.
+ * - A record of the router names its bridges, its interfaces, its DHCP pools, its hosts, its firewall zones and its Wi-Fi.
  * - `routerSteps` gives one whole UCI step for each config: `network`, `dhcp`, `firewall` and, with a radio, `wireless`.
  *   A whole step removes each other section, so the sections of the image go away.
  * - `routerFaults` gives the faults of a record before the steps exist.
@@ -50,6 +50,21 @@ export interface RouterDhcp {
   readonly limit: number;
   /** The time of a lease, in the form of UCI. The default is `12h`. */
   readonly leasetime?: string | undefined;
+}
+
+/** A host on a static interface of the router, with its address and its DNS name. */
+export interface RouterHost {
+  /** The name of the host in the local domain: a DNS label of small letters, digits and `-`. */
+  readonly name: string;
+  /** The name of the static interface of the host. */
+  readonly network: string;
+  /** The IPv4 address of the host, for example `192.0.2.11`. */
+  readonly ipaddr: string;
+  /**
+   * The MAC addresses of the host, for example `00:00:5e:00:53:01`. DHCP then always gives the address to the host.
+   * A host with no MAC address sets its address itself, and the router gives only its DNS name.
+   */
+  readonly mac?: readonly string[] | undefined;
 }
 
 /** A zone of the firewall. */
@@ -117,6 +132,8 @@ export interface RouterNetwork {
   readonly bridges?: readonly RouterBridge[] | undefined;
   readonly interfaces: readonly RouterInterface[];
   readonly dhcp?: readonly RouterDhcp[] | undefined;
+  /** The hosts with a fixed address. The router gives the address of each name in the local domain. */
+  readonly hosts?: readonly RouterHost[] | undefined;
   /** The local domain of DNS. The default is `lan`. */
   readonly domain?: string | undefined;
   /** The DNS servers that the router asks. With no server, it asks the servers of the link. */
@@ -146,10 +163,11 @@ export type RouterCode = (typeof ROUTER_CODES)[number];
  * A fault of a router network. `at` is the kind and the name of the record, for example `zone.lan`.
  *
  * - `router-name`: a name does not have its form.
- * - `router-twice`: two records of one kind have one name.
- * - `router-reference`: a record names a bridge, an interface, a zone or a radio that the network does not have.
+ * - `router-twice`: two records of one kind have one name. Or two hosts have one address or one MAC address, or a host has the address of the router.
+ * - `router-reference`: a record names a bridge, an interface, a zone or a radio that the network does not have. Or a host with a MAC address is on an interface with no DHCP pool.
  * - `router-address`: a static interface has no address or netmask, a DHCP pool is not on a static interface, or a number is not valid.
  *   Or a network behind a zone does not have the form of a network with its prefix length.
+ *   Or a host is not on a static interface, or its address or its MAC address does not have its form.
  * - `router-zone`: an interface is in two zones, or in no zone.
  * - `router-key`: a Wi-Fi network with a key has no key, a key does not read a variable, or an open network has a key.
  */
@@ -166,6 +184,9 @@ const DEVICE_FORM = /^[A-Za-z0-9_.@-]+$/;
 const NETWORK4_FORM = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.|(?=\/))){4}(?<!\.)\/(?:3[0-2]|[12]?\d)$/;
 /** The form of an IPv6 network, for example `2001:db8::/32`. */
 const NETWORK6_FORM = /^[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}\/(?:12[0-8]|1[01]\d|[1-9]?\d)$/;
+/** The form of a DNS label in small letters, for example `node-1`. */
+const HOST_FORM = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const MAC_FORM = /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/;
 const ZONE_NAME_MAX = 11;
 /** The names of the sections that the steps make in the configs `network` and `dhcp`. */
 const RESERVED: readonly string[] = ["loopback", "globals", "dnsmasq", "odhcpd"];
@@ -174,6 +195,16 @@ const RESERVED: readonly string[] = ["loopback", "globals", "dnsmasq", "odhcpd"]
 function readsVariable(text: SetupText): boolean {
   const isRead = (part: string | VariableRead): boolean => typeof part !== "string";
   return typeof text === "string" ? false : Array.isArray(text) ? (text as readonly (string | VariableRead)[]).some(isRead) : true;
+}
+
+/** This function gives the name of the UCI section of a host. */
+function hostSection(host: RouterHost): string {
+  return sectionName("host", host.name);
+}
+
+/** This function gives the MAC addresses of a host in small letters. */
+function hostMacs(host: RouterHost): string[] {
+  return (host.mac ?? []).map((mac) => mac.toLowerCase());
 }
 
 /** This function gives the faults of a router network. A network with no fault gives steps that UCI accepts. The function is pure. */
@@ -232,6 +263,28 @@ export function routerFaults(router: RouterNetwork): RouterFault[] {
     pools.add(pool.network);
     if (!(Number.isInteger(pool.start) && pool.start >= 1)) error("router-address", at, `The start ${String(pool.start)} is not an integer of 1 or more.`);
     if (!(Number.isInteger(pool.limit) && pool.limit >= 1)) error("router-address", at, `The limit ${String(pool.limit)} is not an integer of 1 or more.`);
+  }
+  unique("host", router.hosts ?? [], HOST_FORM);
+  // The owner of each address and of each MAC address: dnsmasq gives one address to one host.
+  const owners = new Map(router.interfaces.flatMap((item): [string, string][] => (item.ipaddr === undefined ? [] : [[item.ipaddr, `The interface "${item.name}"`]])));
+  for (const host of router.hosts ?? []) {
+    const at = `host.${host.name}`;
+    const own = (value: string, what: string): void => {
+      const owner = owners.get(value);
+      if (owner !== undefined) error("router-twice", at, `${owner} and the host "${host.name}" have the ${what} "${value}".`);
+      else owners.set(value, `The host "${host.name}"`);
+    };
+    if (interfaces.has(hostSection(host))) error("router-name", at, `The steps make a section "${hostSection(host)}" for the host, and an interface has that name.`);
+    if (!interfaces.has(host.network)) error("router-reference", at, `The host "${host.name}" is on "${host.network}", and the network has no such interface.`);
+    else if (!statics.has(host.network)) error("router-address", at, `The host "${host.name}" is on "${host.network}", and that interface is not static.`);
+    else if (host.mac !== undefined && !pools.has(host.network)) error("router-reference", at, `The host "${host.name}" has a MAC address, and its interface "${host.network}" has no DHCP pool.`);
+    if (NETWORK4_FORM.test(`${host.ipaddr}/32`)) own(host.ipaddr, "address");
+    else error("router-address", at, `The address "${host.ipaddr}" of the host "${host.name}" does not have the form of an IPv4 address.`);
+    if (host.mac?.length === 0) error("router-address", at, `The list of the MAC addresses of the host "${host.name}" is empty.`);
+    for (const mac of hostMacs(host)) {
+      if (MAC_FORM.test(mac)) own(mac, "MAC address");
+      else error("router-address", at, `The MAC address "${mac}" of the host "${host.name}" does not have its form, for example "00:00:5e:00:53:01".`);
+    }
   }
   const zoneOf = new Map<string, string>();
   for (const zone of router.zones) {
@@ -396,6 +449,12 @@ export function routerSteps(router: RouterNetwork, options: RouterStepOptions = 
         ra: v6,
       });
     }),
+    // A `host` section is a fixed lease, and `dns` adds its name. A `domain` section is only a name with its address.
+    ...(router.hosts ?? []).map((host) =>
+      host.mac === undefined
+        ? section(hostSection(host), "domain", { name: host.name, ip: host.ipaddr })
+        : section(hostSection(host), "host", { name: host.name, ip: host.ipaddr, dns: "1" }, { mac: hostMacs(host) }),
+    ),
   ];
   const zones = new Map(router.zones.map((zone) => [zone.name, zone] as const));
   const firewall: UciSection[] = [

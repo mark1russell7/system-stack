@@ -1,5 +1,5 @@
 import type { Fault, FaultLevel } from "./check.ts";
-import { neededParts, partsById, type Stack } from "./stack.ts";
+import { needsIndex, partsById, type Stack } from "./stack.ts";
 
 // The reach check: each part of a kind names the layers below it. A risk query sees only the parts that the records have.
 // Thus a host with no record of its power or its site has no single point of failure at those layers, also when it has one.
@@ -67,12 +67,13 @@ export function checkReach(stack: Stack, rules: readonly ReachRule[]): ReachFaul
   const byKind = new Map<string, ReachRule[]>();
   for (const rule of rules) byKind.set(rule.kind, [...(byKind.get(rule.kind) ?? []), rule]);
   const parts = partsById(stack);
+  const needs = needsIndex(stack);
   const faults: ReachFault[] = [];
   for (const [id, part] of parts) {
     const kindRules = byKind.get(part.kind);
     if (kindRules === undefined) continue;
     const kinds = new Set<string>();
-    for (const needed of neededParts(stack, id)) {
+    for (const needed of needs.neededParts(id)) {
       const kind = parts.get(needed)?.kind;
       if (kind !== undefined) kinds.add(kind);
     }

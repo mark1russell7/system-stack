@@ -1,5 +1,6 @@
 import { SAMPLE_STACK, STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
 import fc from "fast-check";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkRisk } from "./check.ts";
 import { deliveryOrder, pathsFor, type DeliveryOptions, type DeliveryOrder } from "./delivery.ts";
@@ -27,6 +28,31 @@ function order(layer: RiskLayer, stack: Stack, options: DeliveryOptions = {}, pa
 
 const names = (result: Exact): string[] => result.steps.map((step) => step.path);
 const path = (id: string, needs: readonly string[], more: Partial<DeliveryPath> = {}): DeliveryPath => ({ id, for: "message", needs, ...more });
+
+describe("the text of the paths in the README", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const section = /^## The order of the paths of a message\n(.*?)^## /msu.exec(readme)?.[1] ?? "";
+
+  it("names no part of one application, so each application can use it", () => {
+    expect(section).toContain("deliveryOrder(layer, stack");
+    expect(section.match(/alert\w*/giu)).toBeNull();
+  });
+
+  it("shows the order that the function gives for the records of the example", () => {
+    const needs = [{ any: ["program-home", "program-cloud"] }, { any: ["push", "call"] }, "phone", "reader"];
+    const stack: Stack = { ...SAMPLE_STACK, parts: [...SAMPLE_STACK.parts, { id: "message", kind: "function", needs }] };
+    const paths = [
+      path("push-cloud", ["program-cloud", "push", "phone", "reader"], { cost: 0 }),
+      path("push-home", ["program-home", "push", "phone", "reader"], { cost: 0 }),
+      path("call-home", ["program-home", "call", "phone", "reader"], { cost: 0.02 }),
+    ];
+    const result = order({ ...SAMPLE_RISK, paths }, stack);
+    const shown = [...section.matchAll(/\{ path: "([^"]+)", start: 0, timeout: 0, alone: ([\d.]+), given: ([\d.]+), after: ([\d.]+) \}/gu)];
+    expect(shown.map((match) => match.slice(1))).toEqual(result.steps.map((step) => [step.path, String(step.alone), String(step.given), String(step.after)]));
+    expect(section).toContain(`chance: ${String(result.chance)}, low: ${String(result.low)}, high: ${String(result.high)}, cost: ${String(result.cost)}`);
+    for (const record of paths) expect(section).toContain(`{ id: "${record.id}", for: "message", needs: ${JSON.stringify(record.needs).replaceAll(",", ", ")}, cost: ${String(record.cost)} }`);
+  });
+});
 
 describe("the order of the paths", () => {
   it("puts a path with no shared part before a better path that shares its parts with the first path", () => {

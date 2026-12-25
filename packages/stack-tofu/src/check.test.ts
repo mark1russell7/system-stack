@@ -188,6 +188,30 @@ describe("the resources", () => {
     expect(codes(one({ import: "" }))).toEqual(["resource-form"]);
   });
 
+  it("reads the needs of a part the same number of times for 1 resource and for 30", () => {
+    // The part of each resource is not the part of its provider, so the gate asks for the needs of each part.
+    const reads = (count: number): number => {
+      let total = 0;
+      const services = Array.from({ length: count }, (_, at): Part => ({
+        id: `service-${String(at)}`,
+        kind: "service",
+        get needs() {
+          total += 1;
+          return ["account"];
+        },
+      }));
+      const stack: Stack = { schema: STACK_SCHEMA, parts: [{ id: "account", kind: "account" }, ...services] };
+      const layer: TofuLayer = {
+        schema: TOFU_SCHEMA,
+        providers: [{ name: "example", source: "example-org/example", part: "account" }],
+        resources: services.map(({ id }) => ({ part: id, type: "example_item", name: id, cost: 0 })),
+      };
+      expect(checkTofu(layer, stack, { budgets: [{ part: "account", hardLimit: 0 }] })).toEqual([]);
+      return total / count;
+    };
+    expect(reads(30)).toBe(reads(1));
+  });
+
   it("accepts an import id with each character", () => {
     expect(codes(one({ import: "projects/a/zones/b/${c}" }))).toEqual([]);
   });

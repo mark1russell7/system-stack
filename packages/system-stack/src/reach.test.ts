@@ -113,6 +113,20 @@ describe("checkReach", () => {
     );
   });
 
+  it("reads the needs of each part one time, for each count of parts", () => {
+    let reads = 0;
+    const parts = Array.from({ length: 40 }, (_, at): Part => ({
+      id: `h-${String(at)}`,
+      kind: "host",
+      get needs() {
+        reads += 1;
+        return at === 0 ? [] : [`h-${String(at - 1)}`];
+      },
+    }));
+    expect(checkReach(stack(parts), [hostRule])).toHaveLength(80);
+    expect(reads).toBe(parts.length);
+  });
+
   it("lets a known/1 entry hold one layer of one part", () => {
     const value = stack([{ id: "h", kind: "host" }]);
     const known = [{ code: "reach-missing", at: "h", other: "site", reason: "The site is not recorded yet.", until: "2026-12-13" }];
