@@ -1,5 +1,13 @@
 # @mark1russell7/stack-risk
 
+## 0.2.31
+
+### Patch Changes
+
+- 865cfcc: The text of the paths of a message in the README and in the doc comment of `deliveryOrder` names no part of one application. The example adds its own function to the sample stack. A test holds the text and the printed order.
+- Updated dependencies [865cfcc]
+  - @mark1russell7/system-stack@0.1.27
+
 ## 0.2.30
 
 ### Patch Changes
