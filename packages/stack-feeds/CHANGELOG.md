@@ -1,5 +1,11 @@
 # @mark1russell7/stack-feeds
 
+## 0.1.24
+
+### Patch Changes
+
+- f882c89: The range of each package of this repository in `dependencies` is a caret range (`^`), and not one exact version. An app that installs two packages of this repository can then get one copy of a shared package.
+
 ## 0.1.23
 
 ### Patch Changes
