@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/stack-setup",
-  "version": "0.6.5",
+  "version": "0.6.6",
   "description": "The setup inside a host from the records of a system stack: typed steps, their order from the needs, a gate, a POSIX shell script that checks before it changes, and a WinGet configuration file for Windows. An add-on of system-stack.",
   "license": "MIT",
   "repository": {

@@ -1,5 +1,13 @@
 # @mark1russell7/stack-endurance
 
+## 0.8.48
+
+### Patch Changes
+
+- 865cfcc: `checkReach`, `checkTofu` and `caseShortfall` read the needs of a stack one time, from `needsIndex`. Before, each part, resource or draw read the needs of all the parts again. The draws of one supply also share the curves of the stop in `caseShortfall` and `caseOutlook`. The results are the same.
+- Updated dependencies [865cfcc]
+  - @mark1russell7/system-stack@0.1.27
+
 ## 0.8.47
 
 ### Patch Changes

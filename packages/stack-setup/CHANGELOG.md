@@ -1,5 +1,13 @@
 # @mark1russell7/stack-setup
 
+## 0.6.6
+
+### Patch Changes
+
+- 865cfcc: A router network can name its hosts (`hosts` of `RouterNetwork`, the type `RouterHost`). A host with MAC addresses gets a fixed DHCP lease and a DNS name. A host with none gets only a DNS name. `routerFaults` refuses a name, an address or a MAC address that is wrong or that comes two times.
+- Updated dependencies [865cfcc]
+  - @mark1russell7/system-stack@0.1.27
+
 ## 0.6.5
 
 ### Patch Changes
