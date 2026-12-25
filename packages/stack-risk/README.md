@@ -309,12 +309,12 @@ For one copy or more, the result is equal to `sendChance` of [`@mark1russell7/al
 
 ## The order of the paths of a message
 
-A message can have more than one path to its reader: a push message, a call, a second carrier or a radio. The field `paths` of a layer has one record for each path. `deliveryOrder(layer, stack, part, options)` gives the order of the tries.
+A message can have more than one path to its reader: a push message, a call, a second carrier or a radio. The field `paths` of a layer has one record for each path. `deliveryOrder(layer, stack, part, options)` gives the order of the tries. The function knows no application: each application gives its own paths and the `id` of its own function.
 
 | Field of a path | What it is |
 | --- | --- |
 | `id` | The `id` of the path. |
-| `for` | The `id` of the part that the path serves, for example the function "an alert gets to its reader". |
+| `for` | The `id` of the part that the path serves, for example the function "a message gets to its reader". |
 | `needs` | The needs of the path from the sender to the reader. The path works when each one holds. |
 | `cost` | The cost of one message, from 0. Each path of a layer uses one currency. |
 | `capacity` | The largest message in bytes. A path without it has no limit. |
@@ -326,17 +326,25 @@ The health of a path is not in its record. It comes from the chance of each part
 
 ```ts
 import { deliveryOrder, SAMPLE_RISK, type RiskLayer } from "@mark1russell7/stack-risk";
-import { SAMPLE_STACK } from "@mark1russell7/system-stack";
+import { SAMPLE_STACK, type Stack } from "@mark1russell7/system-stack";
 
+// The function of your application. The rest of the sample stays.
+const stack: Stack = {
+  ...SAMPLE_STACK,
+  parts: [
+    ...SAMPLE_STACK.parts,
+    { id: "message", kind: "function", name: "A message gets to its reader", needs: [{ any: ["program-home", "program-cloud"] }, { any: ["push", "call"] }, "phone", "reader"] },
+  ],
+};
 const layer: RiskLayer = {
   ...SAMPLE_RISK,
   paths: [
-    { id: "push-cloud", for: "alert", needs: ["program-cloud", "push", "phone", "reader"], cost: 0 },
-    { id: "push-home", for: "alert", needs: ["program-home", "push", "phone", "reader"], cost: 0 },
-    { id: "call-home", for: "alert", needs: ["program-home", "call", "phone", "reader"], cost: 0.02 },
+    { id: "push-cloud", for: "message", needs: ["program-cloud", "push", "phone", "reader"], cost: 0 },
+    { id: "push-home", for: "message", needs: ["program-home", "push", "phone", "reader"], cost: 0 },
+    { id: "call-home", for: "message", needs: ["program-home", "call", "phone", "reader"], cost: 0.02 },
   ],
 };
-deliveryOrder(layer, SAMPLE_STACK, "alert");
+deliveryOrder(layer, stack, "message");
 // => {
 //   kind: "exact",
 //   steps: [

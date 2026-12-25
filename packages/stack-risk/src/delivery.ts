@@ -108,7 +108,7 @@ interface Try {
 }
 
 /**
- * This function gives the order of the paths of a message to one function of the system, for example "an alert gets to its reader".
+ * This function gives the order of the paths of a message to one function of the system, for example "a message gets to its reader".
  *
  * - The first path has the largest chance of delivery. Each next path has the largest chance when all the paths before it
  *   failed. Thus the failure of one path moves the paths that share its parts to a later place.
