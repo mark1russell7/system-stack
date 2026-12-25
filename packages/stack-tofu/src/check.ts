@@ -1,4 +1,4 @@
-import { neededParts, partsById, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
+import { needsIndex, partsById, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
 import { accountStates, isZeroOrMore, type Budget } from "./cost.ts";
 import { BUILTIN_PROVIDER, isBuiltin, providerAddress, resourceAddress, resourceName, resourceProvider, typeProvider, type Provider, type TofuLayer, type TofuObject } from "./layer.ts";
 import { groupFaults, layerResources } from "./groups.ts";
@@ -178,6 +178,7 @@ export function checkTofu(layer: TofuLayer, stack: Stack, options: TofuOptions =
     checkValues(provider.values, at, `the provider configuration "${address}"`, "provider", PROVIDER_META, provider.part);
   }
 
+  const needs = needsIndex(stack);
   const seen = new Set<string>();
   for (const resource of layerResources(layer)) {
     const at = resourceAddress(resource);
@@ -211,7 +212,7 @@ export function checkTofu(layer: TofuLayer, stack: Stack, options: TofuOptions =
     } else if (resource.cost === undefined) {
       error("cost-none", at, `The resource "${at}" has no planned cost. A cost that is not known is not 0: give the cost of a month, or 0 for a resource with no price.`, more);
     }
-    if (provider !== undefined && provider.part !== resource.part && parts.has(resource.part) && parts.has(provider.part) && !neededParts(stack, resource.part).has(provider.part)) {
+    if (provider !== undefined && provider.part !== resource.part && parts.has(resource.part) && parts.has(provider.part) && !needs.neededParts(resource.part).has(provider.part)) {
       add(
         "warning",
         "provider-need",

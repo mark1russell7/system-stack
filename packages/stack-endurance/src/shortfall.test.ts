@@ -85,6 +85,26 @@ describe("yearChance", () => {
 });
 
 describe("caseShortfall", () => {
+  it("reads the needs of the stack the same number of times for 1 draw and for 20 draws of one supply", () => {
+    const reads = (count: number): number => {
+      let total = 0;
+      const parts = SAMPLE_ENDURANCE_STACK.parts.map(({ needs, ...part }) => ({
+        ...part,
+        get needs() {
+          total += 1;
+          return needs;
+        },
+      }));
+      const layer: EnduranceLayer = { ...SAMPLE_ENDURANCE, draws: Array.from({ length: count }, (_, at) => ({ ...DRINK, need: `need-${String(at)}` })) };
+      const plain = { stack: SAMPLE_ENDURANCE_STACK, at: AT };
+      const endurance = enduranceOf(layer, storm, plain);
+      expect(caseShortfall(layer, storm, endurance, { ...plain, stack: { ...SAMPLE_ENDURANCE_STACK, parts } })).toEqual(caseShortfall(layer, storm, endurance, plain));
+      return total;
+    };
+    expect(reads(1)).toBeGreaterThan(0);
+    expect(reads(20)).toBe(reads(1));
+  });
+
   it("gives the user-days of each level in one storm", () => {
     const shortfall = caseShortfall(SAMPLE_ENDURANCE, storm, enduranceOf(SAMPLE_ENDURANCE, storm, { at: AT }));
     expect(shortfall.unread).toEqual([]);
