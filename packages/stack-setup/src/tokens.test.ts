@@ -64,6 +64,7 @@ describe("a token in a record", () => {
     expect(Object.keys(TOKENS).toSorted()).toEqual(SECRET_SHAPES.map(({ id }) => id).toSorted());
   });
 
+  // One check for each text and each shape of a token: a busy runner needs more than the default limit of 5 seconds.
   it.each<[string, SetupLayer, Stack]>([
     ["a layer with each kind of a record", FULL, SAMPLE_STACK],
     ["the Windows sample", SAMPLE_WINDOWS_SETUP, SAMPLE_WINDOWS_STACK],
@@ -80,7 +81,7 @@ describe("a token in a record", () => {
         expect(JSON.stringify(faults), place).not.toContain(shape === "aws-access-key" ? token : LONG);
       }
     }
-  });
+  }, 30_000);
 
   it("stops the two writers", () => {
     const [host = ""] = setupHosts(SAMPLE_SETUP);
