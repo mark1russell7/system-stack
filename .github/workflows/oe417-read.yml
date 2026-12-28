@@ -37,12 +37,12 @@ jobs:
         with:
           persist-credentials: false
       # The pnpm version comes from "packageManager" in package.json
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@b7155a3633c8412450706a6074830f2b1028cd45 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@979c660d33ffb06dfe73e2164d3db4e96887b8ee # main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           cache: pnpm
-      - uses: mark1russell7/template/.github/actions/pnpm-install@b7155a3633c8412450706a6074830f2b1028cd45 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@979c660d33ffb06dfe73e2164d3db4e96887b8ee # main
       - name: Install pdftotext
         run: |
           sudo apt-get update
