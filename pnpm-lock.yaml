@@ -275,10 +275,10 @@ importers:
         version: 0.12.8(@opentelemetry/context-async-hooks@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/core@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/resources@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-logs@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/semantic-conventions@1.45.0)(zod@4.6.7)
       '@mark1russell7/linear':
         specifier: ^0.1.3
-        version: 0.1.8
+        version: 0.1.9
       '@mark1russell7/rational':
         specifier: ^0.1.3
-        version: 0.1.7
+        version: 0.1.8
       '@mark1russell7/rigor-generators':
         specifier: ^0.2.4
         version: 0.2.10
@@ -621,13 +621,13 @@ importers:
     dependencies:
       '@mark1russell7/interval':
         specifier: ^0.1.1
-        version: 0.1.2
+        version: 0.1.3
       '@mark1russell7/quantity':
         specifier: ^0.5.2
         version: 0.5.4(zod@4.6.7)
       '@mark1russell7/rational':
         specifier: ^0.1.3
-        version: 0.1.7
+        version: 0.1.8
       '@mark1russell7/strategy-search':
         specifier: ^0.1.4
         version: 0.1.8
@@ -1149,16 +1149,16 @@ packages:
     resolution: {integrity: sha512-s/jo9l4FWYX8JlFoQv9bMyipisrtUaYRLNmp5zzAXUy/lwtVskO9TwCX/qhpypx99Rhveo0+APzebHVo4onE/w==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/integer@0.1.3':
-    resolution: {integrity: sha512-KakhISvwK/Q5NG8t7W+4kcyvaGZlHLIbHUeE4FgSMaIhYiK7kr8xzdu3iZEekNf20HuNXnXYRJPUmGHf1JfyyQ==}
+  '@mark1russell7/integer@0.1.4':
+    resolution: {integrity: sha512-Z/trlH7R+OTOzufQJTlStXAu8zIHOouHIpEak1YVzERCdcLv5MjwQ6KIP+5AiUXYEMShstTGqsOBb7URNVHDIQ==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/interval@0.1.2':
-    resolution: {integrity: sha512-E3VP9je2SLJGT9kA/y2RWwWfQYvhG5ybmKYHIKFoih+nYOLIHFpZ7Cmg8e1hCOuVriT+NqGycwOyRUoo/2WNmQ==}
+  '@mark1russell7/interval@0.1.3':
+    resolution: {integrity: sha512-tkr7/xiiQOEZtneuYbw6YYTbgKPetRPM2OyVgTCNlwNT1n8lFPlYvZmPDSNP+vGk1huHPieAeJNnrUnYLYk8YA==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/linear@0.1.8':
-    resolution: {integrity: sha512-t4CHgjjJpEmpLTos2MpCRyYb9LhC8Zq2WhM1hu4nbdWiEz8ZKolJgskb4pNYMOp+/VRohB/VYn94PkkpresTbA==}
+  '@mark1russell7/linear@0.1.9':
+    resolution: {integrity: sha512-lDzCA/gjFG+0fW+PGzsGmaE/vLLe5D0cBxofOTims4VnQ0VG5IJ6UYDbUmM+0oRJUdlkS2ExB6wbPcY+DpRoUQ==}
     engines: {node: '>=22'}
 
   '@mark1russell7/market@0.12.7':
@@ -1266,8 +1266,8 @@ packages:
       zod:
         optional: true
 
-  '@mark1russell7/rational@0.1.7':
-    resolution: {integrity: sha512-gZi/dKLnrGs/kjP7uLLwq+RUq8rHMcQ+N6aBU581bwGPopWCYtoSrGVTdaunnfC4VkzbOiCXVOaSCBltoREfFQ==}
+  '@mark1russell7/rational@0.1.8':
+    resolution: {integrity: sha512-8WAZnyyGL7dKw6lrnUvS6JfZVi2DwAcmMvxodHeVNTxHYFM7LYVOjXx0dUwpCoiG5OIfaml5ePN6WbQ5kHFXXw==}
     engines: {node: '>=22'}
 
   '@mark1russell7/rigor-bench@0.3.38':
@@ -2931,7 +2931,7 @@ snapshots:
       '@mark1russell7/algebra': 0.9.18(zod@4.6.7)
       '@mark1russell7/collections': 0.11.6(zod@4.6.7)
       '@mark1russell7/geo': 0.5.31(@opentelemetry/context-async-hooks@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/core@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/resources@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-logs@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/semantic-conventions@1.45.0)(zod@4.6.7)
-      '@mark1russell7/interval': 0.1.2
+      '@mark1russell7/interval': 0.1.3
       '@mark1russell7/optional': 1.10.1
       '@mark1russell7/quantity': 0.4.8(zod@4.6.7)
       '@mark1russell7/rigor-generators': 0.2.10
@@ -3141,13 +3141,16 @@ snapshots:
     dependencies:
       '@mark1russell7/text': 0.0.18
 
-  '@mark1russell7/integer@0.1.3': {}
+  '@mark1russell7/integer@0.1.4': {}
 
-  '@mark1russell7/interval@0.1.2': {}
-
-  '@mark1russell7/linear@0.1.8':
+  '@mark1russell7/interval@0.1.3':
     dependencies:
-      '@mark1russell7/rational': 0.1.7
+      '@mark1russell7/integer': 0.1.4
+      '@mark1russell7/rational': 0.1.8
+
+  '@mark1russell7/linear@0.1.9':
+    dependencies:
+      '@mark1russell7/rational': 0.1.8
 
   '@mark1russell7/market@0.12.7(@opentelemetry/context-async-hooks@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/core@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/resources@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-logs@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/semantic-conventions@1.45.0)':
     dependencies:
@@ -3205,19 +3208,19 @@ snapshots:
 
   '@mark1russell7/quantity@0.4.8(zod@4.6.7)':
     dependencies:
-      '@mark1russell7/rational': 0.1.7
+      '@mark1russell7/rational': 0.1.8
     optionalDependencies:
       zod: 4.6.7
 
   '@mark1russell7/quantity@0.5.4(zod@4.6.7)':
     dependencies:
-      '@mark1russell7/rational': 0.1.7
+      '@mark1russell7/rational': 0.1.8
     optionalDependencies:
       zod: 4.6.7
 
-  '@mark1russell7/rational@0.1.7':
+  '@mark1russell7/rational@0.1.8':
     dependencies:
-      '@mark1russell7/integer': 0.1.3
+      '@mark1russell7/integer': 0.1.4
 
   '@mark1russell7/rigor-bench@0.3.38(esbuild@0.28.2)':
     dependencies:
@@ -3258,7 +3261,7 @@ snapshots:
       '@mark1russell7/collections': 0.11.6(zod@4.6.7)
       '@mark1russell7/files': 0.0.3
       '@mark1russell7/quantity': 0.5.4(zod@4.6.7)
-      '@mark1russell7/rational': 0.1.7
+      '@mark1russell7/rational': 0.1.8
       '@mark1russell7/rigor-generators': 0.1.19
       '@mark1russell7/text': 0.0.6
     optionalDependencies:
@@ -3272,7 +3275,7 @@ snapshots:
       '@mark1russell7/algebra': 0.8.10(zod@4.6.7)
       '@mark1russell7/collections': 0.11.6(zod@4.6.7)
       '@mark1russell7/quantity': 0.4.8(zod@4.6.7)
-      '@mark1russell7/rational': 0.1.7
+      '@mark1russell7/rational': 0.1.8
       '@mark1russell7/rigor-generators': 0.1.19
       '@mark1russell7/text': 0.0.6
     optionalDependencies:
