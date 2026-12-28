@@ -6,187 +6,586 @@
 
 ## . (build/index.d.ts): names
 
-AccountState: build/check.chunk.d.ts#AccountState
-BUILTIN_PROVIDER: build/layer.chunk.d.ts#BUILTIN_PROVIDER
-Backend: build/layer.chunk.d.ts#Backend
-Budget: build/check.chunk.d.ts#Budget
-COST_LAYER_KEY: build/check.chunk.d.ts#COST_LAYER_KEY
-Copy: build/layer.chunk.d.ts#Copy
-DOCUMENT_COMMENT: build/index.d.ts#DOCUMENT_COMMENT
-DOCUMENT_FILE: build/index.d.ts#DOCUMENT_FILE
-FormUse: build/index.d.ts#FormUse
-Generated: build/index.d.ts#Generated
-Group: build/layer.chunk.d.ts#Group
-GroupParam: build/layer.chunk.d.ts#GroupParam
-GroupResource: build/layer.chunk.d.ts#GroupResource
-NAME_FORM: build/index.d.ts#NAME_FORM
-NumberUse: build/index.d.ts#NumberUse
-PATH_FORM: build/index.d.ts#PATH_FORM
-PLANNED: build/check.chunk.d.ts#PLANNED
-PLANNED_OVER: build/check.chunk.d.ts#PLANNED_OVER
-PLANNED_ROOM: build/check.chunk.d.ts#PLANNED_ROOM
-PLANNED_TOTAL: build/check.chunk.d.ts#PLANNED_TOTAL
-PLAN_CODES: build/plan.chunk.d.ts#PLAN_CODES
-PROVIDER_FORM: build/index.d.ts#PROVIDER_FORM
-PROVIDER_META: build/check.chunk.d.ts#PROVIDER_META
-PlanChange: build/plan.chunk.d.ts#PlanChange
-PlanCode: build/plan.chunk.d.ts#PlanCode
-PlanFault: build/plan.chunk.d.ts#PlanFault
-PlanOptions: build/plan.chunk.d.ts#PlanOptions
-Provider: build/layer.chunk.d.ts#Provider
-RESOURCE_META: build/check.chunk.d.ts#RESOURCE_META
-RefParts: build/index.d.ts#RefParts
-Resource: build/layer.chunk.d.ts#Resource
-SAMPLE_BUDGETS: build/index.d.ts#SAMPLE_BUDGETS
-SAMPLE_PLAN: build/index.d.ts#SAMPLE_PLAN
-SAMPLE_TOFU: build/index.d.ts#SAMPLE_TOFU
-SOURCE_FORM: build/index.d.ts#SOURCE_FORM
-TOFU_CODES: build/check.chunk.d.ts#TOFU_CODES
-TOFU_SCHEMA: build/layer.chunk.d.ts#TOFU_SCHEMA
-TYPE_FORM: build/index.d.ts#TYPE_FORM
-type TofuCode: build/check.chunk.d.ts#TofuCode
-TofuDocument: build/index.d.ts#TofuDocument
-type TofuFault: build/check.chunk.d.ts#TofuFault
-TofuLayer: build/layer.chunk.d.ts#TofuLayer
-TofuObject: build/layer.chunk.d.ts#TofuObject
-TofuOptions: build/check.chunk.d.ts#TofuOptions
-TofuPlan: build/plan.chunk.d.ts#TofuPlan
-TofuValue: build/layer.chunk.d.ts#TofuValue
-UNKNOWN_COSTS: build/check.chunk.d.ts#UNKNOWN_COSTS
-VARIABLE_TYPES: build/layer.chunk.d.ts#VARIABLE_TYPES
-VERSION_FORM: build/index.d.ts#VERSION_FORM
-ValuePath: build/index.d.ts#ValuePath
-ValueUses: build/index.d.ts#ValueUses
-Variable: build/layer.chunk.d.ts#Variable
-VariableType: build/layer.chunk.d.ts#VariableType
-accountKey: build/check.chunk.d.ts#accountKey
-accountStates: build/check.chunk.d.ts#accountStates
-budgetsByPart: build/check.chunk.d.ts#budgetsByPart
-checkPlan: build/plan.chunk.d.ts#checkPlan
-checkTofu: build/check.chunk.d.ts#checkTofu
-copyName: build/layer.chunk.d.ts#copyName
-copyResourceName: build/index.d.ts#copyResourceName
-copyResources: build/index.d.ts#copyResources
-costSpace: build/check.chunk.d.ts#costSpace
-dependsOn: build/index.d.ts#dependsOn
-documentText: build/index.d.ts#documentText
-escapeTemplate: build/index.d.ts#escapeTemplate
-evaluateCost: build/check.chunk.d.ts#evaluateCost
-firstResources: build/index.d.ts#firstResources
-generateTofu: build/index.d.ts#generateTofu
-groupFaults: build/index.d.ts#groupFaults
-isBuiltin: build/layer.chunk.d.ts#isBuiltin
-isForm: build/index.d.ts#isForm
-isList: build/index.d.ts#isList
-isObject: build/index.d.ts#isObject
-isZeroOrMore: build/check.chunk.d.ts#isZeroOrMore
-joinTofu: build/index.d.ts#joinTofu
-layerResources: build/index.d.ts#layerResources
-localAddress: build/index.d.ts#localAddress
+AccountState: .#AccountState
+BUILTIN_PROVIDER: .#BUILTIN_PROVIDER
+Backend: .#Backend
+Budget: .#Budget
+COST_LAYER_KEY: .#COST_LAYER_KEY
+Copy: .#Copy
+DOCUMENT_COMMENT: .#DOCUMENT_COMMENT
+DOCUMENT_FILE: .#DOCUMENT_FILE
+FormUse: .#FormUse
+Generated: .#Generated
+Group: .#Group
+GroupParam: .#GroupParam
+GroupResource: .#GroupResource
+NAME_FORM: .#NAME_FORM
+NumberUse: .#NumberUse
+PATH_FORM: .#PATH_FORM
+PLANNED: .#PLANNED
+PLANNED_OVER: .#PLANNED_OVER
+PLANNED_ROOM: .#PLANNED_ROOM
+PLANNED_TOTAL: .#PLANNED_TOTAL
+PLAN_CODES: .#PLAN_CODES
+PROVIDER_FORM: .#PROVIDER_FORM
+PROVIDER_META: .#PROVIDER_META
+PlanChange: .#PlanChange
+PlanCode: .#PlanCode
+PlanFault: .#PlanFault
+PlanOptions: .#PlanOptions
+Provider: .#Provider
+RESOURCE_META: .#RESOURCE_META
+RefParts: .#RefParts
+Resource: .#Resource
+SAMPLE_BUDGETS: .#SAMPLE_BUDGETS
+SAMPLE_PLAN: .#SAMPLE_PLAN
+SAMPLE_TOFU: .#SAMPLE_TOFU
+SOURCE_FORM: .#SOURCE_FORM
+TOFU_CODES: .#TOFU_CODES
+TOFU_SCHEMA: .#TOFU_SCHEMA
+TYPE_FORM: .#TYPE_FORM
+type TofuCode: .#TofuCode
+TofuDocument: .#TofuDocument
+type TofuFault: .#TofuFault
+TofuLayer: .#TofuLayer
+TofuObject: .#TofuObject
+TofuOptions: .#TofuOptions
+TofuPlan: .#TofuPlan
+TofuValue: .#TofuValue
+UNKNOWN_COSTS: .#UNKNOWN_COSTS
+VARIABLE_TYPES: .#VARIABLE_TYPES
+VERSION_FORM: .#VERSION_FORM
+ValuePath: .#ValuePath
+ValueUses: .#ValueUses
+Variable: .#Variable
+VariableType: .#VariableType
+accountKey: .#accountKey
+accountStates: .#accountStates
+budgetsByPart: .#budgetsByPart
+checkPlan: .#checkPlan
+checkTofu: .#checkTofu
+copyName: .#copyName
+copyResourceName: .#copyResourceName
+copyResources: .#copyResources
+costSpace: .#costSpace
+dependsOn: .#dependsOn
+documentText: .#documentText
+escapeTemplate: .#escapeTemplate
+evaluateCost: .#evaluateCost
+firstResources: .#firstResources
+generateTofu: .#generateTofu
+groupFaults: .#groupFaults
+isBuiltin: .#isBuiltin
+isForm: .#isForm
+isList: .#isList
+isObject: .#isObject
+isZeroOrMore: .#isZeroOrMore
+joinTofu: .#joinTofu
+layerResources: .#layerResources
+localAddress: .#localAddress
 neededParts: @mark1russell7/system-stack#neededParts (external)
-paramOf: build/index.d.ts#paramOf
-partName: build/layer.chunk.d.ts#partName
-pathText: build/index.d.ts#pathText
-plannedTotal: build/check.chunk.d.ts#plannedTotal
-providerAddress: build/layer.chunk.d.ts#providerAddress
-refOf: build/index.d.ts#refOf
-refParts: build/index.d.ts#refParts
-renderValue: build/index.d.ts#renderValue
-resourceAddress: build/layer.chunk.d.ts#resourceAddress
-resourceCycles: build/index.d.ts#resourceCycles
-resourceKey: build/check.chunk.d.ts#resourceKey
-resourceName: build/layer.chunk.d.ts#resourceName
-resourceProvider: build/layer.chunk.d.ts#resourceProvider
-resourceRefs: build/index.d.ts#resourceRefs
-resourcesByPart: build/index.d.ts#resourcesByPart
-typeProvider: build/layer.chunk.d.ts#typeProvider
-valueUses: build/index.d.ts#valueUses
-varOf: build/index.d.ts#varOf
+paramOf: .#paramOf
+partName: .#partName
+pathText: .#pathText
+plannedTotal: .#plannedTotal
+providerAddress: .#providerAddress
+refOf: .#refOf
+refParts: .#refParts
+renderValue: .#renderValue
+resourceAddress: .#resourceAddress
+resourceCycles: .#resourceCycles
+resourceKey: .#resourceKey
+resourceName: .#resourceName
+resourceProvider: .#resourceProvider
+resourceRefs: .#resourceRefs
+resourcesByPart: .#resourcesByPart
+typeProvider: .#typeProvider
+valueUses: .#valueUses
+varOf: .#varOf
 
 ## ./schema (build/schema.d.ts): names
 
-PlanParse: build/schema.d.ts#PlanParse
-TofuParse: build/schema.d.ts#TofuParse
-parsePlan: build/schema.d.ts#parsePlan
-parseTofu: build/schema.d.ts#parseTofu
-planSchema: build/schema.d.ts#planSchema
-tofuSchema: build/schema.d.ts#tofuSchema
+PlanParse: ./schema#PlanParse
+TofuParse: ./schema#TofuParse
+parsePlan: ./schema#parsePlan
+parseTofu: ./schema#parseTofu
+planSchema: ./schema#planSchema
+tofuSchema: ./schema#tofuSchema
 
 ## ./add-on (build/add-on.d.ts): names
 
-tofuAddOn: build/add-on.d.ts#tofuAddOn
+tofuAddOn: ./add-on#tofuAddOn
 
 ## ./anthropic (build/anthropic.d.ts): names
 
-ANTHROPIC_CODES: build/anthropic.d.ts#ANTHROPIC_CODES
-ANTHROPIC_ROLES: build/anthropic.d.ts#ANTHROPIC_ROLES
-ANTHROPIC_SCOPES: build/anthropic.d.ts#ANTHROPIC_SCOPES
-ANTHROPIC_SOURCE: build/anthropic.d.ts#ANTHROPIC_SOURCE
-ANTHROPIC_TOKEN_SECONDS: build/anthropic.d.ts#ANTHROPIC_TOKEN_SECONDS
-ANTHROPIC_VERSION: build/anthropic.d.ts#ANTHROPIC_VERSION
-AnthropicAccess: build/anthropic.d.ts#AnthropicAccess
-AnthropicAccount: build/anthropic.d.ts#AnthropicAccount
-AnthropicCode: build/anthropic.d.ts#AnthropicCode
-AnthropicFault: build/anthropic.d.ts#AnthropicFault
-AnthropicIssuer: build/anthropic.d.ts#AnthropicIssuer
-AnthropicMember: build/anthropic.d.ts#AnthropicMember
-AnthropicPieces: build/anthropic.d.ts#AnthropicPieces
-AnthropicResult: build/anthropic.d.ts#AnthropicResult
-AnthropicRole: build/anthropic.d.ts#AnthropicRole
-AnthropicRule: build/anthropic.d.ts#AnthropicRule
-AnthropicScope: build/anthropic.d.ts#AnthropicScope
-AnthropicSpendLimit: build/anthropic.d.ts#AnthropicSpendLimit
-AnthropicWorkspace: build/anthropic.d.ts#AnthropicWorkspace
-SAMPLE_ANTHROPIC: build/anthropic.d.ts#SAMPLE_ANTHROPIC
-anthropicFaults: build/anthropic.d.ts#anthropicFaults
-anthropicLayer: build/anthropic.d.ts#anthropicLayer
+ANTHROPIC_CODES: ./anthropic#ANTHROPIC_CODES
+ANTHROPIC_ROLES: ./anthropic#ANTHROPIC_ROLES
+ANTHROPIC_SCOPES: ./anthropic#ANTHROPIC_SCOPES
+ANTHROPIC_SOURCE: ./anthropic#ANTHROPIC_SOURCE
+ANTHROPIC_TOKEN_SECONDS: ./anthropic#ANTHROPIC_TOKEN_SECONDS
+ANTHROPIC_VERSION: ./anthropic#ANTHROPIC_VERSION
+AnthropicAccess: ./anthropic#AnthropicAccess
+AnthropicAccount: ./anthropic#AnthropicAccount
+AnthropicCode: ./anthropic#AnthropicCode
+AnthropicFault: ./anthropic#AnthropicFault
+AnthropicIssuer: ./anthropic#AnthropicIssuer
+AnthropicMember: ./anthropic#AnthropicMember
+AnthropicPieces: ./anthropic#AnthropicPieces
+AnthropicResult: ./anthropic#AnthropicResult
+AnthropicRole: ./anthropic#AnthropicRole
+AnthropicRule: ./anthropic#AnthropicRule
+AnthropicScope: ./anthropic#AnthropicScope
+AnthropicSpendLimit: ./anthropic#AnthropicSpendLimit
+AnthropicWorkspace: ./anthropic#AnthropicWorkspace
+SAMPLE_ANTHROPIC: ./anthropic#SAMPLE_ANTHROPIC
+anthropicFaults: ./anthropic#anthropicFaults
+anthropicLayer: ./anthropic#anthropicLayer
 
 ## ./tailnet (build/tailnet.d.ts): names
 
-SAMPLE_TAILNET: build/tailnet.d.ts#SAMPLE_TAILNET
-TAILNET_CODES: build/tailnet.d.ts#TAILNET_CODES
-TailnetAccess: build/tailnet.d.ts#TailnetAccess
-TailnetCode: build/tailnet.d.ts#TailnetCode
-TailnetFault: build/tailnet.d.ts#TailnetFault
-TailnetFlow: build/tailnet.d.ts#TailnetFlow
-TailnetGrant: build/tailnet.d.ts#TailnetGrant
-TailnetPolicy: build/tailnet.d.ts#TailnetPolicy
-TailnetProtocol: build/tailnet.d.ts#TailnetProtocol
-TailnetResult: build/tailnet.d.ts#TailnetResult
-TailnetTag: build/tailnet.d.ts#TailnetTag
-TailnetTest: build/tailnet.d.ts#TailnetTest
-tailnetAllows: build/tailnet.d.ts#tailnetAllows
-tailnetPolicy: build/tailnet.d.ts#tailnetPolicy
-tailnetResource: build/tailnet.d.ts#tailnetResource
-tailnetTagsOf: build/tailnet.d.ts#tailnetTagsOf
+SAMPLE_TAILNET: ./tailnet#SAMPLE_TAILNET
+TAILNET_CODES: ./tailnet#TAILNET_CODES
+TailnetAccess: ./tailnet#TailnetAccess
+TailnetCode: ./tailnet#TailnetCode
+TailnetFault: ./tailnet#TailnetFault
+TailnetFlow: ./tailnet#TailnetFlow
+TailnetGrant: ./tailnet#TailnetGrant
+TailnetPolicy: ./tailnet#TailnetPolicy
+TailnetProtocol: ./tailnet#TailnetProtocol
+TailnetResult: ./tailnet#TailnetResult
+TailnetTag: ./tailnet#TailnetTag
+TailnetTest: ./tailnet#TailnetTest
+tailnetAllows: ./tailnet#tailnetAllows
+tailnetPolicy: ./tailnet#tailnetPolicy
+tailnetResource: ./tailnet#tailnetResource
+tailnetTagsOf: ./tailnet#tailnetTagsOf
 
 ## Declarations
 
-### build/add-on.d.ts#tofuAddOn
+### .#AccountState
+export interface AccountState {
+  readonly part: string;
+  readonly resources: readonly string[];
+  readonly planned: number;
+  readonly unknown: number;
+  readonly limit?: number | undefined;
+  readonly over?: boolean | undefined;
+  readonly room?: number | undefined;
+}
+
+### .#BUILTIN_PROVIDER
+export declare const BUILTIN_PROVIDER = "terraform";
+
+### .#Backend
+export interface Backend {
+  readonly type: string;
+  readonly values?: TofuObject | undefined;
+}
+
+### .#Budget
+export interface Budget {
+  readonly part: string;
+  readonly hardLimit?: number | undefined;
+}
+
+### .#COST_LAYER_KEY
+export declare const COST_LAYER_KEY = "layer";
+
+### .#Copy
+export interface Copy {
+  readonly part: string;
+  readonly group: string;
+  readonly name?: string | undefined;
+  readonly values?: TofuObject | undefined;
+  readonly providers?: readonly string[] | undefined;
+}
+
+### .#DOCUMENT_COMMENT
+export declare const DOCUMENT_COMMENT = "The generator of @mark1russell7/stack-tofu made this file from the records of a stack. Do not edit it: change the records, and generate it again.";
+
+### .#DOCUMENT_FILE
+export declare const DOCUMENT_FILE = "main.tf.json";
+
+### .#FormUse
+export interface FormUse {
+  readonly kind: "ref" | "var" | "bad";
+  readonly path: ValuePath;
+  readonly text?: string | undefined;
+}
+
+### .#Generated
+export type Generated = {
+  readonly ok: true;
+  readonly document: TofuDocument;
+  readonly faults: readonly Fault[];
+} | {
+  readonly ok: false;
+  readonly faults: readonly Fault[];
+};
+
+### .#Group
+export interface Group {
+  readonly name: string;
+  readonly params?: readonly GroupParam[] | undefined;
+  readonly resources: readonly GroupResource[];
+}
+
+### .#GroupParam
+export interface GroupParam {
+  readonly name: string;
+  readonly default?: TofuValue | undefined;
+  readonly description?: string | undefined;
+}
+
+### .#GroupResource
+export interface GroupResource {
+  readonly name: string;
+  readonly type: string;
+  readonly provider?: string | undefined;
+  readonly values?: TofuObject | undefined;
+  readonly cost?: number | undefined;
+  readonly keep?: boolean | undefined;
+  readonly ignore?: readonly string[] | undefined;
+}
+
+### .#NAME_FORM
+export declare const NAME_FORM: RegExp;
+
+### .#NumberUse
+export interface NumberUse {
+  readonly path: ValuePath;
+  readonly value: number;
+}
+
+### .#PATH_FORM
+export declare const PATH_FORM: RegExp;
+
+### .#PLANNED
+export declare const PLANNED: Expr;
+
+### .#PLANNED_OVER
+export declare const PLANNED_OVER: Expr;
+
+### .#PLANNED_ROOM
+export declare const PLANNED_ROOM: Expr;
+
+### .#PLANNED_TOTAL
+export declare const PLANNED_TOTAL: Expr;
+
+### .#PLAN_CODES
+export declare const PLAN_CODES: readonly ["plan-format", "plan-errored", "plan-action", "plan-unknown", "plan-missing", "plan-destroy", "plan-delete", "plan-forget", "plan-import", "plan-change"];
+
+### .#PROVIDER_FORM
+export declare const PROVIDER_FORM: RegExp;
+
+### .#PROVIDER_META
+export declare const PROVIDER_META: readonly string[];
+
+### .#PlanChange
+export interface PlanChange {
+  readonly address: string;
+  readonly mode?: string | undefined;
+  readonly change: {
+    readonly actions: readonly string[];
+    readonly importing?: {
+      readonly id?: string | undefined;
+    } | null | undefined;
+  };
+}
+
+### .#PlanCode
+export type PlanCode = (typeof PLAN_CODES)[number];
+
+### .#PlanFault
+export interface PlanFault extends Fault {
+  readonly code: PlanCode;
+  readonly part?: string | undefined;
+}
+
+### .#PlanOptions
+export interface PlanOptions {
+  readonly noChange?: boolean | undefined;
+  readonly removes?: readonly string[] | undefined;
+}
+
+### .#Provider
+export interface Provider {
+  readonly name: string;
+  readonly source: string;
+  readonly version?: string | undefined;
+  readonly alias?: string | undefined;
+  readonly part: string;
+  readonly values?: TofuObject | undefined;
+}
+
+### .#RESOURCE_META
+export declare const RESOURCE_META: readonly string[];
+
+### .#RefParts
+export interface RefParts {
+  readonly address: string;
+  readonly attribute: string;
+}
+
+### .#Resource
+export interface Resource {
+  readonly part: string;
+  readonly type: string;
+  readonly name?: string | undefined;
+  readonly provider?: string | undefined;
+  readonly values?: TofuObject | undefined;
+  readonly cost?: number | undefined;
+  readonly keep?: boolean | undefined;
+  readonly ignore?: readonly string[] | undefined;
+  readonly import?: string | undefined;
+}
+
+### .#SAMPLE_BUDGETS
+export declare const SAMPLE_BUDGETS: readonly Budget[];
+
+### .#SAMPLE_PLAN
+export declare const SAMPLE_PLAN: TofuPlan;
+
+### .#SAMPLE_TOFU
+export declare const SAMPLE_TOFU: TofuLayer;
+
+### .#SOURCE_FORM
+export declare const SOURCE_FORM: RegExp;
+
+### .#TOFU_CODES
+export declare const TOFU_CODES: readonly ["version", "backend", "variable-form", "variable-duplicate", "provider-form", "provider-duplicate", "provider-source", "provider-part", "provider-value", "resource-form", "resource-duplicate", "resource-part", "provider-none", "ignore-form", "value-name", "value-meta", "value-form", "value-number", "ref-none", "var-none", "cycle", "cost-amount", "cost-none", "cost-builtin", "budget-duplicate", "budget-amount", "budget-none", "limit-none", "cost-over", "provider-need", "variable-unused", "group-form", "group-duplicate", "group-shadow", "group-none", "param-none", "param-missing", "param-unknown", "copy-provider", "group-unused", "param-unused"];
+
+### .#TOFU_SCHEMA
+export declare const TOFU_SCHEMA = "tofu/1";
+
+### .#TYPE_FORM
+export declare const TYPE_FORM: RegExp;
+
+### .#TofuCode
+export type TofuCode = (typeof TOFU_CODES)[number];
+
+### .#TofuDocument
+export type TofuDocument = TofuObject;
+
+### .#TofuFault
+export interface TofuFault extends Fault {
+  readonly code: TofuCode;
+  readonly part?: string | undefined;
+}
+
+### .#TofuLayer
+export interface TofuLayer {
+  readonly schema: typeof TOFU_SCHEMA;
+  readonly version?: string | undefined;
+  readonly backend?: Backend | undefined;
+  readonly providers?: readonly Provider[] | undefined;
+  readonly variables?: readonly Variable[] | undefined;
+  readonly resources: readonly Resource[];
+  readonly groups?: readonly Group[] | undefined;
+  readonly copies?: readonly Copy[] | undefined;
+}
+
+### .#TofuObject
+export interface TofuObject {
+  readonly [key: string]: TofuValue;
+}
+
+### .#TofuOptions
+export interface TofuOptions {
+  readonly budgets?: readonly Budget[] | undefined;
+  readonly currency?: string | undefined;
+}
+
+### .#TofuPlan
+export interface TofuPlan {
+  readonly format_version: string;
+  readonly errored?: boolean | undefined;
+  readonly resource_changes?: readonly PlanChange[] | undefined;
+}
+
+### .#TofuValue
+export type TofuValue = string | number | boolean | null | readonly TofuValue[] | TofuObject;
+
+### .#UNKNOWN_COSTS
+export declare const UNKNOWN_COSTS: Expr;
+
+### .#VARIABLE_TYPES
+export declare const VARIABLE_TYPES: readonly ["string", "number", "bool"];
+
+### .#VERSION_FORM
+export declare const VERSION_FORM: RegExp;
+
+### .#ValuePath
+export type ValuePath = readonly (string | number)[];
+
+### .#ValueUses
+export interface ValueUses {
+  readonly forms: readonly FormUse[];
+  readonly numbers: readonly NumberUse[];
+}
+
+### .#Variable
+export interface Variable {
+  readonly name: string;
+  readonly type?: VariableType | undefined;
+  readonly sensitive?: boolean | undefined;
+  readonly description?: string | undefined;
+}
+
+### .#VariableType
+export type VariableType = (typeof VARIABLE_TYPES)[number];
+
+### .#accountKey
+export declare function accountKey(part: string): string;
+
+### .#accountStates
+export declare function accountStates(layer: TofuLayer, budgets?: readonly Budget[]): AccountState[];
+
+### .#budgetsByPart
+export declare function budgetsByPart(budgets: readonly Budget[]): Map<string, Budget>;
+
+### .#checkPlan
+export declare function checkPlan(layer: TofuLayer, plan: TofuPlan, options?: PlanOptions): PlanFault[];
+
+### .#checkTofu
+export declare function checkTofu(layer: TofuLayer, stack: Stack, options?: TofuOptions): TofuFault[];
+
+### .#copyName
+export declare function copyName(copy: Copy): string;
+
+### .#copyResourceName
+export declare function copyResourceName(copy: Copy, resource: GroupResource): string;
+
+### .#copyResources
+export declare function copyResources(layer: TofuLayer): Resource[];
+
+### .#costSpace
+export declare function costSpace(layer: TofuLayer, budgets?: readonly Budget[]): Space;
+
+### .#dependsOn
+export declare function dependsOn(layer: TofuLayer, stack: Stack): Map<string, string[]>;
+
+### .#documentText
+export declare function documentText(document: TofuDocument): string;
+
+### .#escapeTemplate
+export declare function escapeTemplate(text: string): string;
+
+### .#evaluateCost
+export declare function evaluateCost(program: Expr, tree: Space, key: string): Result<unknown>;
+
+### .#firstResources
+export declare function firstResources(layer: TofuLayer): readonly Resource[];
+
+### .#generateTofu
+export declare function generateTofu(layer: TofuLayer, stack: Stack, options?: TofuOptions): Generated;
+
+### .#groupFaults
+export declare function groupFaults(layer: TofuLayer): TofuFault[];
+
+### .#isBuiltin
+export declare function isBuiltin(resource: Resource): boolean;
+
+### .#isForm
+export declare function isForm(value: TofuObject): boolean;
+
+### .#isList
+export declare function isList(value: TofuValue): value is readonly TofuValue[];
+
+### .#isObject
+export declare function isObject(value: TofuValue): value is TofuObject;
+
+### .#isZeroOrMore
+export declare function isZeroOrMore(value: number): boolean;
+
+### .#joinTofu
+export declare function joinTofu(pieces: readonly LayerPiece<TofuLayer>[]): LayerParse<TofuLayer>;
+
+### .#layerResources
+export declare function layerResources(layer: TofuLayer): readonly Resource[];
+
+### .#localAddress
+export declare function localAddress(resource: GroupResource): string;
+
+### .#paramOf
+export declare function paramOf(value: TofuObject): string | undefined;
+
+### .#partName
+export declare function partName(part: string): string;
+
+### .#pathText
+export declare function pathText(path: ValuePath): string;
+
+### .#plannedTotal
+export declare function plannedTotal(layer: TofuLayer): number;
+
+### .#providerAddress
+export declare function providerAddress(provider: Provider): string;
+
+### .#refOf
+export declare function refOf(value: TofuObject): string | undefined;
+
+### .#refParts
+export declare function refParts(ref: string): RefParts | undefined;
+
+### .#renderValue
+export declare function renderValue(value: TofuValue): TofuValue;
+
+### .#resourceAddress
+export declare function resourceAddress(resource: Resource): string;
+
+### .#resourceCycles
+export declare function resourceCycles(layer: TofuLayer, stack: Stack): string[][];
+
+### .#resourceKey
+export declare function resourceKey(address: string): string;
+
+### .#resourceName
+export declare function resourceName(resource: Resource): string;
+
+### .#resourceProvider
+export declare function resourceProvider(layer: TofuLayer, resource: Resource): Provider | undefined;
+
+### .#resourceRefs
+export declare function resourceRefs(resource: Resource): string[];
+
+### .#resourcesByPart
+export declare function resourcesByPart(layer: TofuLayer): Map<string, string[]>;
+
+### .#typeProvider
+export declare function typeProvider(type: string): string;
+
+### .#valueUses
+export declare function valueUses(value: TofuValue): ValueUses;
+
+### .#varOf
+export declare function varOf(value: TofuObject): string | undefined;
+
+### ./add-on#tofuAddOn
 export declare function tofuAddOn(options?: TofuOptions): StackJoiner<TofuLayer>;
 
-### build/anthropic.d.ts#ANTHROPIC_CODES
+### ./anthropic#ANTHROPIC_CODES
 export declare const ANTHROPIC_CODES: readonly ["anthropic-name", "anthropic-twice", "anthropic-none", "anthropic-member", "anthropic-open", "anthropic-issuer", "anthropic-token", "anthropic-amount", "anthropic-limit", "anthropic-import"];
 
-### build/anthropic.d.ts#ANTHROPIC_ROLES
+### ./anthropic#ANTHROPIC_ROLES
 export declare const ANTHROPIC_ROLES: readonly ["workspace_admin", "workspace_developer", "workspace_restricted_developer", "workspace_user"];
 
-### build/anthropic.d.ts#ANTHROPIC_SCOPES
+### ./anthropic#ANTHROPIC_SCOPES
 export declare const ANTHROPIC_SCOPES: readonly ["workspace:developer", "workspace:inference"];
 
-### build/anthropic.d.ts#ANTHROPIC_SOURCE
+### ./anthropic#ANTHROPIC_SOURCE
 export declare const ANTHROPIC_SOURCE = "anthropics/anthropic";
 
-### build/anthropic.d.ts#ANTHROPIC_TOKEN_SECONDS
+### ./anthropic#ANTHROPIC_TOKEN_SECONDS
 export declare const ANTHROPIC_TOKEN_SECONDS: {
   readonly least: number;
   readonly most: number;
 };
 
-### build/anthropic.d.ts#ANTHROPIC_VERSION
+### ./anthropic#ANTHROPIC_VERSION
 export declare const ANTHROPIC_VERSION = "~> 0.5.0";
 
-### build/anthropic.d.ts#AnthropicAccess
+### ./anthropic#AnthropicAccess
 export interface AnthropicAccess {
   readonly part: string;
   readonly organization: string | {
@@ -199,29 +598,29 @@ export interface AnthropicAccess {
   readonly rules: readonly AnthropicRule[];
 }
 
-### build/anthropic.d.ts#AnthropicAccount
+### ./anthropic#AnthropicAccount
 export interface AnthropicAccount {
   readonly name: string;
   readonly description?: string | undefined;
   readonly import?: string | undefined;
 }
 
-### build/anthropic.d.ts#AnthropicCode
+### ./anthropic#AnthropicCode
 export type AnthropicCode = (typeof ANTHROPIC_CODES)[number];
 
-### build/anthropic.d.ts#AnthropicFault
+### ./anthropic#AnthropicFault
 export interface AnthropicFault extends Fault {
   readonly code: AnthropicCode;
 }
 
-### build/anthropic.d.ts#AnthropicIssuer
+### ./anthropic#AnthropicIssuer
 export interface AnthropicIssuer {
   readonly name: string;
   readonly url: string;
   readonly import?: string | undefined;
 }
 
-### build/anthropic.d.ts#AnthropicMember
+### ./anthropic#AnthropicMember
 export interface AnthropicMember {
   readonly workspace: string;
   readonly account: string;
@@ -229,13 +628,13 @@ export interface AnthropicMember {
   readonly exists?: boolean | undefined;
 }
 
-### build/anthropic.d.ts#AnthropicPieces
+### ./anthropic#AnthropicPieces
 export interface AnthropicPieces {
   readonly provider: Provider;
   readonly resources: readonly Resource[];
 }
 
-### build/anthropic.d.ts#AnthropicResult
+### ./anthropic#AnthropicResult
 export type AnthropicResult = {
   readonly ok: true;
   readonly pieces: AnthropicPieces;
@@ -245,10 +644,10 @@ export type AnthropicResult = {
   readonly faults: readonly AnthropicFault[];
 };
 
-### build/anthropic.d.ts#AnthropicRole
+### ./anthropic#AnthropicRole
 export type AnthropicRole = (typeof ANTHROPIC_ROLES)[number];
 
-### build/anthropic.d.ts#AnthropicRule
+### ./anthropic#AnthropicRule
 export interface AnthropicRule {
   readonly name: string;
   readonly issuer: string;
@@ -262,432 +661,33 @@ export interface AnthropicRule {
   readonly import?: string | undefined;
 }
 
-### build/anthropic.d.ts#AnthropicScope
+### ./anthropic#AnthropicScope
 export type AnthropicScope = (typeof ANTHROPIC_SCOPES)[number];
 
-### build/anthropic.d.ts#AnthropicSpendLimit
+### ./anthropic#AnthropicSpendLimit
 export interface AnthropicSpendLimit {
   readonly amount: number;
   readonly period?: "daily" | "weekly" | "monthly" | undefined;
   readonly import?: string | undefined;
 }
 
-### build/anthropic.d.ts#AnthropicWorkspace
+### ./anthropic#AnthropicWorkspace
 export interface AnthropicWorkspace {
   readonly name: string;
   readonly limit?: AnthropicSpendLimit | undefined;
   readonly import?: string | undefined;
 }
 
-### build/anthropic.d.ts#SAMPLE_ANTHROPIC
+### ./anthropic#SAMPLE_ANTHROPIC
 export declare const SAMPLE_ANTHROPIC: AnthropicAccess;
 
-### build/anthropic.d.ts#anthropicFaults
+### ./anthropic#anthropicFaults
 export declare function anthropicFaults(access: AnthropicAccess): AnthropicFault[];
 
-### build/anthropic.d.ts#anthropicLayer
+### ./anthropic#anthropicLayer
 export declare function anthropicLayer(access: AnthropicAccess): AnthropicResult;
 
-### build/check.chunk.d.ts#AccountState
-export interface AccountState {
-  readonly part: string;
-  readonly resources: readonly string[];
-  readonly planned: number;
-  readonly unknown: number;
-  readonly limit?: number | undefined;
-  readonly over?: boolean | undefined;
-  readonly room?: number | undefined;
-}
-
-### build/check.chunk.d.ts#Budget
-export interface Budget {
-  readonly part: string;
-  readonly hardLimit?: number | undefined;
-}
-
-### build/check.chunk.d.ts#COST_LAYER_KEY
-export declare const COST_LAYER_KEY = "layer";
-
-### build/check.chunk.d.ts#PLANNED
-export declare const PLANNED: Expr;
-
-### build/check.chunk.d.ts#PLANNED_OVER
-export declare const PLANNED_OVER: Expr;
-
-### build/check.chunk.d.ts#PLANNED_ROOM
-export declare const PLANNED_ROOM: Expr;
-
-### build/check.chunk.d.ts#PLANNED_TOTAL
-export declare const PLANNED_TOTAL: Expr;
-
-### build/check.chunk.d.ts#PROVIDER_META
-export declare const PROVIDER_META: readonly string[];
-
-### build/check.chunk.d.ts#RESOURCE_META
-export declare const RESOURCE_META: readonly string[];
-
-### build/check.chunk.d.ts#TOFU_CODES
-export declare const TOFU_CODES: readonly ["version", "backend", "variable-form", "variable-duplicate", "provider-form", "provider-duplicate", "provider-source", "provider-part", "provider-value", "resource-form", "resource-duplicate", "resource-part", "provider-none", "ignore-form", "value-name", "value-meta", "value-form", "value-number", "ref-none", "var-none", "cycle", "cost-amount", "cost-none", "cost-builtin", "budget-duplicate", "budget-amount", "budget-none", "limit-none", "cost-over", "provider-need", "variable-unused", "group-form", "group-duplicate", "group-shadow", "group-none", "param-none", "param-missing", "param-unknown", "copy-provider", "group-unused", "param-unused"];
-
-### build/check.chunk.d.ts#TofuCode
-export type TofuCode = (typeof TOFU_CODES)[number];
-
-### build/check.chunk.d.ts#TofuFault
-export interface TofuFault extends Fault {
-  readonly code: TofuCode;
-  readonly part?: string | undefined;
-}
-
-### build/check.chunk.d.ts#TofuOptions
-export interface TofuOptions {
-  readonly budgets?: readonly Budget[] | undefined;
-  readonly currency?: string | undefined;
-}
-
-### build/check.chunk.d.ts#UNKNOWN_COSTS
-export declare const UNKNOWN_COSTS: Expr;
-
-### build/check.chunk.d.ts#accountKey
-export declare function accountKey(part: string): string;
-
-### build/check.chunk.d.ts#accountStates
-export declare function accountStates(layer: TofuLayer, budgets?: readonly Budget[]): AccountState[];
-
-### build/check.chunk.d.ts#budgetsByPart
-export declare function budgetsByPart(budgets: readonly Budget[]): Map<string, Budget>;
-
-### build/check.chunk.d.ts#checkTofu
-export declare function checkTofu(layer: TofuLayer, stack: Stack, options?: TofuOptions): TofuFault[];
-
-### build/check.chunk.d.ts#costSpace
-export declare function costSpace(layer: TofuLayer, budgets?: readonly Budget[]): Space;
-
-### build/check.chunk.d.ts#evaluateCost
-export declare function evaluateCost(program: Expr, tree: Space, key: string): Result<unknown>;
-
-### build/check.chunk.d.ts#isZeroOrMore
-export declare function isZeroOrMore(value: number): boolean;
-
-### build/check.chunk.d.ts#plannedTotal
-export declare function plannedTotal(layer: TofuLayer): number;
-
-### build/check.chunk.d.ts#resourceKey
-export declare function resourceKey(address: string): string;
-
-### build/index.d.ts#DOCUMENT_COMMENT
-export declare const DOCUMENT_COMMENT = "The generator of @mark1russell7/stack-tofu made this file from the records of a stack. Do not edit it: change the records, and generate it again.";
-
-### build/index.d.ts#DOCUMENT_FILE
-export declare const DOCUMENT_FILE = "main.tf.json";
-
-### build/index.d.ts#FormUse
-export interface FormUse {
-  readonly kind: "ref" | "var" | "bad";
-  readonly path: ValuePath;
-  readonly text?: string | undefined;
-}
-
-### build/index.d.ts#Generated
-export type Generated = {
-  readonly ok: true;
-  readonly document: TofuDocument;
-  readonly faults: readonly Fault[];
-} | {
-  readonly ok: false;
-  readonly faults: readonly Fault[];
-};
-
-### build/index.d.ts#NAME_FORM
-export declare const NAME_FORM: RegExp;
-
-### build/index.d.ts#NumberUse
-export interface NumberUse {
-  readonly path: ValuePath;
-  readonly value: number;
-}
-
-### build/index.d.ts#PATH_FORM
-export declare const PATH_FORM: RegExp;
-
-### build/index.d.ts#PROVIDER_FORM
-export declare const PROVIDER_FORM: RegExp;
-
-### build/index.d.ts#RefParts
-export interface RefParts {
-  readonly address: string;
-  readonly attribute: string;
-}
-
-### build/index.d.ts#SAMPLE_BUDGETS
-export declare const SAMPLE_BUDGETS: readonly Budget[];
-
-### build/index.d.ts#SAMPLE_PLAN
-export declare const SAMPLE_PLAN: TofuPlan;
-
-### build/index.d.ts#SAMPLE_TOFU
-export declare const SAMPLE_TOFU: TofuLayer;
-
-### build/index.d.ts#SOURCE_FORM
-export declare const SOURCE_FORM: RegExp;
-
-### build/index.d.ts#TYPE_FORM
-export declare const TYPE_FORM: RegExp;
-
-### build/index.d.ts#TofuDocument
-export type TofuDocument = TofuObject;
-
-### build/index.d.ts#VERSION_FORM
-export declare const VERSION_FORM: RegExp;
-
-### build/index.d.ts#ValuePath
-export type ValuePath = readonly (string | number)[];
-
-### build/index.d.ts#ValueUses
-export interface ValueUses {
-  readonly forms: readonly FormUse[];
-  readonly numbers: readonly NumberUse[];
-}
-
-### build/index.d.ts#copyResourceName
-export declare function copyResourceName(copy: Copy, resource: GroupResource): string;
-
-### build/index.d.ts#copyResources
-export declare function copyResources(layer: TofuLayer): Resource[];
-
-### build/index.d.ts#dependsOn
-export declare function dependsOn(layer: TofuLayer, stack: Stack): Map<string, string[]>;
-
-### build/index.d.ts#documentText
-export declare function documentText(document: TofuDocument): string;
-
-### build/index.d.ts#escapeTemplate
-export declare function escapeTemplate(text: string): string;
-
-### build/index.d.ts#firstResources
-export declare function firstResources(layer: TofuLayer): readonly Resource[];
-
-### build/index.d.ts#generateTofu
-export declare function generateTofu(layer: TofuLayer, stack: Stack, options?: TofuOptions): Generated;
-
-### build/index.d.ts#groupFaults
-export declare function groupFaults(layer: TofuLayer): TofuFault[];
-
-### build/index.d.ts#isForm
-export declare function isForm(value: TofuObject): boolean;
-
-### build/index.d.ts#isList
-export declare function isList(value: TofuValue): value is readonly TofuValue[];
-
-### build/index.d.ts#isObject
-export declare function isObject(value: TofuValue): value is TofuObject;
-
-### build/index.d.ts#joinTofu
-export declare function joinTofu(pieces: readonly LayerPiece<TofuLayer>[]): LayerParse<TofuLayer>;
-
-### build/index.d.ts#layerResources
-export declare function layerResources(layer: TofuLayer): readonly Resource[];
-
-### build/index.d.ts#localAddress
-export declare function localAddress(resource: GroupResource): string;
-
-### build/index.d.ts#paramOf
-export declare function paramOf(value: TofuObject): string | undefined;
-
-### build/index.d.ts#pathText
-export declare function pathText(path: ValuePath): string;
-
-### build/index.d.ts#refOf
-export declare function refOf(value: TofuObject): string | undefined;
-
-### build/index.d.ts#refParts
-export declare function refParts(ref: string): RefParts | undefined;
-
-### build/index.d.ts#renderValue
-export declare function renderValue(value: TofuValue): TofuValue;
-
-### build/index.d.ts#resourceCycles
-export declare function resourceCycles(layer: TofuLayer, stack: Stack): string[][];
-
-### build/index.d.ts#resourceRefs
-export declare function resourceRefs(resource: Resource): string[];
-
-### build/index.d.ts#resourcesByPart
-export declare function resourcesByPart(layer: TofuLayer): Map<string, string[]>;
-
-### build/index.d.ts#valueUses
-export declare function valueUses(value: TofuValue): ValueUses;
-
-### build/index.d.ts#varOf
-export declare function varOf(value: TofuObject): string | undefined;
-
-### build/layer.chunk.d.ts#BUILTIN_PROVIDER
-export declare const BUILTIN_PROVIDER = "terraform";
-
-### build/layer.chunk.d.ts#Backend
-export interface Backend {
-  readonly type: string;
-  readonly values?: TofuObject | undefined;
-}
-
-### build/layer.chunk.d.ts#Copy
-export interface Copy {
-  readonly part: string;
-  readonly group: string;
-  readonly name?: string | undefined;
-  readonly values?: TofuObject | undefined;
-  readonly providers?: readonly string[] | undefined;
-}
-
-### build/layer.chunk.d.ts#Group
-export interface Group {
-  readonly name: string;
-  readonly params?: readonly GroupParam[] | undefined;
-  readonly resources: readonly GroupResource[];
-}
-
-### build/layer.chunk.d.ts#GroupParam
-export interface GroupParam {
-  readonly name: string;
-  readonly default?: TofuValue | undefined;
-  readonly description?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#GroupResource
-export interface GroupResource {
-  readonly name: string;
-  readonly type: string;
-  readonly provider?: string | undefined;
-  readonly values?: TofuObject | undefined;
-  readonly cost?: number | undefined;
-  readonly keep?: boolean | undefined;
-  readonly ignore?: readonly string[] | undefined;
-}
-
-### build/layer.chunk.d.ts#Provider
-export interface Provider {
-  readonly name: string;
-  readonly source: string;
-  readonly version?: string | undefined;
-  readonly alias?: string | undefined;
-  readonly part: string;
-  readonly values?: TofuObject | undefined;
-}
-
-### build/layer.chunk.d.ts#Resource
-export interface Resource {
-  readonly part: string;
-  readonly type: string;
-  readonly name?: string | undefined;
-  readonly provider?: string | undefined;
-  readonly values?: TofuObject | undefined;
-  readonly cost?: number | undefined;
-  readonly keep?: boolean | undefined;
-  readonly ignore?: readonly string[] | undefined;
-  readonly import?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#TOFU_SCHEMA
-export declare const TOFU_SCHEMA = "tofu/1";
-
-### build/layer.chunk.d.ts#TofuLayer
-export interface TofuLayer {
-  readonly schema: typeof TOFU_SCHEMA;
-  readonly version?: string | undefined;
-  readonly backend?: Backend | undefined;
-  readonly providers?: readonly Provider[] | undefined;
-  readonly variables?: readonly Variable[] | undefined;
-  readonly resources: readonly Resource[];
-  readonly groups?: readonly Group[] | undefined;
-  readonly copies?: readonly Copy[] | undefined;
-}
-
-### build/layer.chunk.d.ts#TofuObject
-export interface TofuObject {
-  readonly [key: string]: TofuValue;
-}
-
-### build/layer.chunk.d.ts#TofuValue
-export type TofuValue = string | number | boolean | null | readonly TofuValue[] | TofuObject;
-
-### build/layer.chunk.d.ts#VARIABLE_TYPES
-export declare const VARIABLE_TYPES: readonly ["string", "number", "bool"];
-
-### build/layer.chunk.d.ts#Variable
-export interface Variable {
-  readonly name: string;
-  readonly type?: VariableType | undefined;
-  readonly sensitive?: boolean | undefined;
-  readonly description?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#VariableType
-export type VariableType = (typeof VARIABLE_TYPES)[number];
-
-### build/layer.chunk.d.ts#copyName
-export declare function copyName(copy: Copy): string;
-
-### build/layer.chunk.d.ts#isBuiltin
-export declare function isBuiltin(resource: Resource): boolean;
-
-### build/layer.chunk.d.ts#partName
-export declare function partName(part: string): string;
-
-### build/layer.chunk.d.ts#providerAddress
-export declare function providerAddress(provider: Provider): string;
-
-### build/layer.chunk.d.ts#resourceAddress
-export declare function resourceAddress(resource: Resource): string;
-
-### build/layer.chunk.d.ts#resourceName
-export declare function resourceName(resource: Resource): string;
-
-### build/layer.chunk.d.ts#resourceProvider
-export declare function resourceProvider(layer: TofuLayer, resource: Resource): Provider | undefined;
-
-### build/layer.chunk.d.ts#typeProvider
-export declare function typeProvider(type: string): string;
-
-### build/plan.chunk.d.ts#PLAN_CODES
-export declare const PLAN_CODES: readonly ["plan-format", "plan-errored", "plan-action", "plan-unknown", "plan-missing", "plan-destroy", "plan-delete", "plan-forget", "plan-import", "plan-change"];
-
-### build/plan.chunk.d.ts#PlanChange
-export interface PlanChange {
-  readonly address: string;
-  readonly mode?: string | undefined;
-  readonly change: {
-    readonly actions: readonly string[];
-    readonly importing?: {
-      readonly id?: string | undefined;
-    } | null | undefined;
-  };
-}
-
-### build/plan.chunk.d.ts#PlanCode
-export type PlanCode = (typeof PLAN_CODES)[number];
-
-### build/plan.chunk.d.ts#PlanFault
-export interface PlanFault extends Fault {
-  readonly code: PlanCode;
-  readonly part?: string | undefined;
-}
-
-### build/plan.chunk.d.ts#PlanOptions
-export interface PlanOptions {
-  readonly noChange?: boolean | undefined;
-  readonly removes?: readonly string[] | undefined;
-}
-
-### build/plan.chunk.d.ts#TofuPlan
-export interface TofuPlan {
-  readonly format_version: string;
-  readonly errored?: boolean | undefined;
-  readonly resource_changes?: readonly PlanChange[] | undefined;
-}
-
-### build/plan.chunk.d.ts#checkPlan
-export declare function checkPlan(layer: TofuLayer, plan: TofuPlan, options?: PlanOptions): PlanFault[];
-
-### build/schema.d.ts#PlanParse
+### ./schema#PlanParse
 export type PlanParse = {
   readonly ok: true;
   readonly plan: TofuPlan;
@@ -696,7 +696,7 @@ export type PlanParse = {
   readonly errors: readonly string[];
 };
 
-### build/schema.d.ts#TofuParse
+### ./schema#TofuParse
 export type TofuParse = {
   readonly ok: true;
   readonly layer: TofuLayer;
@@ -705,25 +705,25 @@ export type TofuParse = {
   readonly errors: readonly string[];
 };
 
-### build/schema.d.ts#parsePlan
+### ./schema#parsePlan
 export declare function parsePlan(input: unknown): PlanParse;
 
-### build/schema.d.ts#parseTofu
+### ./schema#parseTofu
 export declare function parseTofu(input: unknown): TofuParse;
 
-### build/schema.d.ts#planSchema
+### ./schema#planSchema
 export declare const planSchema: z.ZodType<TofuPlan>;
 
-### build/schema.d.ts#tofuSchema
+### ./schema#tofuSchema
 export declare const tofuSchema: z.ZodType<TofuLayer>;
 
-### build/tailnet.d.ts#SAMPLE_TAILNET
+### ./tailnet#SAMPLE_TAILNET
 export declare const SAMPLE_TAILNET: TailnetAccess;
 
-### build/tailnet.d.ts#TAILNET_CODES
+### ./tailnet#TAILNET_CODES
 export declare const TAILNET_CODES: readonly ["tailnet-part", "tailnet-tag", "tailnet-twice", "tailnet-port", "tailnet-accept", "tailnet-open", "tailnet-unknown", "tailnet-no-refused"];
 
-### build/tailnet.d.ts#TailnetAccess
+### ./tailnet#TailnetAccess
 export interface TailnetAccess {
   readonly owners: readonly string[];
   readonly tags: readonly TailnetTag[];
@@ -731,15 +731,15 @@ export interface TailnetAccess {
   readonly refused?: readonly TailnetFlow[] | undefined;
 }
 
-### build/tailnet.d.ts#TailnetCode
+### ./tailnet#TailnetCode
 export type TailnetCode = (typeof TAILNET_CODES)[number];
 
-### build/tailnet.d.ts#TailnetFault
+### ./tailnet#TailnetFault
 export interface TailnetFault extends Fault {
   readonly code: TailnetCode;
 }
 
-### build/tailnet.d.ts#TailnetFlow
+### ./tailnet#TailnetFlow
 export interface TailnetFlow {
   readonly from: string;
   readonly to: string;
@@ -747,7 +747,7 @@ export interface TailnetFlow {
   readonly proto?: TailnetProtocol | undefined;
 }
 
-### build/tailnet.d.ts#TailnetGrant
+### ./tailnet#TailnetGrant
 export interface TailnetGrant {
   readonly src: readonly string[];
   readonly dst: readonly string[];
@@ -755,7 +755,7 @@ export interface TailnetGrant {
   readonly [field: string]: unknown;
 }
 
-### build/tailnet.d.ts#TailnetPolicy
+### ./tailnet#TailnetPolicy
 export interface TailnetPolicy {
   readonly tagOwners?: Readonly<Record<string, readonly string[]>> | undefined;
   readonly grants?: readonly TailnetGrant[] | undefined;
@@ -763,10 +763,10 @@ export interface TailnetPolicy {
   readonly [field: string]: unknown;
 }
 
-### build/tailnet.d.ts#TailnetProtocol
+### ./tailnet#TailnetProtocol
 export type TailnetProtocol = "tcp" | "udp";
 
-### build/tailnet.d.ts#TailnetResult
+### ./tailnet#TailnetResult
 export type TailnetResult = {
   readonly ok: true;
   readonly policy: TailnetPolicy;
@@ -776,13 +776,13 @@ export type TailnetResult = {
   readonly faults: readonly TailnetFault[];
 };
 
-### build/tailnet.d.ts#TailnetTag
+### ./tailnet#TailnetTag
 export interface TailnetTag {
   readonly part: string;
   readonly tag: string;
 }
 
-### build/tailnet.d.ts#TailnetTest
+### ./tailnet#TailnetTest
 export interface TailnetTest {
   readonly src: string;
   readonly proto?: string | undefined;
@@ -791,14 +791,14 @@ export interface TailnetTest {
   readonly [field: string]: unknown;
 }
 
-### build/tailnet.d.ts#tailnetAllows
+### ./tailnet#tailnetAllows
 export declare function tailnetAllows(policy: TailnetPolicy, from: string, to: string, port: number, proto?: TailnetProtocol): boolean | undefined;
 
-### build/tailnet.d.ts#tailnetPolicy
+### ./tailnet#tailnetPolicy
 export declare function tailnetPolicy(access: TailnetAccess, stack: Stack, base?: TailnetPolicy): TailnetResult;
 
-### build/tailnet.d.ts#tailnetResource
+### ./tailnet#tailnetResource
 export declare function tailnetResource(part: string, policy: TailnetPolicy): Resource;
 
-### build/tailnet.d.ts#tailnetTagsOf
+### ./tailnet#tailnetTagsOf
 export declare function tailnetTagsOf(access: TailnetAccess, stack: Stack, part: string): string[];

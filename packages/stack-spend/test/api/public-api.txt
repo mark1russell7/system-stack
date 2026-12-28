@@ -6,185 +6,593 @@
 
 ## . (build/index.d.ts): names
 
-BASE_DAY: build/index.d.ts#BASE_DAY
-BASE_GROSS: build/index.d.ts#BASE_GROSS
-BILLINGS: build/layer.chunk.d.ts#BILLINGS
-BOUNDED_TOTAL: build/index.d.ts#BOUNDED_TOTAL
-Billing: build/layer.chunk.d.ts#Billing
-COUNT_USED: build/index.d.ts#COUNT_USED
-DayWindow: build/index.d.ts#DayWindow
-DownOptions: build/index.d.ts#DownOptions
-END_DAYS: build/layer.chunk.d.ts#END_DAYS
-EndDecision: build/layer.chunk.d.ts#EndDecision
-EndOptions: build/index.d.ts#EndOptions
-EndStops: build/index.d.ts#EndStops
-GROSS_USED: build/index.d.ts#GROSS_USED
-HARD_COUNT: build/index.d.ts#HARD_COUNT
-HARD_LIMIT: build/index.d.ts#HARD_LIMIT
-HARD_LIMITS: build/index.d.ts#HARD_LIMITS
-IS_HARD: build/index.d.ts#IS_HARD
-LAST_DAY: build/index.d.ts#LAST_DAY
-LAYER_KEY: build/index.d.ts#LAYER_KEY
-LEVEL_TOLERANCE: build/index.d.ts#LEVEL_TOLERANCE
-LIMIT_DAY: build/index.d.ts#LIMIT_DAY
-LIMIT_IN_MONTH: build/index.d.ts#LIMIT_IN_MONTH
-LIMIT_KINDS: build/layer.chunk.d.ts#LIMIT_KINDS
-Limit: build/layer.chunk.d.ts#Limit
-LimitKind: build/layer.chunk.d.ts#LimitKind
-MONTH_END: build/index.d.ts#MONTH_END
-MONTH_MAX: build/index.d.ts#MONTH_MAX
-MONTH_READS: build/index.d.ts#MONTH_READS
-MonthTotal: build/index.d.ts#MonthTotal
-NEXT_PLANS: build/index.d.ts#NEXT_PLANS
-NODE_KINDS: build/index.d.ts#NODE_KINDS
-NextPlan: build/layer.chunk.d.ts#NextPlan
-NodeKind: build/index.d.ts#NodeKind
-OPEN_SERVICES: build/index.d.ts#OPEN_SERVICES
-OWNER_CODES: build/index.d.ts#OWNER_CODES
-OwnerCode: build/index.d.ts#OwnerCode
-OwnerStep: build/index.d.ts#OwnerStep
-PLAN_MAX: build/index.d.ts#PLAN_MAX
-PROVIDER_USED: build/index.d.ts#PROVIDER_USED
-PlanEnd: build/layer.chunk.d.ts#PlanEnd
-PlanEndState: build/index.d.ts#PlanEndState
-Proof: build/layer.chunk.d.ts#Proof
-Purchase: build/layer.chunk.d.ts#Purchase
-PurchaseWindow: build/index.d.ts#PurchaseWindow
-RATE_DAYS: build/reads.chunk.d.ts#RATE_DAYS
-RATE_READS: build/index.d.ts#RATE_READS
-READ_AGE: build/index.d.ts#READ_AGE
-READ_GROSS: build/index.d.ts#READ_GROSS
-SAMPLE_ENDS: build/index.d.ts#SAMPLE_ENDS
-SAMPLE_READS: build/index.d.ts#SAMPLE_READS
-SAMPLE_SPEND: build/index.d.ts#SAMPLE_SPEND
-SAMPLE_TODAY: build/index.d.ts#SAMPLE_TODAY
-SPEND_CODES: build/check.chunk.d.ts#SPEND_CODES
-SPEND_SCHEMA: build/layer.chunk.d.ts#SPEND_SCHEMA
-Service: build/layer.chunk.d.ts#Service
-ServiceState: build/index.d.ts#ServiceState
-SpendCode: build/check.chunk.d.ts#SpendCode
-SpendFault: build/check.chunk.d.ts#SpendFault
-SpendKeys: build/layer.chunk.d.ts#SpendKeys
-SpendLayer: build/layer.chunk.d.ts#SpendLayer
-SpendOptions: build/check.chunk.d.ts#SpendOptions
-USED: build/index.d.ts#USED
-USE_CODES: build/index.d.ts#USE_CODES
-USE_LEVEL: build/index.d.ts#USE_LEVEL
-USE_LEVELS: build/reads.chunk.d.ts#USE_LEVELS
-USE_OVER: build/index.d.ts#USE_OVER
-USE_RATE: build/index.d.ts#USE_RATE
-USE_SHARE: build/index.d.ts#USE_SHARE
-USE_SOURCES: build/reads.chunk.d.ts#USE_SOURCES
-UseCode: build/index.d.ts#UseCode
-UseFault: build/index.d.ts#UseFault
-UseForecast: build/index.d.ts#UseForecast
-UseOptions: build/reads.chunk.d.ts#UseOptions
-UseRead: build/reads.chunk.d.ts#UseRead
-UseSource: build/reads.chunk.d.ts#UseSource
-UseState: build/index.d.ts#UseState
-checkSpend: build/check.chunk.d.ts#checkSpend
-checkUse: build/index.d.ts#checkUse
+BASE_DAY: .#BASE_DAY
+BASE_GROSS: .#BASE_GROSS
+BILLINGS: .#BILLINGS
+BOUNDED_TOTAL: .#BOUNDED_TOTAL
+Billing: .#Billing
+COUNT_USED: .#COUNT_USED
+DayWindow: .#DayWindow
+DownOptions: .#DownOptions
+END_DAYS: .#END_DAYS
+EndDecision: .#EndDecision
+EndOptions: .#EndOptions
+EndStops: .#EndStops
+GROSS_USED: .#GROSS_USED
+HARD_COUNT: .#HARD_COUNT
+HARD_LIMIT: .#HARD_LIMIT
+HARD_LIMITS: .#HARD_LIMITS
+IS_HARD: .#IS_HARD
+LAST_DAY: .#LAST_DAY
+LAYER_KEY: .#LAYER_KEY
+LEVEL_TOLERANCE: .#LEVEL_TOLERANCE
+LIMIT_DAY: .#LIMIT_DAY
+LIMIT_IN_MONTH: .#LIMIT_IN_MONTH
+LIMIT_KINDS: .#LIMIT_KINDS
+Limit: .#Limit
+LimitKind: .#LimitKind
+MONTH_END: .#MONTH_END
+MONTH_MAX: .#MONTH_MAX
+MONTH_READS: .#MONTH_READS
+MonthTotal: .#MonthTotal
+NEXT_PLANS: .#NEXT_PLANS
+NODE_KINDS: .#NODE_KINDS
+NextPlan: .#NextPlan
+NodeKind: .#NodeKind
+OPEN_SERVICES: .#OPEN_SERVICES
+OWNER_CODES: .#OWNER_CODES
+OwnerCode: .#OwnerCode
+OwnerStep: .#OwnerStep
+PLAN_MAX: .#PLAN_MAX
+PROVIDER_USED: .#PROVIDER_USED
+PlanEnd: .#PlanEnd
+PlanEndState: .#PlanEndState
+Proof: .#Proof
+Purchase: .#Purchase
+PurchaseWindow: .#PurchaseWindow
+RATE_DAYS: .#RATE_DAYS
+RATE_READS: .#RATE_READS
+READ_AGE: .#READ_AGE
+READ_GROSS: .#READ_GROSS
+SAMPLE_ENDS: .#SAMPLE_ENDS
+SAMPLE_READS: .#SAMPLE_READS
+SAMPLE_SPEND: .#SAMPLE_SPEND
+SAMPLE_TODAY: .#SAMPLE_TODAY
+SPEND_CODES: .#SPEND_CODES
+SPEND_SCHEMA: .#SPEND_SCHEMA
+Service: .#Service
+ServiceState: .#ServiceState
+SpendCode: .#SpendCode
+SpendFault: .#SpendFault
+SpendKeys: .#SpendKeys
+SpendLayer: .#SpendLayer
+SpendOptions: .#SpendOptions
+USED: .#USED
+USE_CODES: .#USE_CODES
+USE_LEVEL: .#USE_LEVEL
+USE_LEVELS: .#USE_LEVELS
+USE_OVER: .#USE_OVER
+USE_RATE: .#USE_RATE
+USE_SHARE: .#USE_SHARE
+USE_SOURCES: .#USE_SOURCES
+UseCode: .#UseCode
+UseFault: .#UseFault
+UseForecast: .#UseForecast
+UseOptions: .#UseOptions
+UseRead: .#UseRead
+UseSource: .#UseSource
+UseState: .#UseState
+checkSpend: .#checkSpend
+checkUse: .#checkUse
 dayNumber: @mark1russell7/system-stack#dayNumber (external)
-endStops: build/index.d.ts#endStops
-evaluateNext: build/index.d.ts#evaluateNext
-evaluateService: build/index.d.ts#evaluateService
-firstServices: build/index.d.ts#firstServices
-joinSpend: build/index.d.ts#joinSpend
-layerPurchasedIn: build/index.d.ts#layerPurchasedIn
-monthTotal: build/index.d.ts#monthTotal
-nextKey: build/index.d.ts#nextKey
-ownerSteps: build/index.d.ts#ownerSteps
-planEnds: build/index.d.ts#planEnds
-purchaseTotal: build/index.d.ts#purchaseTotal
-purchasedIn: build/index.d.ts#purchasedIn
-serviceKey: build/index.d.ts#serviceKey
-serviceStates: build/index.d.ts#serviceStates
-spendSpace: build/index.d.ts#spendSpace
-useForecasts: build/index.d.ts#useForecasts
-useSpace: build/index.d.ts#useSpace
-useStates: build/index.d.ts#useStates
+endStops: .#endStops
+evaluateNext: .#evaluateNext
+evaluateService: .#evaluateService
+firstServices: .#firstServices
+joinSpend: .#joinSpend
+layerPurchasedIn: .#layerPurchasedIn
+monthTotal: .#monthTotal
+nextKey: .#nextKey
+ownerSteps: .#ownerSteps
+planEnds: .#planEnds
+purchaseTotal: .#purchaseTotal
+purchasedIn: .#purchasedIn
+serviceKey: .#serviceKey
+serviceStates: .#serviceStates
+spendSpace: .#spendSpace
+useForecasts: .#useForecasts
+useSpace: .#useSpace
+useStates: .#useStates
 
 ## ./schema (build/schema.d.ts): names
 
-ReadsParse: build/schema.d.ts#ReadsParse
-SpendParse: build/schema.d.ts#SpendParse
-parseReads: build/schema.d.ts#parseReads
-parseSpend: build/schema.d.ts#parseSpend
-readsSchema: build/schema.d.ts#readsSchema
-spendSchema: build/schema.d.ts#spendSchema
+ReadsParse: ./schema#ReadsParse
+SpendParse: ./schema#SpendParse
+parseReads: ./schema#parseReads
+parseSpend: ./schema#parseSpend
+readsSchema: ./schema#readsSchema
+spendSchema: ./schema#spendSchema
 
 ## ./add-on (build/add-on.d.ts): names
 
-spendAddOn: build/add-on.d.ts#spendAddOn
+spendAddOn: ./add-on#spendAddOn
 
 ## ./gcp-stop (build/gcp-stop.d.ts): names
 
-BILLING_URL: build/gcp-stop.d.ts#BILLING_URL
-BudgetNotification: build/gcp-stop.d.ts#BudgetNotification
-FRAMEWORK_RANGE: build/gcp-stop.d.ts#FRAMEWORK_RANGE
-METADATA_URL: build/gcp-stop.d.ts#METADATA_URL
-NotificationRead: build/gcp-stop.d.ts#NotificationRead
-RESOURCE_MANAGER_URL: build/gcp-stop.d.ts#RESOURCE_MANAGER_URL
-STOP_ENTRY_POINT: build/gcp-stop.d.ts#STOP_ENTRY_POINT
-STOP_PERMISSION: build/gcp-stop.d.ts#STOP_PERMISSION
-STOP_RUNTIME: build/gcp-stop.d.ts#STOP_RUNTIME
-StopAnswer: build/gcp-stop.d.ts#StopAnswer
-StopDecision: build/gcp-stop.d.ts#StopDecision
-StopFetch: build/gcp-stop.d.ts#StopFetch
-StopOutcome: build/gcp-stop.d.ts#StopOutcome
-StopRequest: build/gcp-stop.d.ts#StopRequest
-StopScriptOptions: build/gcp-stop.d.ts#StopScriptOptions
-billingInfoRequest: build/gcp-stop.d.ts#billingInfoRequest
-decideStop: build/gcp-stop.d.ts#decideStop
-detachRequest: build/gcp-stop.d.ts#detachRequest
-isProjectId: build/gcp-stop.d.ts#isProjectId
-permissionRequest: build/gcp-stop.d.ts#permissionRequest
-projectRequest: build/gcp-stop.d.ts#projectRequest
-readNotification: build/gcp-stop.d.ts#readNotification
-stopBilling: build/gcp-stop.d.ts#stopBilling
-stopScript: build/gcp-stop.d.ts#stopScript
-stopSource: build/gcp-stop.d.ts#stopSource
-tokenRequest: build/gcp-stop.d.ts#tokenRequest
+BILLING_URL: ./gcp-stop#BILLING_URL
+BudgetNotification: ./gcp-stop#BudgetNotification
+FRAMEWORK_RANGE: ./gcp-stop#FRAMEWORK_RANGE
+METADATA_URL: ./gcp-stop#METADATA_URL
+NotificationRead: ./gcp-stop#NotificationRead
+RESOURCE_MANAGER_URL: ./gcp-stop#RESOURCE_MANAGER_URL
+STOP_ENTRY_POINT: ./gcp-stop#STOP_ENTRY_POINT
+STOP_PERMISSION: ./gcp-stop#STOP_PERMISSION
+STOP_RUNTIME: ./gcp-stop#STOP_RUNTIME
+StopAnswer: ./gcp-stop#StopAnswer
+StopDecision: ./gcp-stop#StopDecision
+StopFetch: ./gcp-stop#StopFetch
+StopOutcome: ./gcp-stop#StopOutcome
+StopRequest: ./gcp-stop#StopRequest
+StopScriptOptions: ./gcp-stop#StopScriptOptions
+billingInfoRequest: ./gcp-stop#billingInfoRequest
+decideStop: ./gcp-stop#decideStop
+detachRequest: ./gcp-stop#detachRequest
+isProjectId: ./gcp-stop#isProjectId
+permissionRequest: ./gcp-stop#permissionRequest
+projectRequest: ./gcp-stop#projectRequest
+readNotification: ./gcp-stop#readNotification
+stopBilling: ./gcp-stop#stopBilling
+stopScript: ./gcp-stop#stopScript
+stopSource: ./gcp-stop#stopSource
+tokenRequest: ./gcp-stop#tokenRequest
 
 ## ./capital (build/capital.d.ts): names
 
-AmountRange: build/capital.d.ts#AmountRange
-CapitalApart: build/capital.d.ts#CapitalApart
-CapitalInput: build/capital.d.ts#CapitalInput
-CapitalPlan: build/capital.d.ts#CapitalPlan
-CapitalStep: build/capital.d.ts#CapitalStep
-LoanPayment: build/capital.d.ts#LoanPayment
-LoanTerms: build/capital.d.ts#LoanTerms
-OptionCosts: build/capital.d.ts#OptionCosts
-RemovedKind: build/capital.d.ts#RemovedKind
-RemovedRisk: build/capital.d.ts#RemovedRisk
-SpendOption: build/capital.d.ts#SpendOption
-capitalPlan: build/capital.d.ts#capitalPlan
-capitalProblems: build/capital.d.ts#capitalProblems
-loanBalance: build/capital.d.ts#loanBalance
-loanPayment: build/capital.d.ts#loanPayment
-loanProblems: build/capital.d.ts#loanProblems
-optionCosts: build/capital.d.ts#optionCosts
-optionProblems: build/capital.d.ts#optionProblems
+AmountRange: ./capital#AmountRange
+CapitalApart: ./capital#CapitalApart
+CapitalInput: ./capital#CapitalInput
+CapitalPlan: ./capital#CapitalPlan
+CapitalStep: ./capital#CapitalStep
+LoanPayment: ./capital#LoanPayment
+LoanTerms: ./capital#LoanTerms
+OptionCosts: ./capital#OptionCosts
+RemovedKind: ./capital#RemovedKind
+RemovedRisk: ./capital#RemovedRisk
+SpendOption: ./capital#SpendOption
+capitalPlan: ./capital#capitalPlan
+capitalProblems: ./capital#capitalProblems
+loanBalance: ./capital#loanBalance
+loanPayment: ./capital#loanPayment
+loanProblems: ./capital#loanProblems
+optionCosts: ./capital#optionCosts
+optionProblems: ./capital#optionProblems
 
 ## Declarations
 
-### build/add-on.d.ts#spendAddOn
+### .#BASE_DAY
+export declare const BASE_DAY: Expr;
+
+### .#BASE_GROSS
+export declare const BASE_GROSS: Expr;
+
+### .#BILLINGS
+export declare const BILLINGS: readonly ["free", "fixed", "metered"];
+
+### .#BOUNDED_TOTAL
+export declare const BOUNDED_TOTAL: Expr;
+
+### .#Billing
+export type Billing = (typeof BILLINGS)[number];
+
+### .#COUNT_USED
+export declare const COUNT_USED: Expr;
+
+### .#DayWindow
+export interface DayWindow {
+  readonly from: number;
+  readonly to: number;
+}
+
+### .#DownOptions
+export interface DownOptions {
+  readonly stack: Stack;
+  readonly down: Iterable<string>;
+}
+
+### .#END_DAYS
+export declare const END_DAYS = 30;
+
+### .#EndDecision
+export interface EndDecision {
+  readonly date: string;
+  readonly by: string;
+}
+
+### .#EndOptions
+export interface EndOptions extends SpendOptions {
+  readonly days?: number | undefined;
+}
+
+### .#EndStops
+export interface EndStops {
+  readonly ended: readonly string[];
+  readonly stopped: readonly string[];
+}
+
+### .#GROSS_USED
+export declare const GROSS_USED: Expr;
+
+### .#HARD_COUNT
+export declare const HARD_COUNT: Expr;
+
+### .#HARD_LIMIT
+export declare const HARD_LIMIT: Expr;
+
+### .#HARD_LIMITS
+export declare const HARD_LIMITS: Axis;
+
+### .#IS_HARD
+export declare const IS_HARD: Expr;
+
+### .#LAST_DAY
+export declare const LAST_DAY: Expr;
+
+### .#LAYER_KEY
+export declare const LAYER_KEY = "layer";
+
+### .#LEVEL_TOLERANCE
+export declare const LEVEL_TOLERANCE = 1e-9;
+
+### .#LIMIT_DAY
+export declare const LIMIT_DAY: Expr;
+
+### .#LIMIT_IN_MONTH
+export declare const LIMIT_IN_MONTH: Expr;
+
+### .#LIMIT_KINDS
+export declare const LIMIT_KINDS: readonly ["provider", "prepaid", "code", "alert"];
+
+### .#Limit
+export interface Limit {
+  readonly kind: LimitKind;
+  readonly amount: number;
+  readonly recharge?: boolean | undefined;
+  readonly stop?: string | undefined;
+}
+
+### .#LimitKind
+export type LimitKind = (typeof LIMIT_KINDS)[number];
+
+### .#MONTH_END
+export declare const MONTH_END: Expr;
+
+### .#MONTH_MAX
+export declare const MONTH_MAX: Expr;
+
+### .#MONTH_READS
+export declare const MONTH_READS: Axis;
+
+### .#MonthTotal
+export interface MonthTotal {
+  readonly bounded: number;
+  readonly open: readonly string[];
+}
+
+### .#NEXT_PLANS
+export declare const NEXT_PLANS: Axis;
+
+### .#NODE_KINDS
+export declare const NODE_KINDS: readonly ["layer", "service", "limit", "next", "purchase"];
+
+### .#NextPlan
+export interface NextPlan {
+  readonly plan?: string | undefined;
+  readonly billing: Billing;
+  readonly price?: number | undefined;
+  readonly limits?: readonly Limit[] | undefined;
+}
+
+### .#NodeKind
+export type NodeKind = (typeof NODE_KINDS)[number];
+
+### .#OPEN_SERVICES
+export declare const OPEN_SERVICES: Expr;
+
+### .#OWNER_CODES
+export declare const OWNER_CODES: readonly ["limit-wanted", "limit-recharge", "end-past", "end-soon", "end-open", "proof-none", "proof-old"];
+
+### .#OwnerCode
+export type OwnerCode = (typeof OWNER_CODES)[number];
+
+### .#OwnerStep
+export interface OwnerStep {
+  readonly part: string;
+  readonly name: string;
+  readonly code: OwnerCode;
+  readonly text: string;
+  readonly steps: readonly string[];
+}
+
+### .#PLAN_MAX
+export declare const PLAN_MAX: Expr;
+
+### .#PROVIDER_USED
+export declare const PROVIDER_USED: Expr;
+
+### .#PlanEnd
+export interface PlanEnd {
+  readonly date: string;
+  readonly next?: NextPlan | undefined;
+  readonly decided?: EndDecision | undefined;
+}
+
+### .#PlanEndState
+export interface PlanEndState {
+  readonly part: string;
+  readonly date: string;
+  readonly days: number;
+  readonly stops: boolean;
+  readonly decided: boolean;
+}
+
+### .#Proof
+export interface Proof {
+  readonly date: string;
+  readonly by: string;
+  readonly source?: string | undefined;
+}
+
+### .#Purchase
+export interface Purchase {
+  readonly amount: number;
+  readonly date: string;
+  readonly what?: string | undefined;
+}
+
+### .#PurchaseWindow
+export interface PurchaseWindow {
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+}
+
+### .#RATE_DAYS
+export declare const RATE_DAYS = 7;
+
+### .#RATE_READS
+export declare const RATE_READS: Axis;
+
+### .#READ_AGE
+export declare const READ_AGE: Expr;
+
+### .#READ_GROSS
+export declare const READ_GROSS: Expr;
+
+### .#SAMPLE_ENDS
+export declare const SAMPLE_ENDS: SpendLayer;
+
+### .#SAMPLE_READS
+export declare const SAMPLE_READS: readonly UseRead[];
+
+### .#SAMPLE_SPEND
+export declare const SAMPLE_SPEND: SpendLayer;
+
+### .#SAMPLE_TODAY
+export declare const SAMPLE_TODAY = "2026-11-16";
+
+### .#SPEND_CODES
+export declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old", "key-provider", "purchase-date"];
+
+### .#SPEND_SCHEMA
+export declare const SPEND_SCHEMA = "spend/1";
+
+### .#Service
+export interface Service {
+  readonly part: string;
+  readonly plan?: string | undefined;
+  readonly billing: Billing;
+  readonly price?: number | undefined;
+  readonly limits?: readonly Limit[] | undefined;
+  readonly allowance?: number | undefined;
+  readonly wanted?: Limit | undefined;
+  readonly ends?: PlanEnd | undefined;
+  readonly purchases?: readonly Purchase[] | undefined;
+  readonly proof?: Proof | undefined;
+  readonly steps?: readonly string[] | undefined;
+}
+
+### .#ServiceState
+export interface ServiceState {
+  readonly part: string;
+  readonly billing: Billing;
+  readonly hardLimit?: number | undefined;
+  readonly nextLimit?: number | undefined;
+  readonly monthMax?: number | undefined;
+  readonly purchased?: number | undefined;
+}
+
+### .#SpendCode
+export type SpendCode = (typeof SPEND_CODES)[number];
+
+### .#SpendFault
+export interface SpendFault extends Fault {
+  readonly code: SpendCode;
+}
+
+### .#SpendKeys
+export interface SpendKeys {
+  readonly kinds: readonly string[];
+  readonly providers: readonly string[];
+}
+
+### .#SpendLayer
+export interface SpendLayer {
+  readonly schema: typeof SPEND_SCHEMA;
+  readonly currency: string;
+  readonly kinds: readonly string[];
+  readonly keys?: SpendKeys | undefined;
+  readonly proofDays: number;
+  readonly endDays?: number | undefined;
+  readonly services: readonly Service[];
+}
+
+### .#SpendOptions
+export interface SpendOptions {
+  readonly today: string;
+}
+
+### .#USED
+export declare const USED: Expr;
+
+### .#USE_CODES
+export declare const USE_CODES: readonly ["read-part", "read-amount", "read-date", "use-billing", "use-over", "use-level", "use-forecast", "use-count", "use-none", "use-old"];
+
+### .#USE_LEVEL
+export declare const USE_LEVEL: Expr;
+
+### .#USE_LEVELS
+export declare const USE_LEVELS: readonly number[];
+
+### .#USE_OVER
+export declare const USE_OVER: Expr;
+
+### .#USE_RATE
+export declare const USE_RATE: Expr;
+
+### .#USE_SHARE
+export declare const USE_SHARE: Expr;
+
+### .#USE_SOURCES
+export declare const USE_SOURCES: readonly ["count", "provider"];
+
+### .#UseCode
+export type UseCode = (typeof USE_CODES)[number];
+
+### .#UseFault
+export interface UseFault extends Fault {
+  readonly code: UseCode;
+}
+
+### .#UseForecast
+export interface UseForecast {
+  readonly part: string;
+  readonly gross?: number | undefined;
+  readonly from?: number | undefined;
+  readonly to?: number | undefined;
+  readonly rate?: number | undefined;
+  readonly end?: number | undefined;
+  readonly limitDate?: string | undefined;
+}
+
+### .#UseOptions
+export interface UseOptions {
+  readonly today: string;
+  readonly levels?: readonly number[] | undefined;
+  readonly readDays?: number | undefined;
+  readonly rateDays?: number | undefined;
+}
+
+### .#UseRead
+export interface UseRead {
+  readonly part: string;
+  readonly source: UseSource;
+  readonly amount: number;
+  readonly gross?: number | undefined;
+  readonly date: string;
+}
+
+### .#UseSource
+export type UseSource = (typeof USE_SOURCES)[number];
+
+### .#UseState
+export interface UseState {
+  readonly part: string;
+  readonly billing: Billing;
+  readonly count?: number | undefined;
+  readonly provider?: number | undefined;
+  readonly used?: number | undefined;
+  readonly limit?: number | undefined;
+  readonly share?: number | undefined;
+  readonly level?: number | undefined;
+  readonly over?: boolean | undefined;
+  readonly age?: number | undefined;
+}
+
+### .#checkSpend
+export declare function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOptions): SpendFault[];
+
+### .#checkUse
+export declare function checkUse(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): UseFault[];
+
+### .#endStops
+export declare function endStops(layer: SpendLayer, stack: Stack, options: EndOptions): EndStops;
+
+### .#evaluateNext
+export declare function evaluateNext(program: Expr, tree: Space, part: string): Result<unknown>;
+
+### .#evaluateService
+export declare function evaluateService(program: Expr, tree: Space, part: string): Result<unknown>;
+
+### .#firstServices
+export declare function firstServices(layer: SpendLayer): readonly Service[];
+
+### .#joinSpend
+export declare function joinSpend(pieces: readonly LayerPiece<SpendLayer>[]): LayerParse<SpendLayer>;
+
+### .#layerPurchasedIn
+export declare function layerPurchasedIn(window?: DayWindow): Expr;
+
+### .#monthTotal
+export declare function monthTotal(layer: SpendLayer, options?: DownOptions): MonthTotal;
+
+### .#nextKey
+export declare function nextKey(part: string): string;
+
+### .#ownerSteps
+export declare function ownerSteps(layer: SpendLayer, stack: Stack, options: SpendOptions): OwnerStep[];
+
+### .#planEnds
+export declare function planEnds(layer: SpendLayer, options: SpendOptions): PlanEndState[];
+
+### .#purchaseTotal
+export declare function purchaseTotal(layer: SpendLayer, window?: PurchaseWindow): number;
+
+### .#purchasedIn
+export declare function purchasedIn(window?: DayWindow): Expr;
+
+### .#serviceKey
+export declare function serviceKey(part: string): string;
+
+### .#serviceStates
+export declare function serviceStates(layer: SpendLayer, options?: DownOptions): ServiceState[];
+
+### .#spendSpace
+export declare function spendSpace(layer: SpendLayer, options?: DownOptions): Space;
+
+### .#useForecasts
+export declare function useForecasts(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): UseForecast[];
+
+### .#useSpace
+export declare function useSpace(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): Space;
+
+### .#useStates
+export declare function useStates(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): UseState[];
+
+### ./add-on#spendAddOn
 export declare function spendAddOn(options: SpendOptions): StackJoiner<SpendLayer>;
 
-### build/capital.d.ts#AmountRange
+### ./capital#AmountRange
 export interface AmountRange {
   readonly low: Quantity;
   readonly high: Quantity;
 }
 
-### build/capital.d.ts#CapitalApart
+### ./capital#CapitalApart
 export interface CapitalApart {
   readonly id: string;
   readonly reason: "unread" | "too-costly" | "rounding";
 }
 
-### build/capital.d.ts#CapitalInput
+### ./capital#CapitalInput
 export interface CapitalInput {
   readonly options: readonly SpendOption[];
   readonly limit: Quantity;
@@ -194,7 +602,7 @@ export interface CapitalInput {
   readonly bound?: Quantity;
 }
 
-### build/capital.d.ts#CapitalPlan
+### ./capital#CapitalPlan
 export interface CapitalPlan {
   readonly order: readonly CapitalStep[];
   readonly units: Readonly<Record<string, number>>;
@@ -207,7 +615,7 @@ export interface CapitalPlan {
   readonly apart: readonly CapitalApart[];
 }
 
-### build/capital.d.ts#CapitalStep
+### ./capital#CapitalStep
 export interface CapitalStep {
   readonly id: string;
   readonly start: Interval;
@@ -215,7 +623,7 @@ export interface CapitalStep {
   readonly removed: number;
 }
 
-### build/capital.d.ts#LoanPayment
+### ./capital#LoanPayment
 export interface LoanPayment {
   readonly exact: Rational;
   readonly payment: Quantity;
@@ -223,24 +631,24 @@ export interface LoanPayment {
   readonly interest: Quantity;
 }
 
-### build/capital.d.ts#LoanTerms
+### ./capital#LoanTerms
 export interface LoanTerms {
   readonly principal: Quantity;
   readonly rate: number;
   readonly months: number;
 }
 
-### build/capital.d.ts#OptionCosts
+### ./capital#OptionCosts
 export interface OptionCosts {
   readonly start: Interval;
   readonly month: Interval;
   readonly loan?: LoanPayment;
 }
 
-### build/capital.d.ts#RemovedKind
+### ./capital#RemovedKind
 export type RemovedKind = "cited" | "derived" | "unread";
 
-### build/capital.d.ts#RemovedRisk
+### ./capital#RemovedRisk
 export type RemovedRisk = {
   readonly kind: "cited" | "derived";
   readonly value: Quantity;
@@ -251,7 +659,7 @@ export type RemovedRisk = {
   readonly note: string;
 };
 
-### build/capital.d.ts#SpendOption
+### ./capital#SpendOption
 export interface SpendOption {
   readonly id: string;
   readonly title: string;
@@ -262,50 +670,31 @@ export interface SpendOption {
   readonly max?: number;
 }
 
-### build/capital.d.ts#capitalPlan
+### ./capital#capitalPlan
 export declare function capitalPlan(input: CapitalInput): CapitalPlan;
 
-### build/capital.d.ts#capitalProblems
+### ./capital#capitalProblems
 export declare function capitalProblems(input: CapitalInput): string[];
 
-### build/capital.d.ts#loanBalance
+### ./capital#loanBalance
 export declare function loanBalance(terms: LoanTerms, paid: number): Rational;
 
-### build/capital.d.ts#loanPayment
+### ./capital#loanPayment
 export declare function loanPayment(terms: LoanTerms): LoanPayment;
 
-### build/capital.d.ts#loanProblems
+### ./capital#loanProblems
 export declare function loanProblems(terms: LoanTerms): string[];
 
-### build/capital.d.ts#optionCosts
+### ./capital#optionCosts
 export declare function optionCosts(option: SpendOption, currency?: string): OptionCosts;
 
-### build/capital.d.ts#optionProblems
+### ./capital#optionProblems
 export declare function optionProblems(option: SpendOption, currency: string): string[];
 
-### build/check.chunk.d.ts#SPEND_CODES
-export declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old", "key-provider", "purchase-date"];
-
-### build/check.chunk.d.ts#SpendCode
-export type SpendCode = (typeof SPEND_CODES)[number];
-
-### build/check.chunk.d.ts#SpendFault
-export interface SpendFault extends Fault {
-  readonly code: SpendCode;
-}
-
-### build/check.chunk.d.ts#SpendOptions
-export interface SpendOptions {
-  readonly today: string;
-}
-
-### build/check.chunk.d.ts#checkSpend
-export declare function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOptions): SpendFault[];
-
-### build/gcp-stop.d.ts#BILLING_URL
+### ./gcp-stop#BILLING_URL
 export declare const BILLING_URL = "https://cloudbilling.googleapis.com/v1";
 
-### build/gcp-stop.d.ts#BudgetNotification
+### ./gcp-stop#BudgetNotification
 export interface BudgetNotification {
   readonly budgetDisplayName: string;
   readonly costAmount: number;
@@ -314,13 +703,13 @@ export interface BudgetNotification {
   readonly costIntervalStart: string;
 }
 
-### build/gcp-stop.d.ts#FRAMEWORK_RANGE
+### ./gcp-stop#FRAMEWORK_RANGE
 export declare const FRAMEWORK_RANGE = "^5.0.5";
 
-### build/gcp-stop.d.ts#METADATA_URL
+### ./gcp-stop#METADATA_URL
 export declare const METADATA_URL = "http://metadata.google.internal/computeMetadata/v1";
 
-### build/gcp-stop.d.ts#NotificationRead
+### ./gcp-stop#NotificationRead
 export type NotificationRead = {
   readonly ok: true;
   readonly notification: BudgetNotification;
@@ -329,38 +718,38 @@ export type NotificationRead = {
   readonly error: string;
 };
 
-### build/gcp-stop.d.ts#RESOURCE_MANAGER_URL
+### ./gcp-stop#RESOURCE_MANAGER_URL
 export declare const RESOURCE_MANAGER_URL = "https://cloudresourcemanager.googleapis.com/v1";
 
-### build/gcp-stop.d.ts#STOP_ENTRY_POINT
+### ./gcp-stop#STOP_ENTRY_POINT
 export declare const STOP_ENTRY_POINT = "billingStop";
 
-### build/gcp-stop.d.ts#STOP_PERMISSION
+### ./gcp-stop#STOP_PERMISSION
 export declare const STOP_PERMISSION = "resourcemanager.projects.deleteBillingAssignment";
 
-### build/gcp-stop.d.ts#STOP_RUNTIME
+### ./gcp-stop#STOP_RUNTIME
 export declare const STOP_RUNTIME = "nodejs22";
 
-### build/gcp-stop.d.ts#StopAnswer
+### ./gcp-stop#StopAnswer
 export interface StopAnswer {
   readonly status: number;
   text(): Promise<string>;
 }
 
-### build/gcp-stop.d.ts#StopDecision
+### ./gcp-stop#StopDecision
 export interface StopDecision {
   readonly stop: boolean;
   readonly reason: string;
 }
 
-### build/gcp-stop.d.ts#StopFetch
+### ./gcp-stop#StopFetch
 export type StopFetch = (url: string, init: {
   method: string;
   headers: Record<string, string>;
   body?: string;
 }) => Promise<StopAnswer>;
 
-### build/gcp-stop.d.ts#StopOutcome
+### ./gcp-stop#StopOutcome
 export type StopOutcome = {
   readonly action: "refused";
   readonly reason: string;
@@ -378,7 +767,7 @@ export type StopOutcome = {
   readonly reason: string;
 };
 
-### build/gcp-stop.d.ts#StopRequest
+### ./gcp-stop#StopRequest
 export interface StopRequest {
   readonly method: "GET" | "POST" | "PUT";
   readonly url: string;
@@ -386,7 +775,7 @@ export interface StopRequest {
   readonly body?: string;
 }
 
-### build/gcp-stop.d.ts#StopScriptOptions
+### ./gcp-stop#StopScriptOptions
 export interface StopScriptOptions {
   readonly project: string;
   readonly amount: number;
@@ -396,432 +785,43 @@ export interface StopScriptOptions {
   readonly name?: string;
 }
 
-### build/gcp-stop.d.ts#billingInfoRequest
+### ./gcp-stop#billingInfoRequest
 export declare function billingInfoRequest(project: string, token: string): StopRequest;
 
-### build/gcp-stop.d.ts#decideStop
+### ./gcp-stop#decideStop
 export declare function decideStop(notification: BudgetNotification): StopDecision;
 
-### build/gcp-stop.d.ts#detachRequest
+### ./gcp-stop#detachRequest
 export declare function detachRequest(project: string, token: string): StopRequest;
 
-### build/gcp-stop.d.ts#isProjectId
+### ./gcp-stop#isProjectId
 export declare function isProjectId(value: string): boolean;
 
-### build/gcp-stop.d.ts#permissionRequest
+### ./gcp-stop#permissionRequest
 export declare function permissionRequest(project: string, token: string): StopRequest;
 
-### build/gcp-stop.d.ts#projectRequest
+### ./gcp-stop#projectRequest
 export declare function projectRequest(): StopRequest;
 
-### build/gcp-stop.d.ts#readNotification
+### ./gcp-stop#readNotification
 export declare function readNotification(data: unknown): NotificationRead;
 
-### build/gcp-stop.d.ts#stopBilling
+### ./gcp-stop#stopBilling
 export declare function stopBilling(data: unknown, fetch: StopFetch): Promise<StopOutcome>;
 
-### build/gcp-stop.d.ts#stopScript
+### ./gcp-stop#stopScript
 export declare function stopScript(options: StopScriptOptions): string;
 
-### build/gcp-stop.d.ts#stopSource
+### ./gcp-stop#stopSource
 export declare function stopSource(version: string): {
   readonly packageJson: string;
   readonly indexJs: string;
 };
 
-### build/gcp-stop.d.ts#tokenRequest
+### ./gcp-stop#tokenRequest
 export declare function tokenRequest(): StopRequest;
 
-### build/index.d.ts#BASE_DAY
-export declare const BASE_DAY: Expr;
-
-### build/index.d.ts#BASE_GROSS
-export declare const BASE_GROSS: Expr;
-
-### build/index.d.ts#BOUNDED_TOTAL
-export declare const BOUNDED_TOTAL: Expr;
-
-### build/index.d.ts#COUNT_USED
-export declare const COUNT_USED: Expr;
-
-### build/index.d.ts#DayWindow
-export interface DayWindow {
-  readonly from: number;
-  readonly to: number;
-}
-
-### build/index.d.ts#DownOptions
-export interface DownOptions {
-  readonly stack: Stack;
-  readonly down: Iterable<string>;
-}
-
-### build/index.d.ts#EndOptions
-export interface EndOptions extends SpendOptions {
-  readonly days?: number | undefined;
-}
-
-### build/index.d.ts#EndStops
-export interface EndStops {
-  readonly ended: readonly string[];
-  readonly stopped: readonly string[];
-}
-
-### build/index.d.ts#GROSS_USED
-export declare const GROSS_USED: Expr;
-
-### build/index.d.ts#HARD_COUNT
-export declare const HARD_COUNT: Expr;
-
-### build/index.d.ts#HARD_LIMIT
-export declare const HARD_LIMIT: Expr;
-
-### build/index.d.ts#HARD_LIMITS
-export declare const HARD_LIMITS: Axis;
-
-### build/index.d.ts#IS_HARD
-export declare const IS_HARD: Expr;
-
-### build/index.d.ts#LAST_DAY
-export declare const LAST_DAY: Expr;
-
-### build/index.d.ts#LAYER_KEY
-export declare const LAYER_KEY = "layer";
-
-### build/index.d.ts#LEVEL_TOLERANCE
-export declare const LEVEL_TOLERANCE = 1e-9;
-
-### build/index.d.ts#LIMIT_DAY
-export declare const LIMIT_DAY: Expr;
-
-### build/index.d.ts#LIMIT_IN_MONTH
-export declare const LIMIT_IN_MONTH: Expr;
-
-### build/index.d.ts#MONTH_END
-export declare const MONTH_END: Expr;
-
-### build/index.d.ts#MONTH_MAX
-export declare const MONTH_MAX: Expr;
-
-### build/index.d.ts#MONTH_READS
-export declare const MONTH_READS: Axis;
-
-### build/index.d.ts#MonthTotal
-export interface MonthTotal {
-  readonly bounded: number;
-  readonly open: readonly string[];
-}
-
-### build/index.d.ts#NEXT_PLANS
-export declare const NEXT_PLANS: Axis;
-
-### build/index.d.ts#NODE_KINDS
-export declare const NODE_KINDS: readonly ["layer", "service", "limit", "next", "purchase"];
-
-### build/index.d.ts#NodeKind
-export type NodeKind = (typeof NODE_KINDS)[number];
-
-### build/index.d.ts#OPEN_SERVICES
-export declare const OPEN_SERVICES: Expr;
-
-### build/index.d.ts#OWNER_CODES
-export declare const OWNER_CODES: readonly ["limit-wanted", "limit-recharge", "end-past", "end-soon", "end-open", "proof-none", "proof-old"];
-
-### build/index.d.ts#OwnerCode
-export type OwnerCode = (typeof OWNER_CODES)[number];
-
-### build/index.d.ts#OwnerStep
-export interface OwnerStep {
-  readonly part: string;
-  readonly name: string;
-  readonly code: OwnerCode;
-  readonly text: string;
-  readonly steps: readonly string[];
-}
-
-### build/index.d.ts#PLAN_MAX
-export declare const PLAN_MAX: Expr;
-
-### build/index.d.ts#PROVIDER_USED
-export declare const PROVIDER_USED: Expr;
-
-### build/index.d.ts#PlanEndState
-export interface PlanEndState {
-  readonly part: string;
-  readonly date: string;
-  readonly days: number;
-  readonly stops: boolean;
-  readonly decided: boolean;
-}
-
-### build/index.d.ts#PurchaseWindow
-export interface PurchaseWindow {
-  readonly from?: string | undefined;
-  readonly to?: string | undefined;
-}
-
-### build/index.d.ts#RATE_READS
-export declare const RATE_READS: Axis;
-
-### build/index.d.ts#READ_AGE
-export declare const READ_AGE: Expr;
-
-### build/index.d.ts#READ_GROSS
-export declare const READ_GROSS: Expr;
-
-### build/index.d.ts#SAMPLE_ENDS
-export declare const SAMPLE_ENDS: SpendLayer;
-
-### build/index.d.ts#SAMPLE_READS
-export declare const SAMPLE_READS: readonly UseRead[];
-
-### build/index.d.ts#SAMPLE_SPEND
-export declare const SAMPLE_SPEND: SpendLayer;
-
-### build/index.d.ts#SAMPLE_TODAY
-export declare const SAMPLE_TODAY = "2026-11-16";
-
-### build/index.d.ts#ServiceState
-export interface ServiceState {
-  readonly part: string;
-  readonly billing: Billing;
-  readonly hardLimit?: number | undefined;
-  readonly nextLimit?: number | undefined;
-  readonly monthMax?: number | undefined;
-  readonly purchased?: number | undefined;
-}
-
-### build/index.d.ts#USED
-export declare const USED: Expr;
-
-### build/index.d.ts#USE_CODES
-export declare const USE_CODES: readonly ["read-part", "read-amount", "read-date", "use-billing", "use-over", "use-level", "use-forecast", "use-count", "use-none", "use-old"];
-
-### build/index.d.ts#USE_LEVEL
-export declare const USE_LEVEL: Expr;
-
-### build/index.d.ts#USE_OVER
-export declare const USE_OVER: Expr;
-
-### build/index.d.ts#USE_RATE
-export declare const USE_RATE: Expr;
-
-### build/index.d.ts#USE_SHARE
-export declare const USE_SHARE: Expr;
-
-### build/index.d.ts#UseCode
-export type UseCode = (typeof USE_CODES)[number];
-
-### build/index.d.ts#UseFault
-export interface UseFault extends Fault {
-  readonly code: UseCode;
-}
-
-### build/index.d.ts#UseForecast
-export interface UseForecast {
-  readonly part: string;
-  readonly gross?: number | undefined;
-  readonly from?: number | undefined;
-  readonly to?: number | undefined;
-  readonly rate?: number | undefined;
-  readonly end?: number | undefined;
-  readonly limitDate?: string | undefined;
-}
-
-### build/index.d.ts#UseState
-export interface UseState {
-  readonly part: string;
-  readonly billing: Billing;
-  readonly count?: number | undefined;
-  readonly provider?: number | undefined;
-  readonly used?: number | undefined;
-  readonly limit?: number | undefined;
-  readonly share?: number | undefined;
-  readonly level?: number | undefined;
-  readonly over?: boolean | undefined;
-  readonly age?: number | undefined;
-}
-
-### build/index.d.ts#checkUse
-export declare function checkUse(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): UseFault[];
-
-### build/index.d.ts#endStops
-export declare function endStops(layer: SpendLayer, stack: Stack, options: EndOptions): EndStops;
-
-### build/index.d.ts#evaluateNext
-export declare function evaluateNext(program: Expr, tree: Space, part: string): Result<unknown>;
-
-### build/index.d.ts#evaluateService
-export declare function evaluateService(program: Expr, tree: Space, part: string): Result<unknown>;
-
-### build/index.d.ts#firstServices
-export declare function firstServices(layer: SpendLayer): readonly Service[];
-
-### build/index.d.ts#joinSpend
-export declare function joinSpend(pieces: readonly LayerPiece<SpendLayer>[]): LayerParse<SpendLayer>;
-
-### build/index.d.ts#layerPurchasedIn
-export declare function layerPurchasedIn(window?: DayWindow): Expr;
-
-### build/index.d.ts#monthTotal
-export declare function monthTotal(layer: SpendLayer, options?: DownOptions): MonthTotal;
-
-### build/index.d.ts#nextKey
-export declare function nextKey(part: string): string;
-
-### build/index.d.ts#ownerSteps
-export declare function ownerSteps(layer: SpendLayer, stack: Stack, options: SpendOptions): OwnerStep[];
-
-### build/index.d.ts#planEnds
-export declare function planEnds(layer: SpendLayer, options: SpendOptions): PlanEndState[];
-
-### build/index.d.ts#purchaseTotal
-export declare function purchaseTotal(layer: SpendLayer, window?: PurchaseWindow): number;
-
-### build/index.d.ts#purchasedIn
-export declare function purchasedIn(window?: DayWindow): Expr;
-
-### build/index.d.ts#serviceKey
-export declare function serviceKey(part: string): string;
-
-### build/index.d.ts#serviceStates
-export declare function serviceStates(layer: SpendLayer, options?: DownOptions): ServiceState[];
-
-### build/index.d.ts#spendSpace
-export declare function spendSpace(layer: SpendLayer, options?: DownOptions): Space;
-
-### build/index.d.ts#useForecasts
-export declare function useForecasts(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): UseForecast[];
-
-### build/index.d.ts#useSpace
-export declare function useSpace(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): Space;
-
-### build/index.d.ts#useStates
-export declare function useStates(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): UseState[];
-
-### build/layer.chunk.d.ts#BILLINGS
-export declare const BILLINGS: readonly ["free", "fixed", "metered"];
-
-### build/layer.chunk.d.ts#Billing
-export type Billing = (typeof BILLINGS)[number];
-
-### build/layer.chunk.d.ts#END_DAYS
-export declare const END_DAYS = 30;
-
-### build/layer.chunk.d.ts#EndDecision
-export interface EndDecision {
-  readonly date: string;
-  readonly by: string;
-}
-
-### build/layer.chunk.d.ts#LIMIT_KINDS
-export declare const LIMIT_KINDS: readonly ["provider", "prepaid", "code", "alert"];
-
-### build/layer.chunk.d.ts#Limit
-export interface Limit {
-  readonly kind: LimitKind;
-  readonly amount: number;
-  readonly recharge?: boolean | undefined;
-  readonly stop?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#LimitKind
-export type LimitKind = (typeof LIMIT_KINDS)[number];
-
-### build/layer.chunk.d.ts#NextPlan
-export interface NextPlan {
-  readonly plan?: string | undefined;
-  readonly billing: Billing;
-  readonly price?: number | undefined;
-  readonly limits?: readonly Limit[] | undefined;
-}
-
-### build/layer.chunk.d.ts#PlanEnd
-export interface PlanEnd {
-  readonly date: string;
-  readonly next?: NextPlan | undefined;
-  readonly decided?: EndDecision | undefined;
-}
-
-### build/layer.chunk.d.ts#Proof
-export interface Proof {
-  readonly date: string;
-  readonly by: string;
-  readonly source?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#Purchase
-export interface Purchase {
-  readonly amount: number;
-  readonly date: string;
-  readonly what?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#SPEND_SCHEMA
-export declare const SPEND_SCHEMA = "spend/1";
-
-### build/layer.chunk.d.ts#Service
-export interface Service {
-  readonly part: string;
-  readonly plan?: string | undefined;
-  readonly billing: Billing;
-  readonly price?: number | undefined;
-  readonly limits?: readonly Limit[] | undefined;
-  readonly allowance?: number | undefined;
-  readonly wanted?: Limit | undefined;
-  readonly ends?: PlanEnd | undefined;
-  readonly purchases?: readonly Purchase[] | undefined;
-  readonly proof?: Proof | undefined;
-  readonly steps?: readonly string[] | undefined;
-}
-
-### build/layer.chunk.d.ts#SpendKeys
-export interface SpendKeys {
-  readonly kinds: readonly string[];
-  readonly providers: readonly string[];
-}
-
-### build/layer.chunk.d.ts#SpendLayer
-export interface SpendLayer {
-  readonly schema: typeof SPEND_SCHEMA;
-  readonly currency: string;
-  readonly kinds: readonly string[];
-  readonly keys?: SpendKeys | undefined;
-  readonly proofDays: number;
-  readonly endDays?: number | undefined;
-  readonly services: readonly Service[];
-}
-
-### build/reads.chunk.d.ts#RATE_DAYS
-export declare const RATE_DAYS = 7;
-
-### build/reads.chunk.d.ts#USE_LEVELS
-export declare const USE_LEVELS: readonly number[];
-
-### build/reads.chunk.d.ts#USE_SOURCES
-export declare const USE_SOURCES: readonly ["count", "provider"];
-
-### build/reads.chunk.d.ts#UseOptions
-export interface UseOptions {
-  readonly today: string;
-  readonly levels?: readonly number[] | undefined;
-  readonly readDays?: number | undefined;
-  readonly rateDays?: number | undefined;
-}
-
-### build/reads.chunk.d.ts#UseRead
-export interface UseRead {
-  readonly part: string;
-  readonly source: UseSource;
-  readonly amount: number;
-  readonly gross?: number | undefined;
-  readonly date: string;
-}
-
-### build/reads.chunk.d.ts#UseSource
-export type UseSource = (typeof USE_SOURCES)[number];
-
-### build/schema.d.ts#ReadsParse
+### ./schema#ReadsParse
 export type ReadsParse = {
   readonly ok: true;
   readonly reads: readonly UseRead[];
@@ -830,7 +830,7 @@ export type ReadsParse = {
   readonly errors: readonly string[];
 };
 
-### build/schema.d.ts#SpendParse
+### ./schema#SpendParse
 export type SpendParse = {
   readonly ok: true;
   readonly layer: SpendLayer;
@@ -839,14 +839,14 @@ export type SpendParse = {
   readonly errors: readonly string[];
 };
 
-### build/schema.d.ts#parseReads
+### ./schema#parseReads
 export declare function parseReads(value: unknown): ReadsParse;
 
-### build/schema.d.ts#parseSpend
+### ./schema#parseSpend
 export declare function parseSpend(value: unknown): SpendParse;
 
-### build/schema.d.ts#readsSchema
+### ./schema#readsSchema
 export declare const readsSchema: z.ZodType<readonly UseRead[]>;
 
-### build/schema.d.ts#spendSchema
+### ./schema#spendSchema
 export declare const spendSchema: z.ZodType<SpendLayer>;

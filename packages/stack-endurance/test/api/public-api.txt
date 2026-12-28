@@ -6,152 +6,149 @@
 
 ## . (build/index.d.ts): names
 
-BandValues: build/index.d.ts#BandValues
-BestOptions: build/index.d.ts#BestOptions
+BandValues: .#BandValues
+BestOptions: .#BestOptions
 type CaseCuts: @mark1russell7/system-stack#CaseCuts (external)
-CaseOptions: build/index.d.ts#CaseOptions
-CaseOutlook: build/index.d.ts#CaseOutlook
-ChanceInterval: build/index.d.ts#ChanceInterval
-Converter: build/layer.chunk.d.ts#Converter
-CurveIntervals: build/index.d.ts#CurveIntervals
-CurveValues: build/index.d.ts#CurveValues
+CaseOptions: .#CaseOptions
+CaseOutlook: .#CaseOutlook
+ChanceInterval: .#ChanceInterval
+Converter: .#Converter
+CurveIntervals: .#CurveIntervals
+CurveValues: .#CurveValues
 type Cut: @mark1russell7/system-stack#Cut (external)
 type CutBound: @mark1russell7/system-stack#CutBound (external)
-DaysPerDollar: build/index.d.ts#DaysPerDollar
-DaysPerDollarOptions: build/index.d.ts#DaysPerDollarOptions
-DirectUse: build/layer.chunk.d.ts#DirectUse
-Draw: build/layer.chunk.d.ts#Draw
-DrawBand: build/index.d.ts#DrawBand
-DrawEndurance: build/layer.chunk.d.ts#DrawEndurance
-DrawOutlook: build/index.d.ts#DrawOutlook
-ENDURANCE_CODES: build/index.d.ts#ENDURANCE_CODES
-ENDURANCE_SCHEMA: build/layer.chunk.d.ts#ENDURANCE_SCHEMA
-Endurance: build/layer.chunk.d.ts#Endurance
-EnduranceCode: build/index.d.ts#EnduranceCode
-EnduranceFault: build/index.d.ts#EnduranceFault
-EnduranceLayer: build/layer.chunk.d.ts#EnduranceLayer
-Gift: build/layer.chunk.d.ts#Gift
-Harvest: build/layer.chunk.d.ts#Harvest
-type HarvestLot: build/index.d.ts#HarvestLot
-INDEPENDENT_MAX_WORK: build/index.d.ts#INDEPENDENT_MAX_WORK
-INDEPENDENT_TOLERANCE: build/index.d.ts#INDEPENDENT_TOLERANCE
-IsoDate: build/layer.chunk.d.ts#IsoDate
-JointDays: build/index.d.ts#JointDays
-LiveChance: build/index.d.ts#LiveChance
-MINIMAL_STOP_CUTS: build/index.d.ts#MINIMAL_STOP_CUTS
-MonthDay: build/layer.chunk.d.ts#MonthDay
-OutlookOptions: build/index.d.ts#OutlookOptions
-PriceTable: build/index.d.ts#PriceTable
-PricedInput: build/index.d.ts#PricedInput
+DaysPerDollar: .#DaysPerDollar
+DaysPerDollarOptions: .#DaysPerDollarOptions
+DirectUse: .#DirectUse
+Draw: .#Draw
+DrawBand: .#DrawBand
+DrawEndurance: .#DrawEndurance
+DrawOutlook: .#DrawOutlook
+ENDURANCE_CODES: .#ENDURANCE_CODES
+ENDURANCE_SCHEMA: .#ENDURANCE_SCHEMA
+Endurance: .#Endurance
+EnduranceCode: .#EnduranceCode
+EnduranceFault: .#EnduranceFault
+EnduranceLayer: .#EnduranceLayer
+Gift: .#Gift
+Harvest: .#Harvest
+type HarvestLot: .#HarvestLot
+INDEPENDENT_MAX_WORK: .#INDEPENDENT_MAX_WORK
+INDEPENDENT_TOLERANCE: .#INDEPENDENT_TOLERANCE
+IsoDate: .#IsoDate
+JointDays: .#JointDays
+LiveChance: .#LiveChance
+MINIMAL_STOP_CUTS: .#MINIMAL_STOP_CUTS
+MonthDay: .#MonthDay
+OutlookOptions: .#OutlookOptions
+PriceTable: .#PriceTable
+PricedInput: .#PricedInput
 type Prior: @mark1russell7/system-stack#Prior (external)
-Ranged: build/index.d.ts#Ranged
-RateRange: build/index.d.ts#RateRange
-Resource: build/layer.chunk.d.ts#Resource
-RiskCase: build/index.d.ts#RiskCase
-RiskNow: build/index.d.ts#RiskNow
-RiskNowOptions: build/index.d.ts#RiskNowOptions
-SAMPLE_ENDURANCE: build/index.d.ts#SAMPLE_ENDURANCE
-SAMPLE_ENDURANCE_STACK: build/index.d.ts#SAMPLE_ENDURANCE_STACK
-SEASON_HORIZON_DAYS: build/index.d.ts#SEASON_HORIZON_DAYS
-SENSITIVITY_RUNS: build/index.d.ts#SENSITIVITY_RUNS
-SENSITIVITY_STEP: build/index.d.ts#SENSITIVITY_STEP
-SHARES: build/index.d.ts#SHARES
-ScaledChance: build/index.d.ts#ScaledChance
-Season: build/layer.chunk.d.ts#Season
-type SeasonSupply: build/index.d.ts#SeasonSupply
-Sensitivity: build/index.d.ts#Sensitivity
-SensitivityChance: build/index.d.ts#SensitivityChance
-SensitivityInput: build/index.d.ts#SensitivityInput
-SensitivityKind: build/index.d.ts#SensitivityKind
-SensitivityNeed: build/index.d.ts#SensitivityNeed
-SensitivityOptions: build/index.d.ts#SensitivityOptions
-Share: build/index.d.ts#Share
-Shortfall: build/index.d.ts#Shortfall
-ShortfallDays: build/index.d.ts#ShortfallDays
-ShortfallOptions: build/index.d.ts#ShortfallOptions
-StopChances: build/index.d.ts#StopChances
-StopCurveOptions: build/index.d.ts#StopCurveOptions
-StopCurves: build/index.d.ts#StopCurves
-StopRebuild: build/index.d.ts#StopRebuild
-Store: build/layer.chunk.d.ts#Store
+Ranged: .#Ranged
+RateRange: .#RateRange
+Resource: .#Resource
+RiskCase: .#RiskCase
+RiskNow: .#RiskNow
+RiskNowOptions: .#RiskNowOptions
+SAMPLE_ENDURANCE: .#SAMPLE_ENDURANCE
+SAMPLE_ENDURANCE_STACK: .#SAMPLE_ENDURANCE_STACK
+SEASON_HORIZON_DAYS: .#SEASON_HORIZON_DAYS
+SENSITIVITY_RUNS: .#SENSITIVITY_RUNS
+SENSITIVITY_STEP: .#SENSITIVITY_STEP
+SHARES: .#SHARES
+ScaledChance: .#ScaledChance
+Season: .#Season
+type SeasonSupply: .#SeasonSupply
+Sensitivity: .#Sensitivity
+SensitivityChance: .#SensitivityChance
+SensitivityInput: .#SensitivityInput
+SensitivityKind: .#SensitivityKind
+SensitivityNeed: .#SensitivityNeed
+SensitivityOptions: .#SensitivityOptions
+Share: .#Share
+Shortfall: .#Shortfall
+ShortfallDays: .#ShortfallDays
+ShortfallOptions: .#ShortfallOptions
+StopChances: .#StopChances
+StopCurveOptions: .#StopCurveOptions
+StopCurves: .#StopCurves
+StopRebuild: .#StopRebuild
+Store: .#Store
 type Survival: @mark1russell7/system-stack#Survival (external)
-UnpricedInput: build/index.d.ts#UnpricedInput
-UnpricedReason: build/index.d.ts#UnpricedReason
-YEAR_STARTS: build/index.d.ts#YEAR_STARTS
-YearCase: build/index.d.ts#YearCase
-YearShortfall: build/index.d.ts#YearShortfall
-YearShortfallOptions: build/index.d.ts#YearShortfallOptions
-YearStart: build/index.d.ts#YearStart
-bestEndurance: build/index.d.ts#bestEndurance
-caseDraws: build/index.d.ts#caseDraws
-caseOutlook: build/index.d.ts#caseOutlook
-caseShortfall: build/index.d.ts#caseShortfall
-caseStopped: build/index.d.ts#caseStopped
-checkEndurance: build/index.d.ts#checkEndurance
+UnpricedInput: .#UnpricedInput
+UnpricedReason: .#UnpricedReason
+YEAR_STARTS: .#YEAR_STARTS
+YearCase: .#YearCase
+YearShortfall: .#YearShortfall
+YearShortfallOptions: .#YearShortfallOptions
+YearStart: .#YearStart
+bestEndurance: .#bestEndurance
+caseDraws: .#caseDraws
+caseOutlook: .#caseOutlook
+caseShortfall: .#caseShortfall
+caseStopped: .#caseStopped
+checkEndurance: .#checkEndurance
 curveFault: @mark1russell7/system-stack#curveFault (external)
-daysPerDollar: build/index.d.ts#daysPerDollar
-drawDemand: build/index.d.ts#drawDemand
-enduranceOf: build/index.d.ts#enduranceOf
-enduranceSensitivity: build/index.d.ts#enduranceSensitivity
-eventStop: build/index.d.ts#eventStop
-giftNeed: build/index.d.ts#giftNeed
-giftResource: build/index.d.ts#giftResource
-hasEnduranceError: build/index.d.ts#hasEnduranceError
-hasSeason: build/index.d.ts#hasSeason
-heldTail: build/index.d.ts#heldTail
-independentStop: build/index.d.ts#independentStop
-isSource: build/index.d.ts#isSource
-joinEndurance: build/index.d.ts#joinEndurance
-jointDays: build/index.d.ts#jointDays
-longestStop: build/index.d.ts#longestStop
-minimalStops: build/index.d.ts#minimalStops
-monthEdges: build/index.d.ts#monthEdges
-monthOf: build/index.d.ts#monthOf
-monthlyShares: build/index.d.ts#monthlyShares
-riskNow: build/index.d.ts#riskNow
-seasonSupply: build/index.d.ts#seasonSupply
-shareOf: build/index.d.ts#shareOf
-sowDays: build/index.d.ts#sowDays
-stopCurves: build/index.d.ts#stopCurves
-stopCuts: build/index.d.ts#stopCuts
-stopRebuild: build/index.d.ts#stopRebuild
-storeAmounts: build/index.d.ts#storeAmounts
+daysPerDollar: .#daysPerDollar
+drawDemand: .#drawDemand
+enduranceOf: .#enduranceOf
+enduranceSensitivity: .#enduranceSensitivity
+eventStop: .#eventStop
+giftNeed: .#giftNeed
+giftResource: .#giftResource
+hasEnduranceError: .#hasEnduranceError
+hasSeason: .#hasSeason
+heldTail: .#heldTail
+independentStop: .#independentStop
+isSource: .#isSource
+joinEndurance: .#joinEndurance
+jointDays: .#jointDays
+longestStop: .#longestStop
+minimalStops: .#minimalStops
+monthEdges: .#monthEdges
+monthOf: .#monthOf
+monthlyShares: .#monthlyShares
+riskNow: .#riskNow
+seasonSupply: .#seasonSupply
+shareOf: .#shareOf
+sowDays: .#sowDays
+stopCurves: .#stopCurves
+stopCuts: .#stopCuts
+stopRebuild: .#stopRebuild
+storeAmounts: .#storeAmounts
 survivalAt: @mark1russell7/system-stack#survivalAt (external)
-survivalQuantile: build/index.d.ts#survivalQuantile
-tailDays: build/index.d.ts#tailDays
-upperStop: build/index.d.ts#upperStop
-upperSum: build/index.d.ts#upperSum
-yearChance: build/index.d.ts#yearChance
-yearRate: build/index.d.ts#yearRate
-yearShortfall: build/index.d.ts#yearShortfall
+survivalQuantile: .#survivalQuantile
+tailDays: .#tailDays
+upperStop: .#upperStop
+upperSum: .#upperSum
+yearChance: .#yearChance
+yearRate: .#yearRate
+yearShortfall: .#yearShortfall
 
 ## ./schema (build/schema.d.ts): names
 
-EnduranceParse: build/schema.d.ts#EnduranceParse
-enduranceSchema: build/schema.d.ts#enduranceSchema
-parseEndurance: build/schema.d.ts#parseEndurance
+EnduranceParse: ./schema#EnduranceParse
+enduranceSchema: ./schema#enduranceSchema
+parseEndurance: ./schema#parseEndurance
 
 ## ./add-on (build/add-on.d.ts): names
 
-enduranceAddOn: build/add-on.d.ts#enduranceAddOn
+enduranceAddOn: ./add-on#enduranceAddOn
 
 ## Declarations
 
-### build/add-on.d.ts#enduranceAddOn
-export declare function enduranceAddOn(): StackJoiner<EnduranceLayer>;
-
-### build/index.d.ts#BandValues
+### .#BandValues
 export interface BandValues {
   readonly lasts: CurveValues;
   readonly shortfall: CurveValues;
 }
 
-### build/index.d.ts#BestOptions
+### .#BestOptions
 export interface BestOptions extends CaseOptions {
   readonly horizon?: number | undefined;
 }
 
-### build/index.d.ts#CaseOptions
+### .#CaseOptions
 export interface CaseOptions {
   readonly at: IsoDate;
   readonly stack?: Stack | undefined;
@@ -160,7 +157,7 @@ export interface CaseOptions {
   readonly horizon?: number | undefined;
 }
 
-### build/index.d.ts#CaseOutlook
+### .#CaseOutlook
 export interface CaseOutlook {
   readonly case: string;
   readonly title: string;
@@ -173,7 +170,7 @@ export interface CaseOutlook {
   readonly bound: CutBound$1;
 }
 
-### build/index.d.ts#ChanceInterval
+### .#ChanceInterval
 export interface ChanceInterval {
   readonly se: number;
   readonly low: number;
@@ -181,21 +178,36 @@ export interface ChanceInterval {
   readonly runs?: number | undefined;
 }
 
-### build/index.d.ts#CurveIntervals
+### .#Converter
+export interface Converter {
+  readonly id: string;
+  readonly device?: string | undefined;
+  readonly takes: readonly {
+    readonly resource: string;
+    readonly amount: number;
+  }[];
+  readonly gives: Gift;
+  readonly perDay?: number | undefined;
+  readonly monthly?: readonly number[] | undefined;
+  readonly devices?: number | undefined;
+  readonly season?: Season | undefined;
+}
+
+### .#CurveIntervals
 export interface CurveIntervals {
   readonly event: ChanceInterval;
   readonly independent: ChanceInterval;
   readonly upper: ChanceInterval;
 }
 
-### build/index.d.ts#CurveValues
+### .#CurveValues
 export interface CurveValues {
   readonly event: number;
   readonly independent: number;
   readonly upper: number;
 }
 
-### build/index.d.ts#DaysPerDollar
+### .#DaysPerDollar
 export interface DaysPerDollar {
   readonly case: string;
   readonly at: IsoDate;
@@ -205,18 +217,48 @@ export interface DaysPerDollar {
   readonly unused: readonly string[];
 }
 
-### build/index.d.ts#DaysPerDollarOptions
+### .#DaysPerDollarOptions
 export interface DaysPerDollarOptions {
   readonly levels: readonly string[];
 }
 
-### build/index.d.ts#DrawBand
+### .#DirectUse
+export interface DirectUse {
+  readonly resource: string;
+  readonly need: string;
+  readonly amount: number;
+}
+
+### .#Draw
+export interface Draw {
+  readonly need: string;
+  readonly level: string;
+  readonly perDay: number;
+  readonly users?: number | undefined;
+  readonly supply: string;
+}
+
+### .#DrawBand
 export interface DrawBand {
   readonly shorter: BandValues;
   readonly longer: BandValues;
 }
 
-### build/index.d.ts#DrawOutlook
+### .#DrawEndurance
+export interface DrawEndurance {
+  readonly days: number;
+  readonly binding: readonly string[];
+  readonly takes: Readonly<Record<string, number>>;
+  readonly capped?: readonly string[] | undefined;
+  readonly atHorizon?: true | undefined;
+  readonly again?: readonly {
+    readonly from: number;
+    readonly to: number;
+  }[] | undefined;
+  readonly spoiled?: Readonly<Record<string, number>> | undefined;
+}
+
+### .#DrawOutlook
 export interface DrawOutlook {
   readonly need: string;
   readonly level: string;
@@ -231,18 +273,64 @@ export interface DrawOutlook {
   readonly band?: DrawBand | undefined;
 }
 
-### build/index.d.ts#ENDURANCE_CODES
+### .#ENDURANCE_CODES
 export declare const ENDURANCE_CODES: readonly ["endurance-twice", "endurance-level-unknown", "endurance-resource-unknown", "endurance-part-unknown", "endurance-range", "endurance-date", "endurance-converter-empty", "endurance-curve", "endurance-bound", "endurance-prior-case", "endurance-cycle", "endurance-devices", "endurance-device-mix", "endurance-no-way", "endurance-cut-no-curve", "endurance-season", "endurance-monthly", "endurance-capacity", "endurance-store-unused"];
 
-### build/index.d.ts#EnduranceCode
+### .#ENDURANCE_SCHEMA
+export declare const ENDURANCE_SCHEMA = "endurance/1";
+
+### .#Endurance
+export interface Endurance {
+  readonly case: string;
+  readonly at: IsoDate;
+  readonly needs: Readonly<Record<string, DrawEndurance>>;
+  readonly harvests?: readonly Harvest[] | undefined;
+}
+
+### .#EnduranceCode
 export type EnduranceCode = (typeof ENDURANCE_CODES)[number];
 
-### build/index.d.ts#EnduranceFault
+### .#EnduranceFault
 export interface EnduranceFault extends Fault {
   readonly code: EnduranceCode;
 }
 
-### build/index.d.ts#HarvestLot
+### .#EnduranceLayer
+export interface EnduranceLayer {
+  readonly schema: typeof ENDURANCE_SCHEMA;
+  readonly levels: readonly string[];
+  readonly resources: readonly Resource[];
+  readonly stores: readonly Store[];
+  readonly draws: readonly Draw[];
+  readonly direct?: readonly DirectUse[] | undefined;
+  readonly converters?: readonly Converter[] | undefined;
+  readonly cases?: readonly CaseCuts$1[] | undefined;
+  readonly priors?: readonly Prior$1[] | undefined;
+}
+
+### .#Gift
+export type Gift = {
+  readonly need: string;
+  readonly resource?: never;
+  readonly amount: number;
+} | {
+  readonly resource: string;
+  readonly need?: never;
+  readonly amount: number;
+};
+
+### .#Harvest
+export interface Harvest {
+  readonly converter: string;
+  readonly sow: number;
+  readonly day: number;
+  readonly runs: number;
+  readonly resource: string;
+  readonly amount: number;
+  readonly spoils?: number | undefined;
+}
+
+### .#HarvestLot
 interface HarvestLot {
   readonly resource: string;
   readonly day: number;
@@ -250,13 +338,16 @@ interface HarvestLot {
   readonly amount: number;
 }
 
-### build/index.d.ts#INDEPENDENT_MAX_WORK
+### .#INDEPENDENT_MAX_WORK
 export declare const INDEPENDENT_MAX_WORK: number;
 
-### build/index.d.ts#INDEPENDENT_TOLERANCE
+### .#INDEPENDENT_TOLERANCE
 export declare const INDEPENDENT_TOLERANCE = 1e-6;
 
-### build/index.d.ts#JointDays
+### .#IsoDate
+export type IsoDate = string;
+
+### .#JointDays
 export interface JointDays {
   readonly case: string;
   readonly at: IsoDate;
@@ -270,7 +361,7 @@ export interface JointDays {
   readonly atHorizon?: true | undefined;
 }
 
-### build/index.d.ts#LiveChance
+### .#LiveChance
 export interface LiveChance {
   readonly case: string;
   readonly low: number;
@@ -279,19 +370,22 @@ export interface LiveChance {
   readonly areaKm2?: number | undefined;
 }
 
-### build/index.d.ts#MINIMAL_STOP_CUTS
+### .#MINIMAL_STOP_CUTS
 export declare const MINIMAL_STOP_CUTS = 12;
 
-### build/index.d.ts#OutlookOptions
+### .#MonthDay
+export type MonthDay = string;
+
+### .#OutlookOptions
 export type OutlookOptions = YearShortfallOptions;
 
-### build/index.d.ts#PriceTable
+### .#PriceTable
 export interface PriceTable {
   readonly currency: string;
   readonly prices: Readonly<Record<string, number>>;
 }
 
-### build/index.d.ts#PricedInput
+### .#PricedInput
 export interface PricedInput {
   readonly id: string;
   readonly kind: SensitivityKind;
@@ -302,14 +396,14 @@ export interface PricedInput {
   readonly perDollar: Readonly<Record<string, number>>;
 }
 
-### build/index.d.ts#Ranged
+### .#Ranged
 export interface Ranged {
   readonly value: number;
   readonly low: number;
   readonly high: number;
 }
 
-### build/index.d.ts#RateRange
+### .#RateRange
 export interface RateRange {
   readonly level: number;
   readonly low: ShortfallDays;
@@ -317,7 +411,13 @@ export interface RateRange {
   readonly without: readonly string[];
 }
 
-### build/index.d.ts#RiskCase
+### .#Resource
+export interface Resource {
+  readonly code: string;
+  readonly unit: string;
+}
+
+### .#RiskCase
 export interface RiskCase {
   readonly case: string;
   readonly title: string;
@@ -335,7 +435,7 @@ export interface RiskCase {
   };
 }
 
-### build/index.d.ts#RiskNow
+### .#RiskNow
 export interface RiskNow {
   readonly place: string;
   readonly at: string;
@@ -350,37 +450,46 @@ export interface RiskNow {
   readonly bound: CutBound$1;
 }
 
-### build/index.d.ts#RiskNowOptions
+### .#RiskNowOptions
 export interface RiskNowOptions extends Omit<YearShortfallOptions, "starts"> {
   readonly days: number;
   readonly live?: readonly LiveChance[] | undefined;
   readonly footprints?: Readonly<Record<string, number>> | undefined;
 }
 
-### build/index.d.ts#SAMPLE_ENDURANCE
+### .#SAMPLE_ENDURANCE
 export declare const SAMPLE_ENDURANCE: EnduranceLayer;
 
-### build/index.d.ts#SAMPLE_ENDURANCE_STACK
+### .#SAMPLE_ENDURANCE_STACK
 export declare const SAMPLE_ENDURANCE_STACK: Stack;
 
-### build/index.d.ts#SEASON_HORIZON_DAYS
+### .#SEASON_HORIZON_DAYS
 export declare const SEASON_HORIZON_DAYS = 730;
 
-### build/index.d.ts#SENSITIVITY_RUNS
+### .#SENSITIVITY_RUNS
 export declare const SENSITIVITY_RUNS = 1e3;
 
-### build/index.d.ts#SENSITIVITY_STEP
+### .#SENSITIVITY_STEP
 export declare const SENSITIVITY_STEP = 1;
 
-### build/index.d.ts#SHARES
+### .#SHARES
 export declare const SHARES: readonly Share[];
 
-### build/index.d.ts#ScaledChance
+### .#ScaledChance
 export interface ScaledChance extends LiveChance {
   readonly share: number | undefined;
 }
 
-### build/index.d.ts#SeasonSupply
+### .#Season
+export interface Season {
+  readonly from: MonthDay;
+  readonly to: MonthDay;
+  readonly delayDays: number;
+  readonly runs: number;
+  readonly shelfDays?: number | undefined;
+}
+
+### .#SeasonSupply
 interface SeasonSupply {
   readonly stock: Map<string, number>;
   readonly harvests: Harvest[];
@@ -389,7 +498,7 @@ interface SeasonSupply {
   readonly start: IsoDate;
 }
 
-### build/index.d.ts#Sensitivity
+### .#Sensitivity
 export interface Sensitivity {
   readonly case: string;
   readonly at: IsoDate;
@@ -398,7 +507,7 @@ export interface Sensitivity {
   readonly inputs: readonly SensitivityInput[];
 }
 
-### build/index.d.ts#SensitivityChance
+### .#SensitivityChance
 export interface SensitivityChance {
   readonly before: CurveValues;
   readonly after: CurveValues;
@@ -409,7 +518,7 @@ export interface SensitivityChance {
   readonly afterBand?: DrawBand | undefined;
 }
 
-### build/index.d.ts#SensitivityInput
+### .#SensitivityInput
 export interface SensitivityInput {
   readonly id: string;
   readonly kind: SensitivityKind;
@@ -421,10 +530,10 @@ export interface SensitivityInput {
   readonly levels: Readonly<Record<string, number>>;
 }
 
-### build/index.d.ts#SensitivityKind
+### .#SensitivityKind
 export type SensitivityKind = "store" | "draw" | "converter";
 
-### build/index.d.ts#SensitivityNeed
+### .#SensitivityNeed
 export interface SensitivityNeed {
   readonly need: string;
   readonly level: string;
@@ -435,16 +544,16 @@ export interface SensitivityNeed {
   readonly chance?: SensitivityChance | undefined;
 }
 
-### build/index.d.ts#SensitivityOptions
+### .#SensitivityOptions
 export interface SensitivityOptions extends CaseOptions, ShortfallOptions {
   readonly step?: number | undefined;
   readonly runs?: number | undefined;
 }
 
-### build/index.d.ts#Share
+### .#Share
 export type Share = "take" | "best";
 
-### build/index.d.ts#Shortfall
+### .#Shortfall
 export interface Shortfall {
   readonly levels: Readonly<Record<string, number>>;
   readonly independent: Readonly<Record<string, number>>;
@@ -455,26 +564,26 @@ export interface Shortfall {
   readonly bound: CutBound$1;
 }
 
-### build/index.d.ts#ShortfallDays
+### .#ShortfallDays
 export type ShortfallDays = Pick<Shortfall, "levels" | "independent" | "upper">;
 
-### build/index.d.ts#ShortfallOptions
+### .#ShortfallOptions
 export interface ShortfallOptions extends StopCurveOptions {
   readonly horizon?: number | undefined;
 }
 
-### build/index.d.ts#StopChances
+### .#StopChances
 export interface StopChances {
   readonly event: number;
   readonly independent: number;
 }
 
-### build/index.d.ts#StopCurveOptions
+### .#StopCurveOptions
 export interface StopCurveOptions extends Pick<CaseOptions, "stack" | "down">, Pick<PathOptions, "maxSets"> {
   readonly maxWork?: number | undefined;
 }
 
-### build/index.d.ts#StopCurves
+### .#StopCurves
 export interface StopCurves {
   readonly event: Survival;
   readonly independent: Survival;
@@ -484,7 +593,7 @@ export interface StopCurves {
   readonly bound: CutBound$1;
 }
 
-### build/index.d.ts#StopRebuild
+### .#StopRebuild
 export interface StopRebuild {
   readonly used: readonly number[];
   readonly curves: StopCurves;
@@ -494,284 +603,7 @@ export interface StopRebuild {
   readonly upperSumWith: (curves: readonly Survival[]) => (days: number) => number;
 }
 
-### build/index.d.ts#UnpricedInput
-export interface UnpricedInput {
-  readonly id: string;
-  readonly kind: SensitivityKind;
-  readonly target: string;
-  readonly field: string;
-  readonly perUnit: Readonly<Record<string, number>>;
-  readonly reason: UnpricedReason;
-}
-
-### build/index.d.ts#UnpricedReason
-export type UnpricedReason = "no-price" | "bad-price";
-
-### build/index.d.ts#YEAR_STARTS
-export declare const YEAR_STARTS = 12;
-
-### build/index.d.ts#YearCase
-export interface YearCase {
-  readonly case: string;
-  readonly rate: number;
-  readonly rateInterval?: readonly [low: number, high: number] | undefined;
-  readonly endurance: Endurance;
-  readonly shortfall: Shortfall;
-  readonly starts?: readonly YearStart[] | undefined;
-}
-
-### build/index.d.ts#YearShortfall
-export interface YearShortfall extends Shortfall {
-  readonly place: string;
-  readonly cases: readonly YearCase[];
-  readonly range?: RateRange | undefined;
-}
-
-### build/index.d.ts#YearShortfallOptions
-export interface YearShortfallOptions extends CaseOptions, ShortfallOptions {
-  readonly share?: Share | undefined;
-  readonly starts?: number | undefined;
-}
-
-### build/index.d.ts#YearStart
-export interface YearStart {
-  readonly start: IsoDate;
-  readonly shortfall: ShortfallDays;
-}
-
-### build/index.d.ts#bestEndurance
-export declare function bestEndurance(layer: EnduranceLayer, caseCuts: CaseCuts, options: BestOptions): Endurance;
-
-### build/index.d.ts#caseDraws
-export declare function caseDraws(layer: EnduranceLayer, caseCuts: CaseCuts, stoppedParts: ReadonlySet<string>): Draw[];
-
-### build/index.d.ts#caseOutlook
-export declare function caseOutlook(layer: EnduranceLayer, caseCuts: CaseCuts, options: OutlookOptions): CaseOutlook;
-
-### build/index.d.ts#caseShortfall
-export declare function caseShortfall(layer: EnduranceLayer, caseCuts: CaseCuts, endurance: Endurance, options?: ShortfallOptions): Shortfall;
-
-### build/index.d.ts#caseStopped
-export declare function caseStopped(caseCuts: CaseCuts, options: Pick<CaseOptions, "stack" | "down">): Set<string>;
-
-### build/index.d.ts#checkEndurance
-export declare function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceFault[];
-
-### build/index.d.ts#daysPerDollar
-export declare function daysPerDollar(sensitivity: Sensitivity, prices: PriceTable, options: DaysPerDollarOptions): DaysPerDollar;
-
-### build/index.d.ts#drawDemand
-export declare function drawDemand(draw: Draw, caseCuts: CaseCuts): number;
-
-### build/index.d.ts#enduranceOf
-export declare function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: CaseOptions): Endurance;
-
-### build/index.d.ts#enduranceSensitivity
-export declare function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, options: SensitivityOptions): Sensitivity;
-
-### build/index.d.ts#eventStop
-export declare function eventStop(curves: readonly Survival[], stops: (cuts: readonly number[]) => boolean): Survival;
-
-### build/index.d.ts#giftNeed
-export declare function giftNeed(converter: Converter): string | undefined;
-
-### build/index.d.ts#giftResource
-export declare function giftResource(converter: Converter): string | undefined;
-
-### build/index.d.ts#hasEnduranceError
-export declare function hasEnduranceError(faults: readonly EnduranceFault[]): boolean;
-
-### build/index.d.ts#hasSeason
-export declare function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>): boolean;
-
-### build/index.d.ts#heldTail
-export declare function heldTail(curve: Survival, held: Pick<DrawEndurance, "days" | "again">, horizon?: number): number;
-
-### build/index.d.ts#independentStop
-export declare function independentStop(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined, maxWork?: number): Survival | undefined;
-
-### build/index.d.ts#isSource
-export declare function isSource(converter: Converter): boolean;
-
-### build/index.d.ts#joinEndurance
-export declare function joinEndurance(pieces: readonly LayerPiece<EnduranceLayer>[]): LayerParse<EnduranceLayer>;
-
-### build/index.d.ts#jointDays
-export declare function jointDays(layer: EnduranceLayer, caseCuts: CaseCuts, options: CaseOptions, needs: readonly string[]): JointDays;
-
-### build/index.d.ts#longestStop
-export declare function longestStop(curves: readonly Survival[]): Survival;
-
-### build/index.d.ts#minimalStops
-export declare function minimalStops(count: number, stops: (cuts: readonly number[]) => boolean): number[][] | undefined;
-
-### build/index.d.ts#monthEdges
-export declare function monthEdges(start: IsoDate, horizon: number): number[];
-
-### build/index.d.ts#monthOf
-export declare function monthOf(start: IsoDate, day: number): number;
-
-### build/index.d.ts#monthlyShares
-export declare function monthlyShares(converters: Iterable<Converter>): Map<string, readonly number[]>;
-
-### build/index.d.ts#riskNow
-export declare function riskNow(layer: EnduranceLayer, place: string, options: RiskNowOptions): RiskNow;
-
-### build/index.d.ts#seasonSupply
-export declare function seasonSupply(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, options: CaseOptions): SeasonSupply;
-
-### build/index.d.ts#shareOf
-export declare function shareOf(shares: ReadonlyMap<string, readonly number[]>, key: string, month: number): number;
-
-### build/index.d.ts#sowDays
-export declare function sowDays(season: Pick<Season, "from" | "to">, start: IsoDate, horizon: number): number[];
-
-### build/index.d.ts#stopCurves
-export declare function stopCurves(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): StopCurves | undefined;
-
-### build/index.d.ts#stopCuts
-export declare function stopCuts(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): readonly number[] | undefined;
-
-### build/index.d.ts#stopRebuild
-export declare function stopRebuild(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): StopRebuild | undefined;
-
-### build/index.d.ts#storeAmounts
-export declare function storeAmounts(layer: EnduranceLayer, at: IsoDate, stoppedParts?: ReadonlySet<string>): Map<string, number>;
-
-### build/index.d.ts#survivalQuantile
-export declare function survivalQuantile(curve: Survival, chance: number): number;
-
-### build/index.d.ts#tailDays
-export declare function tailDays(curve: Survival, from: number, to?: number): number;
-
-### build/index.d.ts#upperStop
-export declare function upperStop(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined): Survival;
-
-### build/index.d.ts#upperSum
-export declare function upperSum(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined): (days: number) => number;
-
-### build/index.d.ts#yearChance
-export declare function yearChance(prior: Prior): number;
-
-### build/index.d.ts#yearRate
-export declare function yearRate(prior: Prior): number;
-
-### build/index.d.ts#yearShortfall
-export declare function yearShortfall(layer: EnduranceLayer, place: string, options: YearShortfallOptions): YearShortfall;
-
-### build/layer.chunk.d.ts#Converter
-export interface Converter {
-  readonly id: string;
-  readonly device?: string | undefined;
-  readonly takes: readonly {
-    readonly resource: string;
-    readonly amount: number;
-  }[];
-  readonly gives: Gift;
-  readonly perDay?: number | undefined;
-  readonly monthly?: readonly number[] | undefined;
-  readonly devices?: number | undefined;
-  readonly season?: Season | undefined;
-}
-
-### build/layer.chunk.d.ts#DirectUse
-export interface DirectUse {
-  readonly resource: string;
-  readonly need: string;
-  readonly amount: number;
-}
-
-### build/layer.chunk.d.ts#Draw
-export interface Draw {
-  readonly need: string;
-  readonly level: string;
-  readonly perDay: number;
-  readonly users?: number | undefined;
-  readonly supply: string;
-}
-
-### build/layer.chunk.d.ts#DrawEndurance
-export interface DrawEndurance {
-  readonly days: number;
-  readonly binding: readonly string[];
-  readonly takes: Readonly<Record<string, number>>;
-  readonly capped?: readonly string[] | undefined;
-  readonly atHorizon?: true | undefined;
-  readonly again?: readonly {
-    readonly from: number;
-    readonly to: number;
-  }[] | undefined;
-  readonly spoiled?: Readonly<Record<string, number>> | undefined;
-}
-
-### build/layer.chunk.d.ts#ENDURANCE_SCHEMA
-export declare const ENDURANCE_SCHEMA = "endurance/1";
-
-### build/layer.chunk.d.ts#Endurance
-export interface Endurance {
-  readonly case: string;
-  readonly at: IsoDate;
-  readonly needs: Readonly<Record<string, DrawEndurance>>;
-  readonly harvests?: readonly Harvest[] | undefined;
-}
-
-### build/layer.chunk.d.ts#EnduranceLayer
-export interface EnduranceLayer {
-  readonly schema: typeof ENDURANCE_SCHEMA;
-  readonly levels: readonly string[];
-  readonly resources: readonly Resource[];
-  readonly stores: readonly Store[];
-  readonly draws: readonly Draw[];
-  readonly direct?: readonly DirectUse[] | undefined;
-  readonly converters?: readonly Converter[] | undefined;
-  readonly cases?: readonly CaseCuts$1[] | undefined;
-  readonly priors?: readonly Prior$1[] | undefined;
-}
-
-### build/layer.chunk.d.ts#Gift
-export type Gift = {
-  readonly need: string;
-  readonly resource?: never;
-  readonly amount: number;
-} | {
-  readonly resource: string;
-  readonly need?: never;
-  readonly amount: number;
-};
-
-### build/layer.chunk.d.ts#Harvest
-export interface Harvest {
-  readonly converter: string;
-  readonly sow: number;
-  readonly day: number;
-  readonly runs: number;
-  readonly resource: string;
-  readonly amount: number;
-  readonly spoils?: number | undefined;
-}
-
-### build/layer.chunk.d.ts#IsoDate
-export type IsoDate = string;
-
-### build/layer.chunk.d.ts#MonthDay
-export type MonthDay = string;
-
-### build/layer.chunk.d.ts#Resource
-export interface Resource {
-  readonly code: string;
-  readonly unit: string;
-}
-
-### build/layer.chunk.d.ts#Season
-export interface Season {
-  readonly from: MonthDay;
-  readonly to: MonthDay;
-  readonly delayDays: number;
-  readonly runs: number;
-  readonly shelfDays?: number | undefined;
-}
-
-### build/layer.chunk.d.ts#Store
+### .#Store
 export interface Store {
   readonly id: string;
   readonly resource: string;
@@ -781,7 +613,175 @@ export interface Store {
   readonly capacity?: number | undefined;
 }
 
-### build/schema.d.ts#EnduranceParse
+### .#UnpricedInput
+export interface UnpricedInput {
+  readonly id: string;
+  readonly kind: SensitivityKind;
+  readonly target: string;
+  readonly field: string;
+  readonly perUnit: Readonly<Record<string, number>>;
+  readonly reason: UnpricedReason;
+}
+
+### .#UnpricedReason
+export type UnpricedReason = "no-price" | "bad-price";
+
+### .#YEAR_STARTS
+export declare const YEAR_STARTS = 12;
+
+### .#YearCase
+export interface YearCase {
+  readonly case: string;
+  readonly rate: number;
+  readonly rateInterval?: readonly [low: number, high: number] | undefined;
+  readonly endurance: Endurance;
+  readonly shortfall: Shortfall;
+  readonly starts?: readonly YearStart[] | undefined;
+}
+
+### .#YearShortfall
+export interface YearShortfall extends Shortfall {
+  readonly place: string;
+  readonly cases: readonly YearCase[];
+  readonly range?: RateRange | undefined;
+}
+
+### .#YearShortfallOptions
+export interface YearShortfallOptions extends CaseOptions, ShortfallOptions {
+  readonly share?: Share | undefined;
+  readonly starts?: number | undefined;
+}
+
+### .#YearStart
+export interface YearStart {
+  readonly start: IsoDate;
+  readonly shortfall: ShortfallDays;
+}
+
+### .#bestEndurance
+export declare function bestEndurance(layer: EnduranceLayer, caseCuts: CaseCuts, options: BestOptions): Endurance;
+
+### .#caseDraws
+export declare function caseDraws(layer: EnduranceLayer, caseCuts: CaseCuts, stoppedParts: ReadonlySet<string>): Draw[];
+
+### .#caseOutlook
+export declare function caseOutlook(layer: EnduranceLayer, caseCuts: CaseCuts, options: OutlookOptions): CaseOutlook;
+
+### .#caseShortfall
+export declare function caseShortfall(layer: EnduranceLayer, caseCuts: CaseCuts, endurance: Endurance, options?: ShortfallOptions): Shortfall;
+
+### .#caseStopped
+export declare function caseStopped(caseCuts: CaseCuts, options: Pick<CaseOptions, "stack" | "down">): Set<string>;
+
+### .#checkEndurance
+export declare function checkEndurance(layer: EnduranceLayer, stack?: Stack): EnduranceFault[];
+
+### .#daysPerDollar
+export declare function daysPerDollar(sensitivity: Sensitivity, prices: PriceTable, options: DaysPerDollarOptions): DaysPerDollar;
+
+### .#drawDemand
+export declare function drawDemand(draw: Draw, caseCuts: CaseCuts): number;
+
+### .#enduranceOf
+export declare function enduranceOf(layer: EnduranceLayer, caseCuts: CaseCuts, options: CaseOptions): Endurance;
+
+### .#enduranceSensitivity
+export declare function enduranceSensitivity(layer: EnduranceLayer, caseCuts: CaseCuts, options: SensitivityOptions): Sensitivity;
+
+### .#eventStop
+export declare function eventStop(curves: readonly Survival[], stops: (cuts: readonly number[]) => boolean): Survival;
+
+### .#giftNeed
+export declare function giftNeed(converter: Converter): string | undefined;
+
+### .#giftResource
+export declare function giftResource(converter: Converter): string | undefined;
+
+### .#hasEnduranceError
+export declare function hasEnduranceError(faults: readonly EnduranceFault[]): boolean;
+
+### .#hasSeason
+export declare function hasSeason(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>): boolean;
+
+### .#heldTail
+export declare function heldTail(curve: Survival, held: Pick<DrawEndurance, "days" | "again">, horizon?: number): number;
+
+### .#independentStop
+export declare function independentStop(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined, maxWork?: number): Survival | undefined;
+
+### .#isSource
+export declare function isSource(converter: Converter): boolean;
+
+### .#joinEndurance
+export declare function joinEndurance(pieces: readonly LayerPiece<EnduranceLayer>[]): LayerParse<EnduranceLayer>;
+
+### .#jointDays
+export declare function jointDays(layer: EnduranceLayer, caseCuts: CaseCuts, options: CaseOptions, needs: readonly string[]): JointDays;
+
+### .#longestStop
+export declare function longestStop(curves: readonly Survival[]): Survival;
+
+### .#minimalStops
+export declare function minimalStops(count: number, stops: (cuts: readonly number[]) => boolean): number[][] | undefined;
+
+### .#monthEdges
+export declare function monthEdges(start: IsoDate, horizon: number): number[];
+
+### .#monthOf
+export declare function monthOf(start: IsoDate, day: number): number;
+
+### .#monthlyShares
+export declare function monthlyShares(converters: Iterable<Converter>): Map<string, readonly number[]>;
+
+### .#riskNow
+export declare function riskNow(layer: EnduranceLayer, place: string, options: RiskNowOptions): RiskNow;
+
+### .#seasonSupply
+export declare function seasonSupply(layer: EnduranceLayer, stoppedParts: ReadonlySet<string>, options: CaseOptions): SeasonSupply;
+
+### .#shareOf
+export declare function shareOf(shares: ReadonlyMap<string, readonly number[]>, key: string, month: number): number;
+
+### .#sowDays
+export declare function sowDays(season: Pick<Season, "from" | "to">, start: IsoDate, horizon: number): number[];
+
+### .#stopCurves
+export declare function stopCurves(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): StopCurves | undefined;
+
+### .#stopCuts
+export declare function stopCuts(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): readonly number[] | undefined;
+
+### .#stopRebuild
+export declare function stopRebuild(caseCuts: CaseCuts, draw: Draw, options?: StopCurveOptions): StopRebuild | undefined;
+
+### .#storeAmounts
+export declare function storeAmounts(layer: EnduranceLayer, at: IsoDate, stoppedParts?: ReadonlySet<string>): Map<string, number>;
+
+### .#survivalQuantile
+export declare function survivalQuantile(curve: Survival, chance: number): number;
+
+### .#tailDays
+export declare function tailDays(curve: Survival, from: number, to?: number): number;
+
+### .#upperStop
+export declare function upperStop(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined): Survival;
+
+### .#upperSum
+export declare function upperSum(curves: readonly Survival[], sets: readonly (readonly number[])[] | undefined): (days: number) => number;
+
+### .#yearChance
+export declare function yearChance(prior: Prior): number;
+
+### .#yearRate
+export declare function yearRate(prior: Prior): number;
+
+### .#yearShortfall
+export declare function yearShortfall(layer: EnduranceLayer, place: string, options: YearShortfallOptions): YearShortfall;
+
+### ./add-on#enduranceAddOn
+export declare function enduranceAddOn(): StackJoiner<EnduranceLayer>;
+
+### ./schema#EnduranceParse
 export type EnduranceParse = {
   readonly ok: true;
   readonly layer: EnduranceLayer;
@@ -790,8 +790,8 @@ export type EnduranceParse = {
   readonly errors: readonly string[];
 };
 
-### build/schema.d.ts#enduranceSchema
+### ./schema#enduranceSchema
 export declare const enduranceSchema: z.ZodType<EnduranceLayer>;
 
-### build/schema.d.ts#parseEndurance
+### ./schema#parseEndurance
 export declare function parseEndurance(input: unknown): EnduranceParse;
