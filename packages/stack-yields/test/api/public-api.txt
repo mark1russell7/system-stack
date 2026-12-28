@@ -6,71 +6,71 @@
 
 ## . (build/index.d.ts): names
 
-type AreaRange: build/index.d.ts#AreaRange
-BED_HARVESTS: build/index.d.ts#BED_HARVESTS
-type Bed: build/index.d.ts#Bed
-type BedConverter: build/index.d.ts#BedConverter
-type BedHarvest: build/index.d.ts#BedHarvest
-type BedInput: build/index.d.ts#BedInput
-type BedSeason: build/index.d.ts#BedSeason
-type CitedRange: build/index.d.ts#CitedRange
-type CitedRate: build/index.d.ts#CitedRate
-type CitedSpan: build/index.d.ts#CitedSpan
-type CropYield: build/index.d.ts#CropYield
-DATE_HANDBOOKS: build/index.d.ts#DATE_HANDBOOKS
-type DateHandbook: build/index.d.ts#DateHandbook
-type DatedRow: build/index.d.ts#DatedRow
-FOOD_ENERGY_NEED: build/index.d.ts#FOOD_ENERGY_NEED
-HARVEST_UNIT: build/index.d.ts#HARVEST_UNIT
-type HarvestUse: build/index.d.ts#HarvestUse
-type HomeRows: build/index.d.ts#HomeRows
-type HomeYield: build/index.d.ts#HomeYield
-type MonthDay: build/index.d.ts#MonthDay
-type NoRead: build/index.d.ts#NoRead
-PLANT_AREA_UNIT: build/index.d.ts#PLANT_AREA_UNIT
-PLANT_UNIT: build/index.d.ts#PLANT_UNIT
-STATE_NAMES: build/index.d.ts#STATE_NAMES
-USUAL_DATES: build/index.d.ts#USUAL_DATES
-type UsualRow: build/index.d.ts#UsualRow
-type UsualWindow: build/index.d.ts#UsualWindow
-YIELD_CATALOG: build/index.d.ts#YIELD_CATALOG
-YIELD_CODES: build/index.d.ts#YIELD_CODES
-YIELD_CROPS: build/index.d.ts#YIELD_CROPS
-YIELD_FACTS: build/index.d.ts#YIELD_FACTS
-YIELD_FORMAT: build/index.d.ts#YIELD_FORMAT
-YIELD_SOURCES: build/index.d.ts#YIELD_SOURCES
-type YieldCatalog: build/index.d.ts#YieldCatalog
-type YieldFinding: build/index.d.ts#YieldFinding
-bedOf: build/index.d.ts#bedOf
-checkYields: build/index.d.ts#checkYields
-cropOf: build/index.d.ts#cropOf
-datesOf: build/index.d.ts#datesOf
-harvestPerArea: build/index.d.ts#harvestPerArea
-homeYieldOf: build/index.d.ts#homeYieldOf
-parseUsualDates: build/index.d.ts#parseUsualDates
-parseVegetableDates: build/index.d.ts#parseVegetableDates
-seasonOf: build/index.d.ts#seasonOf
+type AreaRange: .#AreaRange
+BED_HARVESTS: .#BED_HARVESTS
+type Bed: .#Bed
+type BedConverter: .#BedConverter
+type BedHarvest: .#BedHarvest
+type BedInput: .#BedInput
+type BedSeason: .#BedSeason
+type CitedRange: .#CitedRange
+type CitedRate: .#CitedRate
+type CitedSpan: .#CitedSpan
+type CropYield: .#CropYield
+DATE_HANDBOOKS: .#DATE_HANDBOOKS
+type DateHandbook: .#DateHandbook
+type DatedRow: .#DatedRow
+FOOD_ENERGY_NEED: .#FOOD_ENERGY_NEED
+HARVEST_UNIT: .#HARVEST_UNIT
+type HarvestUse: .#HarvestUse
+type HomeRows: .#HomeRows
+type HomeYield: .#HomeYield
+type MonthDay: .#MonthDay
+type NoRead: .#NoRead
+PLANT_AREA_UNIT: .#PLANT_AREA_UNIT
+PLANT_UNIT: .#PLANT_UNIT
+STATE_NAMES: .#STATE_NAMES
+USUAL_DATES: .#USUAL_DATES
+type UsualRow: .#UsualRow
+type UsualWindow: .#UsualWindow
+YIELD_CATALOG: .#YIELD_CATALOG
+YIELD_CODES: .#YIELD_CODES
+YIELD_CROPS: .#YIELD_CROPS
+YIELD_FACTS: .#YIELD_FACTS
+YIELD_FORMAT: .#YIELD_FORMAT
+YIELD_SOURCES: .#YIELD_SOURCES
+type YieldCatalog: .#YieldCatalog
+type YieldFinding: .#YieldFinding
+bedOf: .#bedOf
+checkYields: .#checkYields
+cropOf: .#cropOf
+datesOf: .#datesOf
+harvestPerArea: .#harvestPerArea
+homeYieldOf: .#homeYieldOf
+parseUsualDates: .#parseUsualDates
+parseVegetableDates: .#parseVegetableDates
+seasonOf: .#seasonOf
 
 ## Declarations
 
-### build/index.d.ts#AreaRange
+### .#AreaRange
 interface AreaRange {
   readonly low: number;
   readonly high: number;
   readonly unit: string;
 }
 
-### build/index.d.ts#BED_HARVESTS
+### .#BED_HARVESTS
 export declare const BED_HARVESTS: readonly ["field", "home-low", "home-high"];
 
-### build/index.d.ts#Bed
+### .#Bed
 interface Bed {
   readonly converter: BedConverter;
   readonly energy: HarvestUse;
   readonly raw?: boolean | undefined;
 }
 
-### build/index.d.ts#BedConverter
+### .#BedConverter
 interface BedConverter {
   readonly id: string;
   readonly device?: string | undefined;
@@ -85,10 +85,10 @@ interface BedConverter {
   readonly season: BedSeason;
 }
 
-### build/index.d.ts#BedHarvest
+### .#BedHarvest
 type BedHarvest = (typeof BED_HARVESTS)[number];
 
-### build/index.d.ts#BedInput
+### .#BedInput
 interface BedInput {
   readonly id: string;
   readonly crop: string;
@@ -102,7 +102,7 @@ interface BedInput {
   readonly device?: string | undefined;
 }
 
-### build/index.d.ts#BedSeason
+### .#BedSeason
 interface BedSeason {
   readonly from: MonthDay;
   readonly to: MonthDay;
@@ -110,7 +110,7 @@ interface BedSeason {
   readonly runs: number;
 }
 
-### build/index.d.ts#CitedRange
+### .#CitedRange
 interface CitedRange {
   readonly low: number;
   readonly high: number;
@@ -122,7 +122,7 @@ interface CitedRange {
   readonly fact: string;
 }
 
-### build/index.d.ts#CitedRate
+### .#CitedRate
 interface CitedRate {
   readonly amount: number;
   readonly unit: string;
@@ -133,7 +133,7 @@ interface CitedRate {
   readonly fact: string;
 }
 
-### build/index.d.ts#CitedSpan
+### .#CitedSpan
 interface CitedSpan {
   readonly low: number;
   readonly high: number;
@@ -141,7 +141,7 @@ interface CitedSpan {
   readonly fact: string;
 }
 
-### build/index.d.ts#CropYield
+### .#CropYield
 interface CropYield {
   readonly id: string;
   readonly title: string;
@@ -155,65 +155,65 @@ interface CropYield {
   readonly home?: HomeRows | NoRead | undefined;
 }
 
-### build/index.d.ts#DATE_HANDBOOKS
+### .#DATE_HANDBOOKS
 export declare const DATE_HANDBOOKS: readonly ["nass-uph-2010", "nass-ah507-2007"];
 
-### build/index.d.ts#DateHandbook
+### .#DateHandbook
 type DateHandbook = (typeof DATE_HANDBOOKS)[number];
 
-### build/index.d.ts#DatedRow
+### .#DatedRow
 interface DatedRow extends UsualRow {
   readonly source: DateHandbook;
 }
 
-### build/index.d.ts#FOOD_ENERGY_NEED
+### .#FOOD_ENERGY_NEED
 export declare const FOOD_ENERGY_NEED = "food.energy";
 
-### build/index.d.ts#HARVEST_UNIT
+### .#HARVEST_UNIT
 export declare const HARVEST_UNIT = "kg/m^2";
 
-### build/index.d.ts#HarvestUse
+### .#HarvestUse
 interface HarvestUse {
   readonly resource: string;
   readonly need: string;
   readonly amount: number;
 }
 
-### build/index.d.ts#HomeRows
+### .#HomeRows
 interface HomeRows {
   readonly spacing: CitedSpan;
   readonly harvest: CitedRange;
   readonly seed: CitedRange | NoRead;
 }
 
-### build/index.d.ts#HomeYield
+### .#HomeYield
 interface HomeYield {
   readonly harvest: AreaRange;
   readonly seed: AreaRange | NoRead;
 }
 
-### build/index.d.ts#MonthDay
+### .#MonthDay
 type MonthDay = string;
 
-### build/index.d.ts#NoRead
+### .#NoRead
 interface NoRead {
   readonly read: false;
   readonly why: string;
 }
 
-### build/index.d.ts#PLANT_AREA_UNIT
+### .#PLANT_AREA_UNIT
 export declare const PLANT_AREA_UNIT = "plant/m^2";
 
-### build/index.d.ts#PLANT_UNIT
+### .#PLANT_UNIT
 export declare const PLANT_UNIT = "plant";
 
-### build/index.d.ts#STATE_NAMES
+### .#STATE_NAMES
 export declare const STATE_NAMES: Readonly<Record<string, string>>;
 
-### build/index.d.ts#USUAL_DATES
+### .#USUAL_DATES
 export declare const USUAL_DATES: readonly DatedRow[];
 
-### build/index.d.ts#UsualRow
+### .#UsualRow
 interface UsualRow {
   readonly state: string;
   readonly crop: string;
@@ -223,7 +223,7 @@ interface UsualRow {
   readonly harvest: UsualWindow;
 }
 
-### build/index.d.ts#UsualWindow
+### .#UsualWindow
 interface UsualWindow {
   readonly begin?: MonthDay | undefined;
   readonly active?: {
@@ -233,25 +233,25 @@ interface UsualWindow {
   readonly end?: MonthDay | undefined;
 }
 
-### build/index.d.ts#YIELD_CATALOG
+### .#YIELD_CATALOG
 export declare const YIELD_CATALOG: YieldCatalog;
 
-### build/index.d.ts#YIELD_CODES
+### .#YIELD_CODES
 export declare const YIELD_CODES: readonly ["yields-format", "yields-duplicate", "yields-fact", "yields-rate", "yields-resource", "yields-dates", "yields-source", "yields-home"];
 
-### build/index.d.ts#YIELD_CROPS
+### .#YIELD_CROPS
 export declare const YIELD_CROPS: readonly CropYield[];
 
-### build/index.d.ts#YIELD_FACTS
+### .#YIELD_FACTS
 export declare const YIELD_FACTS: readonly CitedUnit[];
 
-### build/index.d.ts#YIELD_FORMAT
+### .#YIELD_FORMAT
 export declare const YIELD_FORMAT = "yield-catalog/1";
 
-### build/index.d.ts#YIELD_SOURCES
+### .#YIELD_SOURCES
 export declare const YIELD_SOURCES: readonly Source[];
 
-### build/index.d.ts#YieldCatalog
+### .#YieldCatalog
 interface YieldCatalog {
   readonly format: typeof YIELD_FORMAT;
   readonly sources: readonly Source[];
@@ -260,7 +260,7 @@ interface YieldCatalog {
   readonly dates: readonly DatedRow[];
 }
 
-### build/index.d.ts#YieldFinding
+### .#YieldFinding
 interface YieldFinding {
   readonly level: "error" | "warning";
   readonly code: (typeof YIELD_CODES)[number] | string;
@@ -268,29 +268,29 @@ interface YieldFinding {
   readonly message: string;
 }
 
-### build/index.d.ts#bedOf
+### .#bedOf
 export declare function bedOf(input: BedInput, catalog?: YieldCatalog): Bed;
 
-### build/index.d.ts#checkYields
+### .#checkYields
 export declare function checkYields(catalog: YieldCatalog): YieldFinding[];
 
-### build/index.d.ts#cropOf
+### .#cropOf
 export declare function cropOf(id: string, catalog?: YieldCatalog): CropYield;
 
-### build/index.d.ts#datesOf
+### .#datesOf
 export declare function datesOf(crop: string, state?: string, catalog?: YieldCatalog): DatedRow[];
 
-### build/index.d.ts#harvestPerArea
+### .#harvestPerArea
 export declare function harvestPerArea(crop: CropYield): number;
 
-### build/index.d.ts#homeYieldOf
+### .#homeYieldOf
 export declare function homeYieldOf(crop: CropYield): HomeYield | NoRead;
 
-### build/index.d.ts#parseUsualDates
+### .#parseUsualDates
 export declare function parseUsualDates(text: string, crops?: readonly string[]): UsualRow[];
 
-### build/index.d.ts#parseVegetableDates
+### .#parseVegetableDates
 export declare function parseVegetableDates(text: string, crops?: readonly string[]): UsualRow[];
 
-### build/index.d.ts#seasonOf
+### .#seasonOf
 export declare function seasonOf(row: UsualRow, runs: number): BedSeason;

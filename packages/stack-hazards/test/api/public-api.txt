@@ -6,250 +6,277 @@
 
 ## . (build/index.d.ts): names
 
-AreaCount: build/index.d.ts#AreaCount
-AreaUnits: build/hazard.chunk.d.ts#AreaUnits
-BasisOptions: build/index.d.ts#BasisOptions
-CAUSE_AFTER: build/index.d.ts#CAUSE_AFTER
-CAUSE_BEFORE: build/index.d.ts#CAUSE_BEFORE
-CLAIM_BASES: build/hazard.chunk.d.ts#CLAIM_BASES
-CaseProfile: build/index.d.ts#CaseProfile
-CauseOptions: build/index.d.ts#CauseOptions
-CauseTally: build/index.d.ts#CauseTally
-CitedShare: build/hazard.chunk.d.ts#CitedShare
-CitedSpan: build/hazard.chunk.d.ts#CitedSpan
-Claim: build/hazard.chunk.d.ts#Claim
-ClaimBasis: build/hazard.chunk.d.ts#ClaimBasis
-CountyPooling: build/hazard.chunk.d.ts#CountyPooling
-CoverageTally: build/index.d.ts#CoverageTally
-DAM_HAZARDS: build/index.d.ts#DAM_HAZARDS
-DAM_LAYER: build/index.d.ts#DAM_LAYER
-Dam: build/index.d.ts#Dam
-DamDistance: build/index.d.ts#DamDistance
-DamExposure: build/index.d.ts#DamExposure
-DamHazard: build/index.d.ts#DamHazard
-DurationLaw: build/hazard.chunk.d.ts#DurationLaw
-EAGLEI_NATION_CUSTOMERS: build/index.d.ts#EAGLEI_NATION_CUSTOMERS
-EAGLEI_STATE_POOLING: build/index.d.ts#EAGLEI_STATE_POOLING
-EAGLEI_STATE_PRIORS: build/index.d.ts#EAGLEI_STATE_PRIORS
-EAGLE_INTERVAL: build/index.d.ts#EAGLE_INTERVAL
-EAGLE_SCHEME: build/index.d.ts#EAGLE_SCHEME
-EXPOSURE_SOURCES: build/index.d.ts#EXPOSURE_SOURCES
-ExposureLayer: build/index.d.ts#ExposureLayer
-ExposureRequest: build/index.d.ts#ExposureRequest
-Fit: build/hazard.chunk.d.ts#Fit
-FollowRead: build/index.d.ts#FollowRead
+AreaCount: .#AreaCount
+AreaUnits: .#AreaUnits
+BasisOptions: .#BasisOptions
+CAUSE_AFTER: .#CAUSE_AFTER
+CAUSE_BEFORE: .#CAUSE_BEFORE
+CLAIM_BASES: .#CLAIM_BASES
+CaseProfile: .#CaseProfile
+CauseOptions: .#CauseOptions
+CauseTally: .#CauseTally
+CitedShare: .#CitedShare
+CitedSpan: .#CitedSpan
+Claim: .#Claim
+ClaimBasis: .#ClaimBasis
+CountyPooling: .#CountyPooling
+CoverageTally: .#CoverageTally
+DAM_HAZARDS: .#DAM_HAZARDS
+DAM_LAYER: .#DAM_LAYER
+Dam: .#Dam
+DamDistance: .#DamDistance
+DamExposure: .#DamExposure
+DamHazard: .#DamHazard
+DurationLaw: .#DurationLaw
+EAGLEI_NATION_CUSTOMERS: .#EAGLEI_NATION_CUSTOMERS
+EAGLEI_STATE_POOLING: .#EAGLEI_STATE_POOLING
+EAGLEI_STATE_PRIORS: .#EAGLEI_STATE_PRIORS
+EAGLE_INTERVAL: .#EAGLE_INTERVAL
+EAGLE_SCHEME: .#EAGLE_SCHEME
+EXPOSURE_SOURCES: .#EXPOSURE_SOURCES
+ExposureLayer: .#ExposureLayer
+ExposureRequest: .#ExposureRequest
+Fit: .#Fit
+FollowRead: .#FollowRead
 type FollowTerm: @mark1russell7/system-stack#FollowTerm (external)
-Follows: build/hazard.chunk.d.ts#Follows
-HAZARDS_SCHEMA: build/hazard.chunk.d.ts#HAZARDS_SCHEMA
-HAZARD_CODES: build/index.d.ts#HAZARD_CODES
-HAZARD_LIST: build/index.d.ts#HAZARD_LIST
-HAZARD_SOURCES: build/index.d.ts#HAZARD_SOURCES
-HURRICANE_CELL_SHARE: build/index.d.ts#HURRICANE_CELL_SHARE
-Hazard: build/hazard.chunk.d.ts#Hazard
-HazardCaseCut: build/index.d.ts#HazardCaseCut
-HazardCaseCuts: build/index.d.ts#HazardCaseCuts
-HazardCaseOptions: build/index.d.ts#HazardCaseOptions
-HazardCode: build/index.d.ts#HazardCode
-HazardCut: build/hazard.chunk.d.ts#HazardCut
-HazardFault: build/index.d.ts#HazardFault
-HazardGateOptions: build/index.d.ts#HazardGateOptions
-HazardList: build/hazard.chunk.d.ts#HazardList
-HazardPrior: build/index.d.ts#HazardPrior
-HazardPriorOptions: build/index.d.ts#HazardPriorOptions
-HazardRegion: build/index.d.ts#HazardRegion
-HazardSource: build/hazard.chunk.d.ts#HazardSource
-INGESTION_ZONE_MILES: build/index.d.ts#INGESTION_ZONE_MILES
-IsoDate: build/hazard.chunk.d.ts#IsoDate
-LAW_DAYS: build/index.d.ts#LAW_DAYS
-LawOf: build/index.d.ts#LawOf
-METERS_PER_MILE: build/index.d.ts#METERS_PER_MILE
-NO_BOUND_CURVE: build/index.d.ts#NO_BOUND_CURVE
-NO_CAUSE_CURVE: build/index.d.ts#NO_CAUSE_CURVE
-NO_COLLAPSE_LAW: build/index.d.ts#NO_COLLAPSE_LAW
-NO_CYBER_LAW: build/index.d.ts#NO_CYBER_LAW
-NO_EVENT_LAW: build/index.d.ts#NO_EVENT_LAW
-NO_FOLLOW_LAW: build/index.d.ts#NO_FOLLOW_LAW
-NO_GEOMAGNETIC_LAW: build/index.d.ts#NO_GEOMAGNETIC_LAW
-NO_LAW: build/index.d.ts#NO_LAW
-NO_REGION_CURVE: build/index.d.ts#NO_REGION_CURVE
-NO_STORM_LAW: build/index.d.ts#NO_STORM_LAW
-NO_TOLD_LAW: build/index.d.ts#NO_TOLD_LAW
-NoExposure: build/index.d.ts#NoExposure
-NoLaw: build/hazard.chunk.d.ts#NoLaw
-NuclearExposure: build/index.d.ts#NuclearExposure
-NuclearZone: build/index.d.ts#NuclearZone
-OE417_ATTACK_CASE: build/index.d.ts#OE417_ATTACK_CASE
-OE417_ATTACK_EVENTS: build/index.d.ts#OE417_ATTACK_EVENTS
-OE417_ATTACK_LAW: build/index.d.ts#OE417_ATTACK_LAW
-OE417_ATTACK_TERMS: build/index.d.ts#OE417_ATTACK_TERMS
-OE417_COUNTS_FIRST: build/index.d.ts#OE417_COUNTS_FIRST
-OE417_CYBER_TERMS: build/index.d.ts#OE417_CYBER_TERMS
-OE417_FILES: build/index.d.ts#OE417_FILES
-OE417_LAST_YEAR: build/index.d.ts#OE417_LAST_YEAR
-OE417_LEAST_HOURS: build/index.d.ts#OE417_LEAST_HOURS
-OE417_NATION_PRIORS: build/index.d.ts#OE417_NATION_PRIORS
-OE417_NOT_ATTACK_TERMS: build/index.d.ts#OE417_NOT_ATTACK_TERMS
-OE417_PRIOR_FIRST: build/index.d.ts#OE417_PRIOR_FIRST
-OE417_SOURCE: build/index.d.ts#OE417_SOURCE
-OE417_SPACE_WEATHER_TERMS: build/index.d.ts#OE417_SPACE_WEATHER_TERMS
-OE417_WINDOW_DRAWS: build/index.d.ts#OE417_WINDOW_DRAWS
-OE417_WINDOW_SEED: build/index.d.ts#OE417_WINDOW_SEED
-OE417_YEARS: build/index.d.ts#OE417_YEARS
-Observation: build/index.d.ts#Observation
-Oe417Cell: build/index.d.ts#Oe417Cell
-type Oe417Event: build/index.d.ts#Oe417Event
-type Oe417File: build/index.d.ts#Oe417File
-Oe417Grid: build/index.d.ts#Oe417Grid
-Oe417PriorOptions: build/index.d.ts#Oe417PriorOptions
-Oe417Read: build/index.d.ts#Oe417Read
-Oe417Rows: build/index.d.ts#Oe417Rows
-Oe417Window: build/index.d.ts#Oe417Window
-Oe417WindowOptions: build/index.d.ts#Oe417WindowOptions
-type Oe417Year: build/index.d.ts#Oe417Year
-OutageCount: build/index.d.ts#OutageCount
-OutageEvent: build/index.d.ts#OutageEvent
-OutageOptions: build/index.d.ts#OutageOptions
-OutageReader: build/index.d.ts#OutageReader
-OutageRuns: build/index.d.ts#OutageRuns
-OutageTally: build/index.d.ts#OutageTally
-PLUME_ZONE_MILES: build/index.d.ts#PLUME_ZONE_MILES
-POWER_CELL_SHARE: build/index.d.ts#POWER_CELL_SHARE
-PRIOR_LEVEL: build/index.d.ts#PRIOR_LEVEL
-PRIOR_LIMIT: build/index.d.ts#PRIOR_LIMIT
-PartProfile: build/index.d.ts#PartProfile
-PlantDistance: build/index.d.ts#PlantDistance
-PoolHoldout: build/hazard.chunk.d.ts#PoolHoldout
-PoolLaw: build/hazard.chunk.d.ts#PoolLaw
-PoolScore: build/hazard.chunk.d.ts#PoolScore
-PoolTimeHoldout: build/hazard.chunk.d.ts#PoolTimeHoldout
-PoolTimeScore: build/hazard.chunk.d.ts#PoolTimeScore
-PooledRates: build/index.d.ts#PooledRates
-PooledTableInput: build/index.d.ts#PooledTableInput
-PriorIntervals: build/hazard.chunk.d.ts#PriorIntervals
-PriorTable: build/hazard.chunk.d.ts#PriorTable
-ProfileOptions: build/index.d.ts#ProfileOptions
-REACTOR_LAYER: build/index.d.ts#REACTOR_LAYER
-REGION_AREAS: build/index.d.ts#REGION_AREAS
-ReachScore: build/hazard.chunk.d.ts#ReachScore
-Reactor: build/index.d.ts#Reactor
-RegionAreas: build/index.d.ts#RegionAreas
-RegionCurve: build/index.d.ts#RegionCurve
-Regions: build/hazard.chunk.d.ts#Regions
-SPAN_BASES: build/hazard.chunk.d.ts#SPAN_BASES
-SPAN_UNITS: build/hazard.chunk.d.ts#SPAN_UNITS
-STORM_CLASSES: build/index.d.ts#STORM_CLASSES
-STORM_STATE_CODES: build/index.d.ts#STORM_STATE_CODES
-SUPPLY_PARTS: build/hazard.chunk.d.ts#SUPPLY_PARTS
-SilentAreas: build/index.d.ts#SilentAreas
-SitePoint: build/index.d.ts#SitePoint
-SpanBasis: build/hazard.chunk.d.ts#SpanBasis
-SpanUnit: build/hazard.chunk.d.ts#SpanUnit
-StatePooling: build/hazard.chunk.d.ts#StatePooling
-StopChance: build/index.d.ts#StopChance
-StormArea: build/index.d.ts#StormArea
-StormCauses: build/index.d.ts#StormCauses
-StormRow: build/index.d.ts#StormRow
-SupplyState: build/index.d.ts#SupplyState
-SurvivalOptions: build/index.d.ts#SurvivalOptions
-TermSide: build/index.d.ts#TermSide
-US_NATION_LAND_AREAS: build/index.d.ts#US_NATION_LAND_AREAS
-US_STATE_LAND_AREAS: build/index.d.ts#US_STATE_LAND_AREAS
-WATER_RECOVERY: build/index.d.ts#WATER_RECOVERY
-WILDFIRE_CLASSES: build/index.d.ts#WILDFIRE_CLASSES
-WILDFIRE_LAYER: build/index.d.ts#WILDFIRE_LAYER
-WildfireClass: build/index.d.ts#WildfireClass
-WildfireExposure: build/index.d.ts#WildfireExposure
-areaCounts: build/index.d.ts#areaCounts
-areaUnits: build/index.d.ts#areaUnits
-bandOf: build/index.d.ts#bandOf
-boxAround: build/index.d.ts#boxAround
-caseProfile: build/index.d.ts#caseProfile
-checkHazards: build/index.d.ts#checkHazards
-countsOf: build/index.d.ts#countsOf
-coverageTally: build/index.d.ts#coverageTally
-damExposure: build/index.d.ts#damExposure
-damRequest: build/index.d.ts#damRequest
-damsOf: build/index.d.ts#damsOf
-eagleCustomers: build/index.d.ts#eagleCustomers
-eagleLine: build/index.d.ts#eagleLine
-eagleRegion: build/index.d.ts#eagleRegion
-followCurve: build/index.d.ts#followCurve
-hasHazardError: build/index.d.ts#hasHazardError
-hazardCase: build/index.d.ts#hazardCase
-hazardFootprints: build/index.d.ts#hazardFootprints
-hazardOf: build/index.d.ts#hazardOf
-hazardPriors: build/index.d.ts#hazardPriors
-hazardRegions: build/index.d.ts#hazardRegions
-nuclearExposure: build/index.d.ts#nuclearExposure
-observedRegions: build/index.d.ts#observedRegions
-oe417AttackLaw: build/index.d.ts#oe417AttackLaw
-oe417AttackPrior: build/index.d.ts#oe417AttackPrior
-oe417Compare: build/index.d.ts#oe417Compare
-oe417Count: build/index.d.ts#oe417Count
-oe417Hours: build/index.d.ts#oe417Hours
-oe417IsAttack: build/index.d.ts#oe417IsAttack
-oe417KeptEvents: build/index.d.ts#oe417KeptEvents
-oe417LawEvents: build/index.d.ts#oe417LawEvents
-oe417PdfRows: build/index.d.ts#oe417PdfRows
-oe417PriorWindow: build/index.d.ts#oe417PriorWindow
-oe417SheetRows: build/index.d.ts#oe417SheetRows
-oe417YearCounts: build/index.d.ts#oe417YearCounts
-outageCurves: build/index.d.ts#outageCurves
-outageReader: build/index.d.ts#outageReader
-pooledRates: build/index.d.ts#pooledRates
-pooledTable: build/index.d.ts#pooledTable
-priorTableFaults: build/index.d.ts#priorTableFaults
-priorTableOverlaps: build/index.d.ts#priorTableOverlaps
-rateIntervals: build/index.d.ts#rateIntervals
-reactorRequest: build/index.d.ts#reactorRequest
-reactorsOf: build/index.d.ts#reactorsOf
-regionCounts: build/index.d.ts#regionCounts
-regionObservation: build/index.d.ts#regionObservation
-regionRates: build/index.d.ts#regionRates
-regionUnits: build/index.d.ts#regionUnits
-stormCauses: build/index.d.ts#stormCauses
-stormLine: build/index.d.ts#stormLine
-sumsOf: build/index.d.ts#sumsOf
-supplyState: build/index.d.ts#supplyState
-survivalOf: build/index.d.ts#survivalOf
-upperRates: build/index.d.ts#upperRates
-wildfireExposure: build/index.d.ts#wildfireExposure
-wildfireRequest: build/index.d.ts#wildfireRequest
-withoutSilentAreas: build/index.d.ts#withoutSilentAreas
-zoneCounties: build/index.d.ts#zoneCounties
+Follows: .#Follows
+HAZARDS_SCHEMA: .#HAZARDS_SCHEMA
+HAZARD_CODES: .#HAZARD_CODES
+HAZARD_LIST: .#HAZARD_LIST
+HAZARD_SOURCES: .#HAZARD_SOURCES
+HURRICANE_CELL_SHARE: .#HURRICANE_CELL_SHARE
+Hazard: .#Hazard
+HazardCaseCut: .#HazardCaseCut
+HazardCaseCuts: .#HazardCaseCuts
+HazardCaseOptions: .#HazardCaseOptions
+HazardCode: .#HazardCode
+HazardCut: .#HazardCut
+HazardFault: .#HazardFault
+HazardGateOptions: .#HazardGateOptions
+HazardList: .#HazardList
+HazardPrior: .#HazardPrior
+HazardPriorOptions: .#HazardPriorOptions
+HazardRegion: .#HazardRegion
+HazardSource: .#HazardSource
+INGESTION_ZONE_MILES: .#INGESTION_ZONE_MILES
+IsoDate: .#IsoDate
+LAW_DAYS: .#LAW_DAYS
+LawOf: .#LawOf
+METERS_PER_MILE: .#METERS_PER_MILE
+NO_BOUND_CURVE: .#NO_BOUND_CURVE
+NO_CAUSE_CURVE: .#NO_CAUSE_CURVE
+NO_COLLAPSE_LAW: .#NO_COLLAPSE_LAW
+NO_CYBER_LAW: .#NO_CYBER_LAW
+NO_EVENT_LAW: .#NO_EVENT_LAW
+NO_FOLLOW_LAW: .#NO_FOLLOW_LAW
+NO_GEOMAGNETIC_LAW: .#NO_GEOMAGNETIC_LAW
+NO_LAW: .#NO_LAW
+NO_REGION_CURVE: .#NO_REGION_CURVE
+NO_STORM_LAW: .#NO_STORM_LAW
+NO_TOLD_LAW: .#NO_TOLD_LAW
+NoExposure: .#NoExposure
+NoLaw: .#NoLaw
+NuclearExposure: .#NuclearExposure
+NuclearZone: .#NuclearZone
+OE417_ATTACK_CASE: .#OE417_ATTACK_CASE
+OE417_ATTACK_EVENTS: .#OE417_ATTACK_EVENTS
+OE417_ATTACK_LAW: .#OE417_ATTACK_LAW
+OE417_ATTACK_TERMS: .#OE417_ATTACK_TERMS
+OE417_COUNTS_FIRST: .#OE417_COUNTS_FIRST
+OE417_CYBER_TERMS: .#OE417_CYBER_TERMS
+OE417_FILES: .#OE417_FILES
+OE417_LAST_YEAR: .#OE417_LAST_YEAR
+OE417_LEAST_HOURS: .#OE417_LEAST_HOURS
+OE417_NATION_PRIORS: .#OE417_NATION_PRIORS
+OE417_NOT_ATTACK_TERMS: .#OE417_NOT_ATTACK_TERMS
+OE417_PRIOR_FIRST: .#OE417_PRIOR_FIRST
+OE417_SOURCE: .#OE417_SOURCE
+OE417_SPACE_WEATHER_TERMS: .#OE417_SPACE_WEATHER_TERMS
+OE417_WINDOW_DRAWS: .#OE417_WINDOW_DRAWS
+OE417_WINDOW_SEED: .#OE417_WINDOW_SEED
+OE417_YEARS: .#OE417_YEARS
+Observation: .#Observation
+Oe417Cell: .#Oe417Cell
+type Oe417Event: .#Oe417Event
+type Oe417File: .#Oe417File
+Oe417Grid: .#Oe417Grid
+Oe417PriorOptions: .#Oe417PriorOptions
+Oe417Read: .#Oe417Read
+Oe417Rows: .#Oe417Rows
+Oe417Window: .#Oe417Window
+Oe417WindowOptions: .#Oe417WindowOptions
+type Oe417Year: .#Oe417Year
+OutageCount: .#OutageCount
+OutageEvent: .#OutageEvent
+OutageOptions: .#OutageOptions
+OutageReader: .#OutageReader
+OutageRuns: .#OutageRuns
+OutageTally: .#OutageTally
+PLUME_ZONE_MILES: .#PLUME_ZONE_MILES
+POWER_CELL_SHARE: .#POWER_CELL_SHARE
+PRIOR_LEVEL: .#PRIOR_LEVEL
+PRIOR_LIMIT: .#PRIOR_LIMIT
+PartProfile: .#PartProfile
+PlantDistance: .#PlantDistance
+PoolHoldout: .#PoolHoldout
+PoolLaw: .#PoolLaw
+PoolScore: .#PoolScore
+PoolTimeHoldout: .#PoolTimeHoldout
+PoolTimeScore: .#PoolTimeScore
+PooledRates: .#PooledRates
+PooledTableInput: .#PooledTableInput
+PriorIntervals: .#PriorIntervals
+PriorTable: .#PriorTable
+ProfileOptions: .#ProfileOptions
+REACTOR_LAYER: .#REACTOR_LAYER
+REGION_AREAS: .#REGION_AREAS
+ReachScore: .#ReachScore
+Reactor: .#Reactor
+RegionAreas: .#RegionAreas
+RegionCurve: .#RegionCurve
+Regions: .#Regions
+SPAN_BASES: .#SPAN_BASES
+SPAN_UNITS: .#SPAN_UNITS
+STORM_CLASSES: .#STORM_CLASSES
+STORM_STATE_CODES: .#STORM_STATE_CODES
+SUPPLY_PARTS: .#SUPPLY_PARTS
+SilentAreas: .#SilentAreas
+SitePoint: .#SitePoint
+SpanBasis: .#SpanBasis
+SpanUnit: .#SpanUnit
+StatePooling: .#StatePooling
+StopChance: .#StopChance
+StormArea: .#StormArea
+StormCauses: .#StormCauses
+StormRow: .#StormRow
+SupplyState: .#SupplyState
+SurvivalOptions: .#SurvivalOptions
+TermSide: .#TermSide
+US_NATION_LAND_AREAS: .#US_NATION_LAND_AREAS
+US_STATE_LAND_AREAS: .#US_STATE_LAND_AREAS
+WATER_RECOVERY: .#WATER_RECOVERY
+WILDFIRE_CLASSES: .#WILDFIRE_CLASSES
+WILDFIRE_LAYER: .#WILDFIRE_LAYER
+WildfireClass: .#WildfireClass
+WildfireExposure: .#WildfireExposure
+areaCounts: .#areaCounts
+areaUnits: .#areaUnits
+bandOf: .#bandOf
+boxAround: .#boxAround
+caseProfile: .#caseProfile
+checkHazards: .#checkHazards
+countsOf: .#countsOf
+coverageTally: .#coverageTally
+damExposure: .#damExposure
+damRequest: .#damRequest
+damsOf: .#damsOf
+eagleCustomers: .#eagleCustomers
+eagleLine: .#eagleLine
+eagleRegion: .#eagleRegion
+followCurve: .#followCurve
+hasHazardError: .#hasHazardError
+hazardCase: .#hazardCase
+hazardFootprints: .#hazardFootprints
+hazardOf: .#hazardOf
+hazardPriors: .#hazardPriors
+hazardRegions: .#hazardRegions
+nuclearExposure: .#nuclearExposure
+observedRegions: .#observedRegions
+oe417AttackLaw: .#oe417AttackLaw
+oe417AttackPrior: .#oe417AttackPrior
+oe417Compare: .#oe417Compare
+oe417Count: .#oe417Count
+oe417Hours: .#oe417Hours
+oe417IsAttack: .#oe417IsAttack
+oe417KeptEvents: .#oe417KeptEvents
+oe417LawEvents: .#oe417LawEvents
+oe417PdfRows: .#oe417PdfRows
+oe417PriorWindow: .#oe417PriorWindow
+oe417SheetRows: .#oe417SheetRows
+oe417YearCounts: .#oe417YearCounts
+outageCurves: .#outageCurves
+outageReader: .#outageReader
+pooledRates: .#pooledRates
+pooledTable: .#pooledTable
+priorTableFaults: .#priorTableFaults
+priorTableOverlaps: .#priorTableOverlaps
+rateIntervals: .#rateIntervals
+reactorRequest: .#reactorRequest
+reactorsOf: .#reactorsOf
+regionCounts: .#regionCounts
+regionObservation: .#regionObservation
+regionRates: .#regionRates
+regionUnits: .#regionUnits
+stormCauses: .#stormCauses
+stormLine: .#stormLine
+sumsOf: .#sumsOf
+supplyState: .#supplyState
+survivalOf: .#survivalOf
+upperRates: .#upperRates
+wildfireExposure: .#wildfireExposure
+wildfireRequest: .#wildfireRequest
+withoutSilentAreas: .#withoutSilentAreas
+zoneCounties: .#zoneCounties
 
 ## ./county-priors (build/eaglei-county-priors.d.ts): names
 
-EAGLEI_COUNTY_COUNTS: build/eaglei-county-priors.d.ts#EAGLEI_COUNTY_COUNTS
-EAGLEI_COUNTY_POOLING: build/eaglei-county-priors.d.ts#EAGLEI_COUNTY_POOLING
-EAGLEI_COUNTY_PRIORS: build/eaglei-county-priors.d.ts#EAGLEI_COUNTY_PRIORS
-EAGLEI_COUNTY_REACH: build/eaglei-county-priors.d.ts#EAGLEI_COUNTY_REACH
+EAGLEI_COUNTY_COUNTS: ./county-priors#EAGLEI_COUNTY_COUNTS
+EAGLEI_COUNTY_POOLING: ./county-priors#EAGLEI_COUNTY_POOLING
+EAGLEI_COUNTY_PRIORS: ./county-priors#EAGLEI_COUNTY_PRIORS
+EAGLEI_COUNTY_REACH: ./county-priors#EAGLEI_COUNTY_REACH
 
 ## Declarations
 
-### build/eaglei-county-priors.d.ts#EAGLEI_COUNTY_COUNTS
-export declare const EAGLEI_COUNTY_COUNTS: AreaUnits;
+### .#AreaCount
+export interface AreaCount {
+  readonly events: number;
+  readonly share: number;
+}
 
-### build/eaglei-county-priors.d.ts#EAGLEI_COUNTY_POOLING
-export declare const EAGLEI_COUNTY_POOLING: CountyPooling;
-
-### build/eaglei-county-priors.d.ts#EAGLEI_COUNTY_PRIORS
-export declare const EAGLEI_COUNTY_PRIORS: PriorTable;
-
-### build/eaglei-county-priors.d.ts#EAGLEI_COUNTY_REACH
-export declare const EAGLEI_COUNTY_REACH: Readonly<Record<string, readonly number[]>>;
-
-### build/hazard.chunk.d.ts#AreaUnits
+### .#AreaUnits
 export interface AreaUnits {
   readonly codes: readonly string[];
   readonly years: readonly number[];
   readonly events: Readonly<Record<string, readonly number[]>>;
 }
 
-### build/hazard.chunk.d.ts#CLAIM_BASES
+### .#BasisOptions
+export interface BasisOptions {
+  readonly assessed?: "keep" | "drop" | undefined;
+}
+
+### .#CAUSE_AFTER
+export declare const CAUSE_AFTER = 10800;
+
+### .#CAUSE_BEFORE
+export declare const CAUSE_BEFORE = 3600;
+
+### .#CLAIM_BASES
 export declare const CLAIM_BASES: readonly ["told", "assessed"];
 
-### build/hazard.chunk.d.ts#CitedShare
+### .#CaseProfile
+export interface CaseProfile {
+  readonly case: string;
+  readonly title: string;
+  readonly starts: readonly number[];
+  readonly parts: readonly PartProfile[];
+}
+
+### .#CauseOptions
+export interface CauseOptions {
+  readonly before?: number | undefined;
+  readonly after?: number | undefined;
+}
+
+### .#CauseTally
+export interface CauseTally {
+  readonly rows: number;
+  readonly placed: number;
+  readonly unplaced: number;
+  readonly other: Readonly<Record<string, number>>;
+}
+
+### .#CitedShare
 export interface CitedShare {
   readonly low: number;
   readonly high: number;
@@ -257,7 +284,7 @@ export interface CitedShare {
   readonly claims: readonly Claim[];
 }
 
-### build/hazard.chunk.d.ts#CitedSpan
+### .#CitedSpan
 export interface CitedSpan {
   readonly low: number;
   readonly high: number;
@@ -267,7 +294,7 @@ export interface CitedSpan {
   readonly claims: readonly Claim[];
 }
 
-### build/hazard.chunk.d.ts#Claim
+### .#Claim
 export type Claim = {
   readonly source: string;
   readonly basis: ClaimBasis;
@@ -280,10 +307,10 @@ export type Claim = {
   readonly says: string;
 };
 
-### build/hazard.chunk.d.ts#ClaimBasis
+### .#ClaimBasis
 export type ClaimBasis = (typeof CLAIM_BASES)[number];
 
-### build/hazard.chunk.d.ts#CountyPooling
+### .#CountyPooling
 export interface CountyPooling {
   readonly laws: Readonly<Record<string, Readonly<Record<string, PoolLaw>>>>;
   readonly holdout: PoolHoldout;
@@ -294,7 +321,51 @@ export interface CountyPooling {
   };
 }
 
-### build/hazard.chunk.d.ts#DurationLaw
+### .#CoverageTally
+export interface CoverageTally {
+  add(count: OutageCount): void;
+  years(): Map<string, number>;
+  calendar(): Map<string, number[]>;
+}
+
+### .#DAM_HAZARDS
+export declare const DAM_HAZARDS: readonly ["high", "significant", "low", "undetermined"];
+
+### .#DAM_LAYER
+export declare const DAM_LAYER: ExposureLayer;
+
+### .#Dam
+export interface Dam {
+  readonly id: string;
+  readonly hazard: DamHazard | null;
+  readonly lat: number;
+  readonly lon: number;
+  readonly river: string | null;
+  readonly condition: string | null;
+  readonly eap: string | null;
+  readonly storageAcreFeet: number | null;
+  readonly heightFt: number | null;
+}
+
+### .#DamDistance
+export interface DamDistance extends Dam {
+  readonly meters: number;
+}
+
+### .#DamExposure
+export interface DamExposure {
+  readonly read: true;
+  readonly case: string;
+  readonly radiusMeters: number;
+  readonly counts: Readonly<Record<DamHazard | "none", number>>;
+  readonly high: readonly DamDistance[];
+  readonly source: string;
+}
+
+### .#DamHazard
+export type DamHazard = (typeof DAM_HAZARDS)[number];
+
+### .#DurationLaw
 export interface DurationLaw {
   readonly read: true;
   readonly source: string;
@@ -306,24 +377,73 @@ export interface DurationLaw {
   readonly sums?: Readonly<Record<string, DurationSums>> | undefined;
 }
 
-### build/hazard.chunk.d.ts#Fit
+### .#EAGLEI_NATION_CUSTOMERS
+export declare const EAGLEI_NATION_CUSTOMERS = 154857853;
+
+### .#EAGLEI_STATE_POOLING
+export declare const EAGLEI_STATE_POOLING: StatePooling;
+
+### .#EAGLEI_STATE_PRIORS
+export declare const EAGLEI_STATE_PRIORS: PriorTable;
+
+### .#EAGLE_INTERVAL
+export declare const EAGLE_INTERVAL = 900;
+
+### .#EAGLE_SCHEME
+export declare const EAGLE_SCHEME = "us-state-fips";
+
+### .#EXPOSURE_SOURCES
+export declare const EXPOSURE_SOURCES: Readonly<Record<string, HazardSource>>;
+
+### .#ExposureLayer
+export interface ExposureLayer {
+  readonly case: string;
+  readonly url: string;
+  readonly fields: readonly string[];
+  readonly source: string;
+}
+
+### .#ExposureRequest
+export interface ExposureRequest {
+  readonly method: "GET";
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: null;
+}
+
+### .#Fit
 export interface Fit {
   readonly family: string;
   readonly method: string;
   readonly count: number;
 }
 
-### build/hazard.chunk.d.ts#Follows
+### .#FollowRead
+export type FollowRead = CutFollows;
+
+### .#Follows
 export interface Follows {
   readonly part: string;
   readonly onset?: CitedSpan | undefined;
   readonly recovery?: CitedSpan | undefined;
 }
 
-### build/hazard.chunk.d.ts#HAZARDS_SCHEMA
+### .#HAZARDS_SCHEMA
 export declare const HAZARDS_SCHEMA = "hazards/2";
 
-### build/hazard.chunk.d.ts#Hazard
+### .#HAZARD_CODES
+export declare const HAZARD_CODES: readonly ["hazards-twice", "hazards-part-unknown", "hazards-no-claim", "hazards-source", "hazards-license", "hazards-law-region", "hazards-fit", "hazards-curve", "hazards-prior", "hazards-follows", "hazards-no-law", "hazards-share"];
+
+### .#HAZARD_LIST
+export declare const HAZARD_LIST: HazardList;
+
+### .#HAZARD_SOURCES
+export declare const HAZARD_SOURCES: Readonly<Record<string, HazardSource>>;
+
+### .#HURRICANE_CELL_SHARE
+export declare const HURRICANE_CELL_SHARE: CitedShare;
+
+### .#Hazard
 export interface Hazard {
   readonly case: string;
   readonly title: string;
@@ -331,7 +451,27 @@ export interface Hazard {
   readonly examined: readonly string[];
 }
 
-### build/hazard.chunk.d.ts#HazardCut
+### .#HazardCaseCut
+export interface HazardCaseCut extends Cut {
+  readonly bound?: "law" | FollowRead["bound"] | undefined;
+  readonly follows?: FollowRead | undefined;
+}
+
+### .#HazardCaseCuts
+export interface HazardCaseCuts extends CaseCuts {
+  readonly cuts: readonly HazardCaseCut[];
+}
+
+### .#HazardCaseOptions
+export interface HazardCaseOptions extends BasisOptions {
+  readonly region?: HazardRegion | readonly HazardRegion[] | undefined;
+  readonly parts?: Readonly<Record<string, readonly string[]>> | undefined;
+}
+
+### .#HazardCode
+export type HazardCode = (typeof HAZARD_CODES)[number];
+
+### .#HazardCut
 export interface HazardCut {
   readonly part: string;
   readonly title: string;
@@ -341,7 +481,15 @@ export interface HazardCut {
   readonly share?: CitedShare | undefined;
 }
 
-### build/hazard.chunk.d.ts#HazardList
+### .#HazardFault
+export interface HazardFault extends Fault {
+  readonly code: HazardCode;
+}
+
+### .#HazardGateOptions
+export type HazardGateOptions = Pick<GateOptions, "at" | "maxAgeDays">;
+
+### .#HazardList
 export interface HazardList {
   readonly schema: typeof HAZARDS_SCHEMA;
   readonly sources: Readonly<Record<string, HazardSource>>;
@@ -349,37 +497,342 @@ export interface HazardList {
   readonly priors?: readonly PriorTable[] | undefined;
 }
 
-### build/hazard.chunk.d.ts#HazardSource
+### .#HazardPrior
+export interface HazardPrior extends Prior {
+  readonly region: string;
+}
+
+### .#HazardPriorOptions
+export interface HazardPriorOptions extends Pick<HazardCaseOptions, "region"> {
+  readonly place?: string | undefined;
+}
+
+### .#HazardRegion
+export interface HazardRegion {
+  readonly scheme: string;
+  readonly code: string;
+}
+
+### .#HazardSource
 export type HazardSource = Source & {
   readonly by: string;
   readonly terms: string;
   readonly regions?: Regions | undefined;
 };
 
-### build/hazard.chunk.d.ts#IsoDate
+### .#INGESTION_ZONE_MILES
+export declare const INGESTION_ZONE_MILES = 50;
+
+### .#IsoDate
 export type IsoDate = string;
 
-### build/hazard.chunk.d.ts#NoLaw
+### .#LAW_DAYS
+export declare const LAW_DAYS: readonly number[];
+
+### .#LawOf
+export type LawOf = (name: string, area: string) => GammaRates | undefined;
+
+### .#METERS_PER_MILE
+export declare const METERS_PER_MILE = 1609.344;
+
+### .#NO_BOUND_CURVE
+export declare const NO_BOUND_CURVE = "The curve of this dependent cut is no bound of its true days.";
+
+### .#NO_CAUSE_CURVE
+export declare const NO_CAUSE_CURVE = "The cut follows the stop of another part, and that cause has no curve.";
+
+### .#NO_COLLAPSE_LAW
+export declare const NO_COLLAPSE_LAW: NoLaw;
+
+### .#NO_CYBER_LAW
+export declare const NO_CYBER_LAW: NoLaw;
+
+### .#NO_EVENT_LAW
+export declare const NO_EVENT_LAW: NoLaw;
+
+### .#NO_FOLLOW_LAW
+export declare const NO_FOLLOW_LAW: NoLaw;
+
+### .#NO_GEOMAGNETIC_LAW
+export declare const NO_GEOMAGNETIC_LAW: NoLaw;
+
+### .#NO_LAW
+export declare const NO_LAW: NoLaw;
+
+### .#NO_REGION_CURVE
+export declare const NO_REGION_CURVE = "The law of the cut has no curve for the region of the user.";
+
+### .#NO_STORM_LAW
+export declare const NO_STORM_LAW: NoLaw;
+
+### .#NO_TOLD_LAW
+export declare const NO_TOLD_LAW: NoLaw;
+
+### .#NoExposure
+export interface NoExposure {
+  readonly read: false;
+  readonly case: string;
+  readonly reason: string;
+  readonly source: string;
+}
+
+### .#NoLaw
 export interface NoLaw {
   readonly read: false;
   readonly reason: string;
 }
 
-### build/hazard.chunk.d.ts#PoolHoldout
+### .#NuclearExposure
+export interface NuclearExposure {
+  readonly read: true;
+  readonly case: string;
+  readonly nearest: PlantDistance | null;
+  readonly zone: NuclearZone;
+  readonly within: readonly PlantDistance[];
+  readonly unreported: number;
+  readonly source: string;
+}
+
+### .#NuclearZone
+export type NuclearZone = "plume" | "ingestion" | "outside";
+
+### .#OE417_ATTACK_CASE
+export declare const OE417_ATTACK_CASE = "infra.power.physical-attack";
+
+### .#OE417_ATTACK_EVENTS
+export declare const OE417_ATTACK_EVENTS: readonly Oe417Event[];
+
+### .#OE417_ATTACK_LAW
+export declare const OE417_ATTACK_LAW: DurationLaw;
+
+### .#OE417_ATTACK_TERMS
+export declare const OE417_ATTACK_TERMS: RegExp;
+
+### .#OE417_COUNTS_FIRST
+export declare const OE417_COUNTS_FIRST: number;
+
+### .#OE417_CYBER_TERMS
+export declare const OE417_CYBER_TERMS: RegExp;
+
+### .#OE417_FILES
+export declare const OE417_FILES: Readonly<Record<string, Oe417File>>;
+
+### .#OE417_LAST_YEAR
+export declare const OE417_LAST_YEAR: number;
+
+### .#OE417_LEAST_HOURS
+export declare const OE417_LEAST_HOURS = .25;
+
+### .#OE417_NATION_PRIORS
+export declare const OE417_NATION_PRIORS: PriorTable;
+
+### .#OE417_NOT_ATTACK_TERMS
+export declare const OE417_NOT_ATTACK_TERMS: RegExp;
+
+### .#OE417_PRIOR_FIRST
+export declare const OE417_PRIOR_FIRST = 2015;
+
+### .#OE417_SOURCE
+export declare const OE417_SOURCE: HazardSource;
+
+### .#OE417_SPACE_WEATHER_TERMS
+export declare const OE417_SPACE_WEATHER_TERMS: RegExp;
+
+### .#OE417_WINDOW_DRAWS
+export declare const OE417_WINDOW_DRAWS = 1e5;
+
+### .#OE417_WINDOW_SEED
+export declare const OE417_WINDOW_SEED = "oe417-attack-window";
+
+### .#OE417_YEARS
+export declare const OE417_YEARS: Readonly<Record<string, Oe417Year>>;
+
+### .#Observation
+export interface Observation {
+  readonly years: Readonly<Record<string, number>>;
+  readonly customers: Readonly<Record<string, number>>;
+}
+
+### .#Oe417Cell
+export interface Oe417Cell {
+  readonly value: string | number | null;
+  readonly text: string;
+}
+
+### .#Oe417Event
+interface Oe417Event {
+  readonly year: number;
+  readonly began: string | null;
+  readonly restored: string | null;
+  readonly area: string;
+  readonly type: string;
+  readonly customers: string;
+  readonly megawatts: string;
+}
+
+### .#Oe417File
+interface Oe417File {
+  readonly id: number;
+  readonly format: string;
+  readonly url: string;
+  readonly archive: string;
+}
+
+### .#Oe417Grid
+export type Oe417Grid = readonly (readonly (Oe417Cell | undefined | null)[])[];
+
+### .#Oe417PriorOptions
+export interface Oe417PriorOptions {
+  readonly first: number;
+  readonly last: number;
+  readonly customers: number;
+  readonly note?: string | undefined;
+}
+
+### .#Oe417Read
+export interface Oe417Read {
+  readonly years: Readonly<Record<string, Oe417Year>>;
+  readonly events: readonly Oe417Event[];
+}
+
+### .#Oe417Rows
+export interface Oe417Rows {
+  readonly events: readonly Oe417Event[];
+  readonly copies: number;
+}
+
+### .#Oe417Window
+export interface Oe417Window {
+  readonly first: number;
+  readonly counts: readonly number[];
+  readonly tests: readonly {
+    readonly first: number;
+    readonly p: number;
+    readonly exact: boolean;
+  }[];
+}
+
+### .#Oe417WindowOptions
+export interface Oe417WindowOptions {
+  readonly first: number;
+  readonly last: number;
+  readonly level?: number | undefined;
+  readonly draws?: number | undefined;
+  readonly seed?: number | string | undefined;
+  readonly method?: "draws" | "exact" | "auto" | undefined;
+}
+
+### .#Oe417Year
+interface Oe417Year {
+  readonly rows: number;
+  readonly copies: number;
+  readonly attacks: number;
+  readonly kept: number;
+  readonly cyber: number;
+  readonly cyberLoss: number;
+  readonly spaceWeather: number;
+}
+
+### .#OutageCount
+export interface OutageCount {
+  readonly area: string;
+  readonly out: number | undefined;
+  readonly time: number;
+}
+
+### .#OutageEvent
+export interface OutageEvent {
+  readonly area: string;
+  readonly start: number;
+  readonly seconds: number;
+  readonly peak: number;
+  readonly censored: boolean;
+}
+
+### .#OutageOptions
+export interface OutageOptions {
+  readonly customers: ReadonlyMap<string, number>;
+  readonly share?: number | undefined;
+  readonly least?: number | undefined;
+  readonly interval?: number | undefined;
+  readonly join?: number | undefined;
+}
+
+### .#OutageReader
+export interface OutageReader {
+  add(count: OutageCount): void;
+  finish(): OutageRuns;
+  finishEach(joins: readonly number[]): OutageRuns[];
+}
+
+### .#OutageRuns
+export interface OutageRuns {
+  readonly events: readonly OutageEvent[];
+  readonly tally: OutageTally;
+}
+
+### .#OutageTally
+export interface OutageTally {
+  readonly counts: number;
+  readonly times: number;
+  readonly repeats: number;
+  readonly unknown: number;
+  readonly missing: number;
+  readonly truncated: number;
+  readonly joined: number;
+}
+
+### .#PLUME_ZONE_MILES
+export declare const PLUME_ZONE_MILES = 10;
+
+### .#POWER_CELL_SHARE
+export declare const POWER_CELL_SHARE: CitedShare;
+
+### .#PRIOR_LEVEL
+export declare const PRIOR_LEVEL = .95;
+
+### .#PRIOR_LIMIT
+export declare const PRIOR_LIMIT = 12;
+
+### .#PartProfile
+export type PartProfile = {
+  readonly part: string;
+  readonly state: "no-cut";
+} | {
+  readonly part: string;
+  readonly state: "no-law";
+  readonly title: string;
+  readonly reason: string;
+} | {
+  readonly part: string;
+  readonly state: "cut";
+  readonly title: string;
+  readonly bound: "law" | "upper";
+  readonly chances: readonly StopChance[];
+};
+
+### .#PlantDistance
+export interface PlantDistance {
+  readonly plant: string;
+  readonly meters: number;
+  readonly miles: number;
+}
+
+### .#PoolHoldout
 export interface PoolHoldout {
   readonly seed: number;
   readonly rounds: number;
   readonly cases: Readonly<Record<string, PoolScore>>;
 }
 
-### build/hazard.chunk.d.ts#PoolLaw
+### .#PoolLaw
 export interface PoolLaw extends GammaRates {
   readonly areas: number;
   readonly events: number;
   readonly from: "group" | "nation";
 }
 
-### build/hazard.chunk.d.ts#PoolScore
+### .#PoolScore
 export interface PoolScore {
   readonly raw: number;
   readonly pooled: number;
@@ -403,7 +856,7 @@ export interface PoolScore {
   };
 }
 
-### build/hazard.chunk.d.ts#PoolTimeHoldout
+### .#PoolTimeHoldout
 export interface PoolTimeHoldout {
   readonly fit: readonly [number, number];
   readonly score: readonly [number, number];
@@ -411,532 +864,16 @@ export interface PoolTimeHoldout {
   readonly cases: Readonly<Record<string, PoolTimeScore>>;
 }
 
-### build/hazard.chunk.d.ts#PoolTimeScore
+### .#PoolTimeScore
 export type PoolTimeScore = Omit<PoolScore, "reach">;
 
-### build/hazard.chunk.d.ts#PriorIntervals
-export interface PriorIntervals {
-  readonly level: number;
-  readonly rates: Readonly<Record<string, Readonly<Record<string, readonly [low: number, high: number]>>>>;
-}
-
-### build/hazard.chunk.d.ts#PriorTable
-export interface PriorTable {
-  readonly source: string;
-  readonly asOf: IsoDate;
-  readonly scheme: string;
-  readonly method: string;
-  readonly codes: readonly string[];
-  readonly rates: Readonly<Record<string, Readonly<Record<string, readonly [perYear: number, reach: number]>>>>;
-  readonly intervals?: PriorIntervals | undefined;
-}
-
-### build/hazard.chunk.d.ts#ReachScore
-export interface ReachScore {
-  readonly bias: number;
-  readonly error: number;
-}
-
-### build/hazard.chunk.d.ts#Regions
-export interface Regions {
-  readonly scheme: string;
-  readonly codes: readonly string[];
-}
-
-### build/hazard.chunk.d.ts#SPAN_BASES
-export declare const SPAN_BASES: readonly ["range", "minimum"];
-
-### build/hazard.chunk.d.ts#SPAN_UNITS
-export declare const SPAN_UNITS: readonly ["hours", "days"];
-
-### build/hazard.chunk.d.ts#SUPPLY_PARTS
-export declare const SUPPLY_PARTS: readonly Part[];
-
-### build/hazard.chunk.d.ts#SpanBasis
-export type SpanBasis = (typeof SPAN_BASES)[number];
-
-### build/hazard.chunk.d.ts#SpanUnit
-export type SpanUnit = (typeof SPAN_UNITS)[number];
-
-### build/hazard.chunk.d.ts#StatePooling
-export interface StatePooling {
-  readonly laws: Readonly<Record<string, PoolLaw>>;
-  readonly holdout: PoolHoldout;
-  readonly time?: PoolTimeHoldout | undefined;
-}
-
-### build/index.d.ts#AreaCount
-export interface AreaCount {
-  readonly events: number;
-  readonly share: number;
-}
-
-### build/index.d.ts#BasisOptions
-export interface BasisOptions {
-  readonly assessed?: "keep" | "drop" | undefined;
-}
-
-### build/index.d.ts#CAUSE_AFTER
-export declare const CAUSE_AFTER = 10800;
-
-### build/index.d.ts#CAUSE_BEFORE
-export declare const CAUSE_BEFORE = 3600;
-
-### build/index.d.ts#CaseProfile
-export interface CaseProfile {
-  readonly case: string;
-  readonly title: string;
-  readonly starts: readonly number[];
-  readonly parts: readonly PartProfile[];
-}
-
-### build/index.d.ts#CauseOptions
-export interface CauseOptions {
-  readonly before?: number | undefined;
-  readonly after?: number | undefined;
-}
-
-### build/index.d.ts#CauseTally
-export interface CauseTally {
-  readonly rows: number;
-  readonly placed: number;
-  readonly unplaced: number;
-  readonly other: Readonly<Record<string, number>>;
-}
-
-### build/index.d.ts#CoverageTally
-export interface CoverageTally {
-  add(count: OutageCount): void;
-  years(): Map<string, number>;
-  calendar(): Map<string, number[]>;
-}
-
-### build/index.d.ts#DAM_HAZARDS
-export declare const DAM_HAZARDS: readonly ["high", "significant", "low", "undetermined"];
-
-### build/index.d.ts#DAM_LAYER
-export declare const DAM_LAYER: ExposureLayer;
-
-### build/index.d.ts#Dam
-export interface Dam {
-  readonly id: string;
-  readonly hazard: DamHazard | null;
-  readonly lat: number;
-  readonly lon: number;
-  readonly river: string | null;
-  readonly condition: string | null;
-  readonly eap: string | null;
-  readonly storageAcreFeet: number | null;
-  readonly heightFt: number | null;
-}
-
-### build/index.d.ts#DamDistance
-export interface DamDistance extends Dam {
-  readonly meters: number;
-}
-
-### build/index.d.ts#DamExposure
-export interface DamExposure {
-  readonly read: true;
-  readonly case: string;
-  readonly radiusMeters: number;
-  readonly counts: Readonly<Record<DamHazard | "none", number>>;
-  readonly high: readonly DamDistance[];
-  readonly source: string;
-}
-
-### build/index.d.ts#DamHazard
-export type DamHazard = (typeof DAM_HAZARDS)[number];
-
-### build/index.d.ts#EAGLEI_NATION_CUSTOMERS
-export declare const EAGLEI_NATION_CUSTOMERS = 0x93af17d;
-
-### build/index.d.ts#EAGLEI_STATE_POOLING
-export declare const EAGLEI_STATE_POOLING: StatePooling;
-
-### build/index.d.ts#EAGLEI_STATE_PRIORS
-export declare const EAGLEI_STATE_PRIORS: PriorTable;
-
-### build/index.d.ts#EAGLE_INTERVAL
-export declare const EAGLE_INTERVAL = 900;
-
-### build/index.d.ts#EAGLE_SCHEME
-export declare const EAGLE_SCHEME = "us-state-fips";
-
-### build/index.d.ts#EXPOSURE_SOURCES
-export declare const EXPOSURE_SOURCES: Readonly<Record<string, HazardSource>>;
-
-### build/index.d.ts#ExposureLayer
-export interface ExposureLayer {
-  readonly case: string;
-  readonly url: string;
-  readonly fields: readonly string[];
-  readonly source: string;
-}
-
-### build/index.d.ts#ExposureRequest
-export interface ExposureRequest {
-  readonly method: "GET";
-  readonly url: string;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: null;
-}
-
-### build/index.d.ts#FollowRead
-export type FollowRead = CutFollows;
-
-### build/index.d.ts#HAZARD_CODES
-export declare const HAZARD_CODES: readonly ["hazards-twice", "hazards-part-unknown", "hazards-no-claim", "hazards-source", "hazards-license", "hazards-law-region", "hazards-fit", "hazards-curve", "hazards-prior", "hazards-follows", "hazards-no-law", "hazards-share"];
-
-### build/index.d.ts#HAZARD_LIST
-export declare const HAZARD_LIST: HazardList;
-
-### build/index.d.ts#HAZARD_SOURCES
-export declare const HAZARD_SOURCES: Readonly<Record<string, HazardSource>>;
-
-### build/index.d.ts#HURRICANE_CELL_SHARE
-export declare const HURRICANE_CELL_SHARE: CitedShare;
-
-### build/index.d.ts#HazardCaseCut
-export interface HazardCaseCut extends Cut {
-  readonly bound?: "law" | FollowRead["bound"] | undefined;
-  readonly follows?: FollowRead | undefined;
-}
-
-### build/index.d.ts#HazardCaseCuts
-export interface HazardCaseCuts extends CaseCuts {
-  readonly cuts: readonly HazardCaseCut[];
-}
-
-### build/index.d.ts#HazardCaseOptions
-export interface HazardCaseOptions extends BasisOptions {
-  readonly region?: HazardRegion | readonly HazardRegion[] | undefined;
-  readonly parts?: Readonly<Record<string, readonly string[]>> | undefined;
-}
-
-### build/index.d.ts#HazardCode
-export type HazardCode = (typeof HAZARD_CODES)[number];
-
-### build/index.d.ts#HazardFault
-export interface HazardFault extends Fault {
-  readonly code: HazardCode;
-}
-
-### build/index.d.ts#HazardGateOptions
-export type HazardGateOptions = Pick<GateOptions, "at" | "maxAgeDays">;
-
-### build/index.d.ts#HazardPrior
-export interface HazardPrior extends Prior {
-  readonly region: string;
-}
-
-### build/index.d.ts#HazardPriorOptions
-export interface HazardPriorOptions extends Pick<HazardCaseOptions, "region"> {
-  readonly place?: string | undefined;
-}
-
-### build/index.d.ts#HazardRegion
-export interface HazardRegion {
-  readonly scheme: string;
-  readonly code: string;
-}
-
-### build/index.d.ts#INGESTION_ZONE_MILES
-export declare const INGESTION_ZONE_MILES = 50;
-
-### build/index.d.ts#LAW_DAYS
-export declare const LAW_DAYS: readonly number[];
-
-### build/index.d.ts#LawOf
-export type LawOf = (name: string, area: string) => GammaRates | undefined;
-
-### build/index.d.ts#METERS_PER_MILE
-export declare const METERS_PER_MILE = 1609.344;
-
-### build/index.d.ts#NO_BOUND_CURVE
-export declare const NO_BOUND_CURVE = "The curve of this dependent cut is no bound of its true days.";
-
-### build/index.d.ts#NO_CAUSE_CURVE
-export declare const NO_CAUSE_CURVE = "The cut follows the stop of another part, and that cause has no curve.";
-
-### build/index.d.ts#NO_COLLAPSE_LAW
-export declare const NO_COLLAPSE_LAW: NoLaw;
-
-### build/index.d.ts#NO_CYBER_LAW
-export declare const NO_CYBER_LAW: NoLaw;
-
-### build/index.d.ts#NO_EVENT_LAW
-export declare const NO_EVENT_LAW: NoLaw;
-
-### build/index.d.ts#NO_FOLLOW_LAW
-export declare const NO_FOLLOW_LAW: NoLaw;
-
-### build/index.d.ts#NO_GEOMAGNETIC_LAW
-export declare const NO_GEOMAGNETIC_LAW: NoLaw;
-
-### build/index.d.ts#NO_LAW
-export declare const NO_LAW: NoLaw;
-
-### build/index.d.ts#NO_REGION_CURVE
-export declare const NO_REGION_CURVE = "The law of the cut has no curve for the region of the user.";
-
-### build/index.d.ts#NO_STORM_LAW
-export declare const NO_STORM_LAW: NoLaw;
-
-### build/index.d.ts#NO_TOLD_LAW
-export declare const NO_TOLD_LAW: NoLaw;
-
-### build/index.d.ts#NoExposure
-export interface NoExposure {
-  readonly read: false;
-  readonly case: string;
-  readonly reason: string;
-  readonly source: string;
-}
-
-### build/index.d.ts#NuclearExposure
-export interface NuclearExposure {
-  readonly read: true;
-  readonly case: string;
-  readonly nearest: PlantDistance | null;
-  readonly zone: NuclearZone;
-  readonly within: readonly PlantDistance[];
-  readonly unreported: number;
-  readonly source: string;
-}
-
-### build/index.d.ts#NuclearZone
-export type NuclearZone = "plume" | "ingestion" | "outside";
-
-### build/index.d.ts#OE417_ATTACK_CASE
-export declare const OE417_ATTACK_CASE = "infra.power.physical-attack";
-
-### build/index.d.ts#OE417_ATTACK_EVENTS
-export declare const OE417_ATTACK_EVENTS: readonly Oe417Event[];
-
-### build/index.d.ts#OE417_ATTACK_LAW
-export declare const OE417_ATTACK_LAW: DurationLaw;
-
-### build/index.d.ts#OE417_ATTACK_TERMS
-export declare const OE417_ATTACK_TERMS: RegExp;
-
-### build/index.d.ts#OE417_COUNTS_FIRST
-export declare const OE417_COUNTS_FIRST: number;
-
-### build/index.d.ts#OE417_CYBER_TERMS
-export declare const OE417_CYBER_TERMS: RegExp;
-
-### build/index.d.ts#OE417_FILES
-export declare const OE417_FILES: Readonly<Record<string, Oe417File>>;
-
-### build/index.d.ts#OE417_LAST_YEAR
-export declare const OE417_LAST_YEAR: number;
-
-### build/index.d.ts#OE417_LEAST_HOURS
-export declare const OE417_LEAST_HOURS = .25;
-
-### build/index.d.ts#OE417_NATION_PRIORS
-export declare const OE417_NATION_PRIORS: PriorTable;
-
-### build/index.d.ts#OE417_NOT_ATTACK_TERMS
-export declare const OE417_NOT_ATTACK_TERMS: RegExp;
-
-### build/index.d.ts#OE417_PRIOR_FIRST
-export declare const OE417_PRIOR_FIRST = 2015;
-
-### build/index.d.ts#OE417_SOURCE
-export declare const OE417_SOURCE: HazardSource;
-
-### build/index.d.ts#OE417_SPACE_WEATHER_TERMS
-export declare const OE417_SPACE_WEATHER_TERMS: RegExp;
-
-### build/index.d.ts#OE417_WINDOW_DRAWS
-export declare const OE417_WINDOW_DRAWS = 1e5;
-
-### build/index.d.ts#OE417_WINDOW_SEED
-export declare const OE417_WINDOW_SEED = "oe417-attack-window";
-
-### build/index.d.ts#OE417_YEARS
-export declare const OE417_YEARS: Readonly<Record<string, Oe417Year>>;
-
-### build/index.d.ts#Observation
-export interface Observation {
-  readonly years: Readonly<Record<string, number>>;
-  readonly customers: Readonly<Record<string, number>>;
-}
-
-### build/index.d.ts#Oe417Cell
-export interface Oe417Cell {
-  readonly value: string | number | null;
-  readonly text: string;
-}
-
-### build/index.d.ts#Oe417Event
-interface Oe417Event {
-  readonly year: number;
-  readonly began: string | null;
-  readonly restored: string | null;
-  readonly area: string;
-  readonly type: string;
-  readonly customers: string;
-  readonly megawatts: string;
-}
-
-### build/index.d.ts#Oe417File
-interface Oe417File {
-  readonly id: number;
-  readonly format: string;
-  readonly url: string;
-  readonly archive: string;
-}
-
-### build/index.d.ts#Oe417Grid
-export type Oe417Grid = readonly (readonly (Oe417Cell | undefined | null)[])[];
-
-### build/index.d.ts#Oe417PriorOptions
-export interface Oe417PriorOptions {
-  readonly first: number;
-  readonly last: number;
-  readonly customers: number;
-  readonly note?: string | undefined;
-}
-
-### build/index.d.ts#Oe417Read
-export interface Oe417Read {
-  readonly years: Readonly<Record<string, Oe417Year>>;
-  readonly events: readonly Oe417Event[];
-}
-
-### build/index.d.ts#Oe417Rows
-export interface Oe417Rows {
-  readonly events: readonly Oe417Event[];
-  readonly copies: number;
-}
-
-### build/index.d.ts#Oe417Window
-export interface Oe417Window {
-  readonly first: number;
-  readonly counts: readonly number[];
-  readonly tests: readonly {
-    readonly first: number;
-    readonly p: number;
-    readonly exact: boolean;
-  }[];
-}
-
-### build/index.d.ts#Oe417WindowOptions
-export interface Oe417WindowOptions {
-  readonly first: number;
-  readonly last: number;
-  readonly level?: number | undefined;
-  readonly draws?: number | undefined;
-  readonly seed?: number | string | undefined;
-  readonly method?: "draws" | "exact" | "auto" | undefined;
-}
-
-### build/index.d.ts#Oe417Year
-interface Oe417Year {
-  readonly rows: number;
-  readonly copies: number;
-  readonly attacks: number;
-  readonly kept: number;
-  readonly cyber: number;
-  readonly cyberLoss: number;
-  readonly spaceWeather: number;
-}
-
-### build/index.d.ts#OutageCount
-export interface OutageCount {
-  readonly area: string;
-  readonly out: number | undefined;
-  readonly time: number;
-}
-
-### build/index.d.ts#OutageEvent
-export interface OutageEvent {
-  readonly area: string;
-  readonly start: number;
-  readonly seconds: number;
-  readonly peak: number;
-  readonly censored: boolean;
-}
-
-### build/index.d.ts#OutageOptions
-export interface OutageOptions {
-  readonly customers: ReadonlyMap<string, number>;
-  readonly share?: number | undefined;
-  readonly least?: number | undefined;
-  readonly interval?: number | undefined;
-  readonly join?: number | undefined;
-}
-
-### build/index.d.ts#OutageReader
-export interface OutageReader {
-  add(count: OutageCount): void;
-  finish(): OutageRuns;
-  finishEach(joins: readonly number[]): OutageRuns[];
-}
-
-### build/index.d.ts#OutageRuns
-export interface OutageRuns {
-  readonly events: readonly OutageEvent[];
-  readonly tally: OutageTally;
-}
-
-### build/index.d.ts#OutageTally
-export interface OutageTally {
-  readonly counts: number;
-  readonly times: number;
-  readonly repeats: number;
-  readonly unknown: number;
-  readonly missing: number;
-  readonly truncated: number;
-  readonly joined: number;
-}
-
-### build/index.d.ts#PLUME_ZONE_MILES
-export declare const PLUME_ZONE_MILES = 10;
-
-### build/index.d.ts#POWER_CELL_SHARE
-export declare const POWER_CELL_SHARE: CitedShare;
-
-### build/index.d.ts#PRIOR_LEVEL
-export declare const PRIOR_LEVEL = .95;
-
-### build/index.d.ts#PRIOR_LIMIT
-export declare const PRIOR_LIMIT = 12;
-
-### build/index.d.ts#PartProfile
-export type PartProfile = {
-  readonly part: string;
-  readonly state: "no-cut";
-} | {
-  readonly part: string;
-  readonly state: "no-law";
-  readonly title: string;
-  readonly reason: string;
-} | {
-  readonly part: string;
-  readonly state: "cut";
-  readonly title: string;
-  readonly bound: "law" | "upper";
-  readonly chances: readonly StopChance[];
-};
-
-### build/index.d.ts#PlantDistance
-export interface PlantDistance {
-  readonly plant: string;
-  readonly meters: number;
-  readonly miles: number;
-}
-
-### build/index.d.ts#PooledRates
+### .#PooledRates
 export interface PooledRates {
   readonly rates: Record<string, readonly [number, number]>;
   readonly laws: Record<string, PoolLaw>;
 }
 
-### build/index.d.ts#PooledTableInput
+### .#PooledTableInput
 export interface PooledTableInput {
   readonly head: Omit<PriorTable, "codes" | "rates" | "intervals">;
   readonly units: AreaUnits;
@@ -947,19 +884,42 @@ export interface PooledTableInput {
   readonly level?: number | undefined;
 }
 
-### build/index.d.ts#ProfileOptions
+### .#PriorIntervals
+export interface PriorIntervals {
+  readonly level: number;
+  readonly rates: Readonly<Record<string, Readonly<Record<string, readonly [low: number, high: number]>>>>;
+}
+
+### .#PriorTable
+export interface PriorTable {
+  readonly source: string;
+  readonly asOf: IsoDate;
+  readonly scheme: string;
+  readonly method: string;
+  readonly codes: readonly string[];
+  readonly rates: Readonly<Record<string, Readonly<Record<string, readonly [perYear: number, reach: number]>>>>;
+  readonly intervals?: PriorIntervals | undefined;
+}
+
+### .#ProfileOptions
 export interface ProfileOptions extends BasisOptions {
   readonly region?: HazardCaseOptions["region"];
   readonly parts?: readonly Part[] | undefined;
 }
 
-### build/index.d.ts#REACTOR_LAYER
+### .#REACTOR_LAYER
 export declare const REACTOR_LAYER: ExposureLayer;
 
-### build/index.d.ts#REGION_AREAS
+### .#REGION_AREAS
 export declare const REGION_AREAS: readonly RegionAreas[];
 
-### build/index.d.ts#Reactor
+### .#ReachScore
+export interface ReachScore {
+  readonly bias: number;
+  readonly error: number;
+}
+
+### .#Reactor
 export interface Reactor {
   readonly plant: string;
   readonly unit: string;
@@ -968,7 +928,7 @@ export interface Reactor {
   readonly reported: boolean;
 }
 
-### build/index.d.ts#RegionAreas
+### .#RegionAreas
 export interface RegionAreas {
   readonly scheme: string;
   readonly source: string;
@@ -978,7 +938,7 @@ export interface RegionAreas {
   readonly km2: Readonly<Record<string, number>>;
 }
 
-### build/index.d.ts#RegionCurve
+### .#RegionCurve
 export interface RegionCurve {
   readonly curve: Survival;
   readonly count: number;
@@ -990,43 +950,71 @@ export interface RegionCurve {
   readonly sums: DurationSums;
 }
 
-### build/index.d.ts#STORM_CLASSES
+### .#Regions
+export interface Regions {
+  readonly scheme: string;
+  readonly codes: readonly string[];
+}
+
+### .#SPAN_BASES
+export declare const SPAN_BASES: readonly ["range", "minimum"];
+
+### .#SPAN_UNITS
+export declare const SPAN_UNITS: readonly ["hours", "days"];
+
+### .#STORM_CLASSES
 export declare const STORM_CLASSES: Readonly<Record<string, readonly string[]>>;
 
-### build/index.d.ts#STORM_STATE_CODES
+### .#STORM_STATE_CODES
 export declare const STORM_STATE_CODES: Readonly<Record<string, string>>;
 
-### build/index.d.ts#SilentAreas
+### .#SUPPLY_PARTS
+export declare const SUPPLY_PARTS: readonly Part[];
+
+### .#SilentAreas
 export interface SilentAreas {
   readonly observation: Observation;
   readonly silent: readonly string[];
   readonly expected: number;
 }
 
-### build/index.d.ts#SitePoint
+### .#SitePoint
 export interface SitePoint {
   readonly lat: number;
   readonly lon: number;
 }
 
-### build/index.d.ts#StopChance
+### .#SpanBasis
+export type SpanBasis = (typeof SPAN_BASES)[number];
+
+### .#SpanUnit
+export type SpanUnit = (typeof SPAN_UNITS)[number];
+
+### .#StatePooling
+export interface StatePooling {
+  readonly laws: Readonly<Record<string, PoolLaw>>;
+  readonly holdout: PoolHoldout;
+  readonly time?: PoolTimeHoldout | undefined;
+}
+
+### .#StopChance
 export interface StopChance {
   readonly days: number;
   readonly low: number;
   readonly high: number;
 }
 
-### build/index.d.ts#StormArea
+### .#StormArea
 export type StormArea = "C" | "Z" | "M";
 
-### build/index.d.ts#StormCauses
+### .#StormCauses
 export interface StormCauses {
   add(row: StormRow): void;
   causes(event: Pick<OutageEvent, "area" | "start">): readonly string[];
   tally(): CauseTally;
 }
 
-### build/index.d.ts#StormRow
+### .#StormRow
 export interface StormRow {
   readonly type: string;
   readonly kind: StormArea;
@@ -1035,7 +1023,7 @@ export interface StormRow {
   readonly end: number;
 }
 
-### build/index.d.ts#SupplyState
+### .#SupplyState
 export type SupplyState = {
   readonly state: "cut";
   readonly cut: HazardCut;
@@ -1043,34 +1031,34 @@ export type SupplyState = {
   readonly state: "no-read";
 };
 
-### build/index.d.ts#SurvivalOptions
+### .#SurvivalOptions
 export interface SurvivalOptions {
   readonly days?: readonly number[] | undefined;
   readonly end?: number | undefined;
 }
 
-### build/index.d.ts#TermSide
+### .#TermSide
 export type TermSide = FollowSide;
 
-### build/index.d.ts#US_NATION_LAND_AREAS
+### .#US_NATION_LAND_AREAS
 export declare const US_NATION_LAND_AREAS: RegionAreas;
 
-### build/index.d.ts#US_STATE_LAND_AREAS
+### .#US_STATE_LAND_AREAS
 export declare const US_STATE_LAND_AREAS: RegionAreas;
 
-### build/index.d.ts#WATER_RECOVERY
+### .#WATER_RECOVERY
 export declare const WATER_RECOVERY: CitedSpan;
 
-### build/index.d.ts#WILDFIRE_CLASSES
+### .#WILDFIRE_CLASSES
 export declare const WILDFIRE_CLASSES: readonly ["very-low", "low", "moderate", "high", "very-high", "non-burnable", "water"];
 
-### build/index.d.ts#WILDFIRE_LAYER
+### .#WILDFIRE_LAYER
 export declare const WILDFIRE_LAYER: ExposureLayer;
 
-### build/index.d.ts#WildfireClass
+### .#WildfireClass
 export type WildfireClass = (typeof WILDFIRE_CLASSES)[number];
 
-### build/index.d.ts#WildfireExposure
+### .#WildfireExposure
 export interface WildfireExposure {
   readonly read: true;
   readonly case: string;
@@ -1079,176 +1067,188 @@ export interface WildfireExposure {
   readonly source: string;
 }
 
-### build/index.d.ts#areaCounts
+### .#areaCounts
 export declare function areaCounts(events: readonly OutageEvent[], customers: ReadonlyMap<string, number>): Record<string, AreaCount>;
 
-### build/index.d.ts#areaUnits
+### .#areaUnits
 export declare function areaUnits(counts: Readonly<Record<string, Readonly<Record<string, AreaCount>>>>, observation: Observation): AreaUnits;
 
-### build/index.d.ts#bandOf
+### .#bandOf
 export declare function bandOf(curve: SurvivalCurve, options?: SurvivalOptions, z?: number): DurationBand;
 
-### build/index.d.ts#boxAround
+### .#boxAround
 export declare function boxAround(point: SitePoint, radiusMeters: number): BBox;
 
-### build/index.d.ts#caseProfile
+### .#caseProfile
 export declare function caseProfile(list: HazardList, hazard: Hazard, starts: readonly number[], options?: ProfileOptions): CaseProfile;
 
-### build/index.d.ts#checkHazards
+### .#checkHazards
 export declare function checkHazards(list: HazardList, parts?: readonly Part[], options?: HazardGateOptions): HazardFault[];
 
-### build/index.d.ts#countsOf
+### .#countsOf
 export declare function countsOf(curve: SurvivalCurve): DurationCounts;
 
-### build/index.d.ts#coverageTally
+### .#coverageTally
 export declare function coverageTally(): CoverageTally;
 
-### build/index.d.ts#damExposure
+### .#damExposure
 export declare function damExposure(point: SitePoint, dams: readonly Dam[], radiusMeters: number): DamExposure;
 
-### build/index.d.ts#damRequest
+### .#damRequest
 export declare function damRequest(point: SitePoint, radiusMeters: number, userAgent: string): ExposureRequest;
 
-### build/index.d.ts#damsOf
+### .#damsOf
 export declare function damsOf(reply: unknown): readonly Dam[] | NoExposure;
 
-### build/index.d.ts#eagleCustomers
+### .#eagleCustomers
 export declare function eagleCustomers(text: string): Map<string, number>;
 
-### build/index.d.ts#eagleLine
+### .#eagleLine
 export declare function eagleLine(line: string): OutageCount | undefined;
 
-### build/index.d.ts#eagleRegion
+### .#eagleRegion
 export declare function eagleRegion(area: string): string;
 
-### build/index.d.ts#followCurve
+### .#followCurve
 export declare function followCurve(cause: Survival, onset: number, recovery: number): Survival | undefined;
 
-### build/index.d.ts#hasHazardError
+### .#hasHazardError
 export declare function hasHazardError(faults: readonly HazardFault[]): boolean;
 
-### build/index.d.ts#hazardCase
+### .#hazardCase
 export declare function hazardCase(list: HazardList, hazard: Hazard, options?: HazardCaseOptions): HazardCaseCuts;
 
-### build/index.d.ts#hazardFootprints
+### .#hazardFootprints
 export declare function hazardFootprints(priors: readonly HazardPrior[], areas?: readonly RegionAreas[]): Record<string, number>;
 
-### build/index.d.ts#hazardOf
+### .#hazardOf
 export declare function hazardOf(list: HazardList, code: string): Hazard | undefined;
 
-### build/index.d.ts#hazardPriors
+### .#hazardPriors
 export declare function hazardPriors(list: HazardList, options?: HazardPriorOptions): HazardPrior[];
 
-### build/index.d.ts#hazardRegions
+### .#hazardRegions
 export declare function hazardRegions(region: HazardCaseOptions["region"]): readonly HazardRegion[];
 
-### build/index.d.ts#nuclearExposure
+### .#nuclearExposure
 export declare function nuclearExposure(point: SitePoint, reactors: readonly Reactor[]): NuclearExposure;
 
-### build/index.d.ts#observedRegions
+### .#observedRegions
 export declare function observedRegions(observation: Observation, region: (area: string) => string): string[];
 
-### build/index.d.ts#oe417AttackLaw
+### .#oe417AttackLaw
 export declare function oe417AttackLaw(events: readonly Oe417Event[], options?: SurvivalOptions): DurationLaw;
 
-### build/index.d.ts#oe417AttackPrior
+### .#oe417AttackPrior
 export declare function oe417AttackPrior(events: readonly Oe417Event[], options: Oe417PriorOptions): PriorTable;
 
-### build/index.d.ts#oe417Compare
+### .#oe417Compare
 export declare function oe417Compare(read: Oe417Read, years: Readonly<Record<string, Oe417Year>>, events: readonly Oe417Event[], fresh?: string[]): string[];
 
-### build/index.d.ts#oe417Count
+### .#oe417Count
 export declare function oe417Count(text: string): number;
 
-### build/index.d.ts#oe417Hours
+### .#oe417Hours
 export declare function oe417Hours(event: Oe417Event): number | undefined;
 
-### build/index.d.ts#oe417IsAttack
+### .#oe417IsAttack
 export declare function oe417IsAttack(type: string): boolean;
 
-### build/index.d.ts#oe417KeptEvents
+### .#oe417KeptEvents
 export declare function oe417KeptEvents(rows: Oe417Rows): Oe417Event[];
 
-### build/index.d.ts#oe417LawEvents
+### .#oe417LawEvents
 export declare function oe417LawEvents(events: readonly Oe417Event[]): Oe417Event[];
 
-### build/index.d.ts#oe417PdfRows
+### .#oe417PdfRows
 export declare function oe417PdfRows(year: number, text: string): Oe417Rows;
 
-### build/index.d.ts#oe417PriorWindow
+### .#oe417PriorWindow
 export declare function oe417PriorWindow(events: readonly Oe417Event[], options: Oe417WindowOptions): Oe417Window;
 
-### build/index.d.ts#oe417SheetRows
+### .#oe417SheetRows
 export declare function oe417SheetRows(year: number, grid: Oe417Grid): Oe417Rows;
 
-### build/index.d.ts#oe417YearCounts
+### .#oe417YearCounts
 export declare function oe417YearCounts(rows: Oe417Rows): Oe417Year;
 
-### build/index.d.ts#outageCurves
+### .#outageCurves
 export declare function outageCurves(events: readonly OutageEvent[], region: (area: string) => string, options?: SurvivalOptions): Readonly<Record<string, RegionCurve>>;
 
-### build/index.d.ts#outageReader
+### .#outageReader
 export declare function outageReader(options: OutageOptions): OutageReader;
 
-### build/index.d.ts#pooledRates
+### .#pooledRates
 export declare function pooledRates(counts: Readonly<Record<string, AreaCount>>, observation: Observation, group: (area: string) => string): PooledRates;
 
-### build/index.d.ts#pooledTable
+### .#pooledTable
 export declare function pooledTable(input: PooledTableInput): PriorTable;
 
-### build/index.d.ts#priorTableFaults
+### .#priorTableFaults
 export declare function priorTableFaults(table: PriorTable, cases: ReadonlySet<string>): string[];
 
-### build/index.d.ts#priorTableOverlaps
+### .#priorTableOverlaps
 export declare function priorTableOverlaps(tables: readonly PriorTable[]): string[];
 
-### build/index.d.ts#rateIntervals
+### .#rateIntervals
 export declare function rateIntervals(units: AreaUnits, lawOf: LawOf, level?: number): Record<string, Record<string, readonly [number, number]>>;
 
-### build/index.d.ts#reactorRequest
+### .#reactorRequest
 export declare function reactorRequest(userAgent: string): ExposureRequest;
 
-### build/index.d.ts#reactorsOf
+### .#reactorsOf
 export declare function reactorsOf(reply: unknown): readonly Reactor[] | NoExposure;
 
-### build/index.d.ts#regionCounts
+### .#regionCounts
 export declare function regionCounts(counts: Readonly<Record<string, AreaCount>>, observation: Observation, region: (area: string) => string): Record<string, AreaCount>;
 
-### build/index.d.ts#regionObservation
+### .#regionObservation
 export declare function regionObservation(observation: Observation, region: (area: string) => string): Observation;
 
-### build/index.d.ts#regionRates
+### .#regionRates
 export declare function regionRates(counts: Readonly<Record<string, AreaCount>>, observation: Observation, region: (area: string) => string): Record<string, readonly [number, number]>;
 
-### build/index.d.ts#regionUnits
+### .#regionUnits
 export declare function regionUnits(units: AreaUnits, region: (area: string) => string): AreaUnits;
 
-### build/index.d.ts#stormCauses
+### .#stormCauses
 export declare function stormCauses(classes: Readonly<Record<string, readonly string[]>>, zones: ReadonlyMap<string, readonly string[]>, options?: CauseOptions): StormCauses;
 
-### build/index.d.ts#stormLine
+### .#stormLine
 export declare function stormLine(line: string): StormRow | undefined;
 
-### build/index.d.ts#sumsOf
+### .#sumsOf
 export declare function sumsOf(curve: SurvivalCurve, options?: SurvivalOptions): DurationSums;
 
-### build/index.d.ts#supplyState
+### .#supplyState
 export declare function supplyState(hazard: Hazard, part: string, options?: BasisOptions): SupplyState;
 
-### build/index.d.ts#survivalOf
+### .#survivalOf
 export declare function survivalOf(curve: SurvivalCurve, options?: SurvivalOptions): Survival;
 
-### build/index.d.ts#upperRates
+### .#upperRates
 export declare function upperRates(units: AreaUnits, lawOf: LawOf, level?: number): Record<string, Record<string, number>>;
 
-### build/index.d.ts#wildfireExposure
+### .#wildfireExposure
 export declare function wildfireExposure(reply: unknown): WildfireExposure | NoExposure;
 
-### build/index.d.ts#wildfireRequest
+### .#wildfireRequest
 export declare function wildfireRequest(point: SitePoint, userAgent: string): ExposureRequest;
 
-### build/index.d.ts#withoutSilentAreas
+### .#withoutSilentAreas
 export declare function withoutSilentAreas(counts: Readonly<Record<string, Readonly<Record<string, AreaCount>>>>, observation: Observation, group: (area: string) => string): SilentAreas;
 
-### build/index.d.ts#zoneCounties
+### .#zoneCounties
 export declare function zoneCounties(text: string): Map<string, readonly string[]>;
+
+### ./county-priors#EAGLEI_COUNTY_COUNTS
+export declare const EAGLEI_COUNTY_COUNTS: AreaUnits;
+
+### ./county-priors#EAGLEI_COUNTY_POOLING
+export declare const EAGLEI_COUNTY_POOLING: CountyPooling;
+
+### ./county-priors#EAGLEI_COUNTY_PRIORS
+export declare const EAGLEI_COUNTY_PRIORS: PriorTable;
+
+### ./county-priors#EAGLEI_COUNTY_REACH
+export declare const EAGLEI_COUNTY_REACH: Readonly<Record<string, readonly number[]>>;

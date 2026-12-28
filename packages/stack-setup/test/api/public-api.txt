@@ -6,151 +6,167 @@
 
 ## . (build/index.d.ts): names
 
-APT_SOURCE_FOLDERS: build/layer.chunk.d.ts#APT_SOURCE_FOLDERS
-ArchiveMark: build/layer.chunk.d.ts#ArchiveMark
-ArchiveStep: build/layer.chunk.d.ts#ArchiveStep
-ClusterVote: build/index.d.ts#ClusterVote
-CommandStep: build/layer.chunk.d.ts#CommandStep
-DebianInstall: build/layer.chunk.d.ts#DebianInstall
-DownloadStep: build/layer.chunk.d.ts#DownloadStep
-FileStep: build/layer.chunk.d.ts#FileStep
-FirewallTarget: build/index.d.ts#FirewallTarget
-GitStep: build/layer.chunk.d.ts#GitStep
-HOST_SYSTEMS: build/layer.chunk.d.ts#HOST_SYSTEMS
-HostSystem: build/layer.chunk.d.ts#HostSystem
-INSTALL_SYSTEMS: build/layer.chunk.d.ts#INSTALL_SYSTEMS
-Install: build/layer.chunk.d.ts#Install
-InstallAnswer: build/index.d.ts#InstallAnswer
-InstallDisks: build/layer.chunk.d.ts#InstallDisks
-InstallNetwork: build/layer.chunk.d.ts#InstallNetwork
-InstallSystem: build/layer.chunk.d.ts#InstallSystem
-Instance: build/layer.chunk.d.ts#Instance
-MANAGER_SYSTEMS: build/layer.chunk.d.ts#MANAGER_SYSTEMS
-NodeStep: build/layer.chunk.d.ts#NodeStep
-NpmPackage: build/layer.chunk.d.ts#NpmPackage
-NpmStep: build/layer.chunk.d.ts#NpmStep
-OPENWRT_SOURCE_FOLDERS: build/layer.chunk.d.ts#OPENWRT_SOURCE_FOLDERS
-PACKAGE_MANAGERS: build/layer.chunk.d.ts#PACKAGE_MANAGERS
-PROXMOX_KEYBOARDS: build/index.d.ts#PROXMOX_KEYBOARDS
-PackageManager: build/layer.chunk.d.ts#PackageManager
-PackageStep: build/layer.chunk.d.ts#PackageStep
-Parameter: build/layer.chunk.d.ts#Parameter
-ParameterRead: build/layer.chunk.d.ts#ParameterRead
-ParameterText: build/layer.chunk.d.ts#ParameterText
-Parametric: build/layer.chunk.d.ts#Parametric
-Profile: build/layer.chunk.d.ts#Profile
-ProfileOrder: build/index.d.ts#ProfileOrder
-ProxmoxInstall: build/layer.chunk.d.ts#ProxmoxInstall
-ROUTER_CODES: build/index.d.ts#ROUTER_CODES
-RouterBridge: build/index.d.ts#RouterBridge
-RouterCode: build/index.d.ts#RouterCode
-RouterDhcp: build/index.d.ts#RouterDhcp
-RouterFault: build/index.d.ts#RouterFault
-RouterForwarding: build/index.d.ts#RouterForwarding
-RouterHost: build/index.d.ts#RouterHost
-RouterInterface: build/index.d.ts#RouterInterface
-RouterNetwork: build/index.d.ts#RouterNetwork
-RouterRadio: build/index.d.ts#RouterRadio
-RouterStepOptions: build/index.d.ts#RouterStepOptions
-RouterWifi: build/index.d.ts#RouterWifi
-RouterZone: build/index.d.ts#RouterZone
-SAMPLE_SETUP: build/index.d.ts#SAMPLE_SETUP
-SAMPLE_VMS_SETUP: build/index.d.ts#SAMPLE_VMS_SETUP
-SAMPLE_VMS_STACK: build/index.d.ts#SAMPLE_VMS_STACK
-SAMPLE_WINDOWS_SETUP: build/index.d.ts#SAMPLE_WINDOWS_SETUP
-SAMPLE_WINDOWS_STACK: build/index.d.ts#SAMPLE_WINDOWS_STACK
-SERVICE_STATES: build/layer.chunk.d.ts#SERVICE_STATES
-SETUP_CODES: build/index.d.ts#SETUP_CODES
-SETUP_EXIT: build/index.d.ts#SETUP_EXIT
-SETUP_MODES: build/index.d.ts#SETUP_MODES
-SETUP_SCHEMA: build/layer.chunk.d.ts#SETUP_SCHEMA
-STEP_KINDS: build/layer.chunk.d.ts#STEP_KINDS
-STEP_SYSTEMS: build/layer.chunk.d.ts#STEP_SYSTEMS
-ServiceState: build/layer.chunk.d.ts#ServiceState
-ServiceStep: build/layer.chunk.d.ts#ServiceStep
-SetupCode: build/index.d.ts#SetupCode
-SetupFault: build/index.d.ts#SetupFault
-SetupLayer: build/layer.chunk.d.ts#SetupLayer
-SetupScript: build/index.d.ts#SetupScript
-SetupText: build/layer.chunk.d.ts#SetupText
-Step: build/layer.chunk.d.ts#Step
-StepKind: build/layer.chunk.d.ts#StepKind
-SwapStep: build/layer.chunk.d.ts#SwapStep
-SystemRecord: build/layer.chunk.d.ts#SystemRecord
-Template: build/layer.chunk.d.ts#Template
-TemplateStep: build/layer.chunk.d.ts#TemplateStep
-UciSection: build/layer.chunk.d.ts#UciSection
-UciStep: build/layer.chunk.d.ts#UciStep
-UserStep: build/layer.chunk.d.ts#UserStep
-VOTE_CODES: build/index.d.ts#VOTE_CODES
-VOTE_PORT: build/index.d.ts#VOTE_PORT
-Variable: build/layer.chunk.d.ts#Variable
-VariableRead: build/layer.chunk.d.ts#VariableRead
-VoteCode: build/index.d.ts#VoteCode
-VoteFault: build/index.d.ts#VoteFault
-VscodeExtension: build/layer.chunk.d.ts#VscodeExtension
-VscodeStep: build/layer.chunk.d.ts#VscodeStep
-WINGET_CONFIGURATION_VERSION: build/index.d.ts#WINGET_CONFIGURATION_VERSION
-WINGET_FILE: build/index.d.ts#WINGET_FILE
-WINGET_LEAST_VERSION: build/index.d.ts#WINGET_LEAST_VERSION
-WINGET_SERVER: build/index.d.ts#WINGET_SERVER
-WingetConfiguration: build/index.d.ts#WingetConfiguration
-WingetPackage: build/layer.chunk.d.ts#WingetPackage
-WingetStep: build/layer.chunk.d.ts#WingetStep
-changesAptSources: build/layer.chunk.d.ts#changesAptSources
-changesOpenWrtSources: build/layer.chunk.d.ts#changesOpenWrtSources
-checkSetup: build/index.d.ts#checkSetup
-expandSetup: build/index.d.ts#expandSetup
-hasSetupError: build/index.d.ts#hasSetupError
-hostProfiles: build/index.d.ts#hostProfiles
-hostSystem: build/layer.chunk.d.ts#hostSystem
-initPath: build/layer.chunk.d.ts#initPath
-installAddress: build/index.d.ts#installAddress
-installAnswer: build/index.d.ts#installAnswer
-installFormFaults: build/index.d.ts#installFormFaults
-installFqdn: build/index.d.ts#installFqdn
-isArchiveFolder: build/index.d.ts#isArchiveFolder
-isVariableRead: build/layer.chunk.d.ts#isVariableRead
-joinSetup: build/index.d.ts#joinSetup
-profileOrder: build/index.d.ts#profileOrder
-profilesBefore: build/index.d.ts#profilesBefore
-reloadMarkPath: build/layer.chunk.d.ts#reloadMarkPath
-routerFaults: build/index.d.ts#routerFaults
-routerSteps: build/index.d.ts#routerSteps
-setupHosts: build/index.d.ts#setupHosts
-setupScript: build/index.d.ts#setupScript
-shellWord: build/index.d.ts#shellWord
-stepAddress: build/layer.chunk.d.ts#stepAddress
-stepPaths: build/layer.chunk.d.ts#stepPaths
-stepTexts: build/layer.chunk.d.ts#stepTexts
-textParts: build/layer.chunk.d.ts#textParts
-textVariables: build/layer.chunk.d.ts#textVariables
-uciPath: build/layer.chunk.d.ts#uciPath
-unitPath: build/layer.chunk.d.ts#unitPath
-voteFaults: build/index.d.ts#voteFaults
-voteNeed: build/index.d.ts#voteNeed
-voteProfiles: build/index.d.ts#voteProfiles
-wingetConfiguration: build/index.d.ts#wingetConfiguration
-wingetServerFaults: build/index.d.ts#wingetServerFaults
-wingetUpdateScript: build/index.d.ts#wingetUpdateScript
-writesConfig: build/layer.chunk.d.ts#writesConfig
+APT_SOURCE_FOLDERS: .#APT_SOURCE_FOLDERS
+ArchiveMark: .#ArchiveMark
+ArchiveStep: .#ArchiveStep
+ClusterVote: .#ClusterVote
+CommandStep: .#CommandStep
+DebianInstall: .#DebianInstall
+DownloadStep: .#DownloadStep
+FileStep: .#FileStep
+FirewallTarget: .#FirewallTarget
+GitStep: .#GitStep
+HOST_SYSTEMS: .#HOST_SYSTEMS
+HostSystem: .#HostSystem
+INSTALL_SYSTEMS: .#INSTALL_SYSTEMS
+Install: .#Install
+InstallAnswer: .#InstallAnswer
+InstallDisks: .#InstallDisks
+InstallNetwork: .#InstallNetwork
+InstallSystem: .#InstallSystem
+Instance: .#Instance
+MANAGER_SYSTEMS: .#MANAGER_SYSTEMS
+NodeStep: .#NodeStep
+NpmPackage: .#NpmPackage
+NpmStep: .#NpmStep
+OPENWRT_SOURCE_FOLDERS: .#OPENWRT_SOURCE_FOLDERS
+PACKAGE_MANAGERS: .#PACKAGE_MANAGERS
+PROXMOX_KEYBOARDS: .#PROXMOX_KEYBOARDS
+PackageManager: .#PackageManager
+PackageStep: .#PackageStep
+Parameter: .#Parameter
+ParameterRead: .#ParameterRead
+ParameterText: .#ParameterText
+Parametric: .#Parametric
+Profile: .#Profile
+ProfileOrder: .#ProfileOrder
+ProxmoxInstall: .#ProxmoxInstall
+ROUTER_CODES: .#ROUTER_CODES
+RouterBridge: .#RouterBridge
+RouterCode: .#RouterCode
+RouterDhcp: .#RouterDhcp
+RouterFault: .#RouterFault
+RouterForwarding: .#RouterForwarding
+RouterHost: .#RouterHost
+RouterInterface: .#RouterInterface
+RouterNetwork: .#RouterNetwork
+RouterRadio: .#RouterRadio
+RouterStepOptions: .#RouterStepOptions
+RouterWifi: .#RouterWifi
+RouterZone: .#RouterZone
+SAMPLE_SETUP: .#SAMPLE_SETUP
+SAMPLE_VMS_SETUP: .#SAMPLE_VMS_SETUP
+SAMPLE_VMS_STACK: .#SAMPLE_VMS_STACK
+SAMPLE_WINDOWS_SETUP: .#SAMPLE_WINDOWS_SETUP
+SAMPLE_WINDOWS_STACK: .#SAMPLE_WINDOWS_STACK
+SERVICE_STATES: .#SERVICE_STATES
+SETUP_CODES: .#SETUP_CODES
+SETUP_EXIT: .#SETUP_EXIT
+SETUP_MODES: .#SETUP_MODES
+SETUP_SCHEMA: .#SETUP_SCHEMA
+STEP_KINDS: .#STEP_KINDS
+STEP_SYSTEMS: .#STEP_SYSTEMS
+ServiceState: .#ServiceState
+ServiceStep: .#ServiceStep
+SetupCode: .#SetupCode
+SetupFault: .#SetupFault
+SetupLayer: .#SetupLayer
+SetupScript: .#SetupScript
+SetupText: .#SetupText
+Step: .#Step
+StepKind: .#StepKind
+SwapStep: .#SwapStep
+SystemRecord: .#SystemRecord
+Template: .#Template
+TemplateStep: .#TemplateStep
+UciSection: .#UciSection
+UciStep: .#UciStep
+UserStep: .#UserStep
+VOTE_CODES: .#VOTE_CODES
+VOTE_PORT: .#VOTE_PORT
+Variable: .#Variable
+VariableRead: .#VariableRead
+VoteCode: .#VoteCode
+VoteFault: .#VoteFault
+VscodeExtension: .#VscodeExtension
+VscodeStep: .#VscodeStep
+WINGET_CONFIGURATION_VERSION: .#WINGET_CONFIGURATION_VERSION
+WINGET_FILE: .#WINGET_FILE
+WINGET_LEAST_VERSION: .#WINGET_LEAST_VERSION
+WINGET_SERVER: .#WINGET_SERVER
+WingetConfiguration: .#WingetConfiguration
+WingetPackage: .#WingetPackage
+WingetStep: .#WingetStep
+changesAptSources: .#changesAptSources
+changesOpenWrtSources: .#changesOpenWrtSources
+checkSetup: .#checkSetup
+expandSetup: .#expandSetup
+hasSetupError: .#hasSetupError
+hostProfiles: .#hostProfiles
+hostSystem: .#hostSystem
+initPath: .#initPath
+installAddress: .#installAddress
+installAnswer: .#installAnswer
+installFormFaults: .#installFormFaults
+installFqdn: .#installFqdn
+isArchiveFolder: .#isArchiveFolder
+isVariableRead: .#isVariableRead
+joinSetup: .#joinSetup
+profileOrder: .#profileOrder
+profilesBefore: .#profilesBefore
+reloadMarkPath: .#reloadMarkPath
+routerFaults: .#routerFaults
+routerSteps: .#routerSteps
+setupHosts: .#setupHosts
+setupScript: .#setupScript
+shellWord: .#shellWord
+stepAddress: .#stepAddress
+stepPaths: .#stepPaths
+stepTexts: .#stepTexts
+textParts: .#textParts
+textVariables: .#textVariables
+uciPath: .#uciPath
+unitPath: .#unitPath
+voteFaults: .#voteFaults
+voteNeed: .#voteNeed
+voteProfiles: .#voteProfiles
+wingetConfiguration: .#wingetConfiguration
+wingetServerFaults: .#wingetServerFaults
+wingetUpdateScript: .#wingetUpdateScript
+writesConfig: .#writesConfig
 
 ## ./schema (build/schema.d.ts): names
 
-SetupParse: build/schema.d.ts#SetupParse
-parseSetup: build/schema.d.ts#parseSetup
-setupSchema: build/schema.d.ts#setupSchema
+SetupParse: ./schema#SetupParse
+parseSetup: ./schema#parseSetup
+setupSchema: ./schema#setupSchema
 
 ## ./add-on (build/add-on.d.ts): names
 
-setupAddOn: build/add-on.d.ts#setupAddOn
+setupAddOn: ./add-on#setupAddOn
 
 ## Declarations
 
-### build/add-on.d.ts#setupAddOn
-export declare function setupAddOn(): StackJoiner<SetupLayer>;
+### .#APT_SOURCE_FOLDERS
+export declare const APT_SOURCE_FOLDERS: readonly ["/etc/apt/", "/usr/share/keyrings/"];
 
-### build/index.d.ts#ClusterVote
+### .#ArchiveMark
+export interface ArchiveMark {
+  readonly path: string;
+  readonly sha256: string;
+}
+
+### .#ArchiveStep
+export interface ArchiveStep extends StepBase {
+  readonly kind: "archive";
+  readonly url: string;
+  readonly sha256: string;
+  readonly into: string;
+  readonly strip?: number | undefined;
+  readonly mark: ArchiveMark;
+}
+
+### .#ClusterVote
 export interface ClusterVote {
   readonly cluster: string;
   readonly nodes: readonly string[];
@@ -158,10 +174,64 @@ export interface ClusterVote {
   readonly address: string;
 }
 
-### build/index.d.ts#FirewallTarget
+### .#CommandStep
+export interface CommandStep extends StepBase {
+  readonly kind: "command";
+  readonly run: readonly SetupText[];
+  readonly check: readonly SetupText[];
+  readonly as?: string | undefined;
+  readonly input?: SetupText | undefined;
+}
+
+### .#DebianInstall
+export interface DebianInstall extends InstallBase {
+  readonly system: "debian";
+  readonly disk: string;
+  readonly partitioning: "regular" | "lvm";
+  readonly locale: string;
+}
+
+### .#DownloadStep
+export interface DownloadStep extends StepBase {
+  readonly kind: "download";
+  readonly url: string;
+  readonly sha256: string;
+  readonly path: string;
+  readonly mode?: string | undefined;
+}
+
+### .#FileStep
+export interface FileStep extends StepBase {
+  readonly kind: "file";
+  readonly path: string;
+  readonly text: SetupText;
+  readonly mode?: string | undefined;
+  readonly owner?: string | undefined;
+  readonly group?: string | undefined;
+}
+
+### .#FirewallTarget
 export type FirewallTarget = "ACCEPT" | "REJECT" | "DROP";
 
-### build/index.d.ts#InstallAnswer
+### .#GitStep
+export interface GitStep extends StepBase {
+  readonly kind: "git";
+  readonly settings: Readonly<Record<string, string>>;
+}
+
+### .#HOST_SYSTEMS
+export declare const HOST_SYSTEMS: readonly ["debian", "openwrt", "windows"];
+
+### .#HostSystem
+export type HostSystem = (typeof HOST_SYSTEMS)[number];
+
+### .#INSTALL_SYSTEMS
+export declare const INSTALL_SYSTEMS: readonly ["proxmox-ve", "debian"];
+
+### .#Install
+export type Install = ProxmoxInstall | DebianInstall;
+
+### .#InstallAnswer
 export type InstallAnswer = {
   readonly ok: true;
   readonly file: "answer.toml" | "preseed.cfg";
@@ -171,28 +241,135 @@ export type InstallAnswer = {
   readonly errors: readonly string[];
 };
 
-### build/index.d.ts#PROXMOX_KEYBOARDS
+### .#InstallDisks
+export type InstallDisks = {
+  readonly names: readonly string[];
+} | {
+  readonly filter: Readonly<Record<string, string>>;
+  readonly match?: "any" | "all" | undefined;
+};
+
+### .#InstallNetwork
+export type InstallNetwork = {
+  readonly source: "dhcp";
+} | {
+  readonly source: "static";
+  readonly cidr: string;
+  readonly gateway: string;
+  readonly dns: string;
+  readonly nic?: Readonly<Record<string, string>> | undefined;
+};
+
+### .#InstallSystem
+export type InstallSystem = (typeof INSTALL_SYSTEMS)[number];
+
+### .#Instance
+export interface Instance {
+  readonly name: string;
+  readonly templates: readonly string[];
+  readonly hosts: readonly string[];
+  readonly part?: string | undefined;
+  readonly values: Readonly<Record<string, string>>;
+}
+
+### .#MANAGER_SYSTEMS
+export declare const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem; };
+
+### .#NodeStep
+export interface NodeStep extends StepBase {
+  readonly kind: "node";
+  readonly versions: readonly string[];
+  readonly default?: string | undefined;
+}
+
+### .#NpmPackage
+export interface NpmPackage {
+  readonly name: string;
+  readonly version?: string | undefined;
+}
+
+### .#NpmStep
+export interface NpmStep extends StepBase {
+  readonly kind: "npm";
+  readonly packages: readonly NpmPackage[];
+  readonly node?: string | undefined;
+}
+
+### .#OPENWRT_SOURCE_FOLDERS
+export declare const OPENWRT_SOURCE_FOLDERS: readonly ["/etc/opkg/", "/etc/apk/"];
+
+### .#PACKAGE_MANAGERS
+export declare const PACKAGE_MANAGERS: readonly ["apt", "openwrt"];
+
+### .#PROXMOX_KEYBOARDS
 export declare const PROXMOX_KEYBOARDS: Readonly<Record<string, string>>;
 
-### build/index.d.ts#ProfileOrder
+### .#PackageManager
+export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
+
+### .#PackageStep
+export interface PackageStep extends StepBase {
+  readonly kind: "package";
+  readonly manager: PackageManager;
+  readonly names: readonly string[];
+}
+
+### .#Parameter
+export interface Parameter {
+  readonly name: string;
+  readonly description?: string | undefined;
+}
+
+### .#ParameterRead
+export interface ParameterRead {
+  readonly $param: string;
+}
+
+### .#ParameterText
+export interface ParameterText {
+  readonly $text: readonly (string | ParameterRead)[];
+}
+
+### .#Parametric
+export type Parametric<T> = T extends string ? string extends T ? T | ParameterRead | ParameterText : T : T extends readonly (infer Item)[] ? readonly Parametric<Item>[] : T extends object ? { readonly [Key in keyof T]: Parametric<T[Key]>; } : T;
+
+### .#Profile
+export interface Profile {
+  readonly name: string;
+  readonly part: string;
+  readonly hosts: readonly string[];
+  readonly steps: readonly Step[];
+}
+
+### .#ProfileOrder
 export interface ProfileOrder {
   readonly profiles: readonly Profile[];
   readonly cycles: readonly (readonly string[])[];
 }
 
-### build/index.d.ts#ROUTER_CODES
+### .#ProxmoxInstall
+export interface ProxmoxInstall extends InstallBase {
+  readonly system: "proxmox-ve";
+  readonly disks: InstallDisks;
+  readonly filesystem: "ext4" | "xfs" | "zfs" | "btrfs";
+  readonly raid?: "raid0" | "raid1" | "raid10" | "raidz-1" | "raidz-2" | "raidz-3" | undefined;
+  readonly hdsize?: number | undefined;
+  readonly mailto: string;
+}
+
+### .#ROUTER_CODES
 export declare const ROUTER_CODES: readonly ["router-name", "router-twice", "router-reference", "router-address", "router-zone", "router-key"];
 
-### build/index.d.ts#RouterBridge
+### .#RouterBridge
 export interface RouterBridge {
   readonly name: string;
   readonly ports: readonly string[];
 }
 
-### build/index.d.ts#RouterCode
+### .#RouterCode
 export type RouterCode = (typeof ROUTER_CODES)[number];
 
-### build/index.d.ts#RouterDhcp
+### .#RouterDhcp
 export interface RouterDhcp {
   readonly network: string;
   readonly start: number;
@@ -200,7 +377,7 @@ export interface RouterDhcp {
   readonly leasetime?: string | undefined;
 }
 
-### build/index.d.ts#RouterFault
+### .#RouterFault
 export interface RouterFault {
   readonly level: FaultLevel;
   readonly code: RouterCode;
@@ -208,14 +385,14 @@ export interface RouterFault {
   readonly message: string;
 }
 
-### build/index.d.ts#RouterForwarding
+### .#RouterForwarding
 export interface RouterForwarding {
   readonly from: string;
   readonly to: string;
   readonly private?: boolean | undefined;
 }
 
-### build/index.d.ts#RouterHost
+### .#RouterHost
 export interface RouterHost {
   readonly name: string;
   readonly network: string;
@@ -223,7 +400,7 @@ export interface RouterHost {
   readonly mac?: readonly string[] | undefined;
 }
 
-### build/index.d.ts#RouterInterface
+### .#RouterInterface
 export interface RouterInterface {
   readonly name: string;
   readonly device: string;
@@ -233,7 +410,7 @@ export interface RouterInterface {
   readonly ip6assign?: number | undefined;
 }
 
-### build/index.d.ts#RouterNetwork
+### .#RouterNetwork
 export interface RouterNetwork {
   readonly bridges?: readonly RouterBridge[] | undefined;
   readonly interfaces: readonly RouterInterface[];
@@ -248,7 +425,7 @@ export interface RouterNetwork {
   readonly wifi?: readonly RouterWifi[] | undefined;
 }
 
-### build/index.d.ts#RouterRadio
+### .#RouterRadio
 export interface RouterRadio {
   readonly name: string;
   readonly band: "2g" | "5g" | "6g";
@@ -258,12 +435,12 @@ export interface RouterRadio {
   readonly htmode?: string | undefined;
 }
 
-### build/index.d.ts#RouterStepOptions
+### .#RouterStepOptions
 export interface RouterStepOptions {
   readonly prefix?: string | undefined;
 }
 
-### build/index.d.ts#RouterWifi
+### .#RouterWifi
 export interface RouterWifi {
   readonly name: string;
   readonly radio: string;
@@ -274,7 +451,7 @@ export interface RouterWifi {
   readonly hidden?: boolean | undefined;
 }
 
-### build/index.d.ts#RouterZone
+### .#RouterZone
 export interface RouterZone {
   readonly name: string;
   readonly networks: readonly string[];
@@ -285,25 +462,28 @@ export interface RouterZone {
   readonly behind?: readonly string[] | undefined;
 }
 
-### build/index.d.ts#SAMPLE_SETUP
+### .#SAMPLE_SETUP
 export declare const SAMPLE_SETUP: SetupLayer;
 
-### build/index.d.ts#SAMPLE_VMS_SETUP
+### .#SAMPLE_VMS_SETUP
 export declare const SAMPLE_VMS_SETUP: SetupLayer;
 
-### build/index.d.ts#SAMPLE_VMS_STACK
+### .#SAMPLE_VMS_STACK
 export declare const SAMPLE_VMS_STACK: Stack;
 
-### build/index.d.ts#SAMPLE_WINDOWS_SETUP
+### .#SAMPLE_WINDOWS_SETUP
 export declare const SAMPLE_WINDOWS_SETUP: SetupLayer;
 
-### build/index.d.ts#SAMPLE_WINDOWS_STACK
+### .#SAMPLE_WINDOWS_STACK
 export declare const SAMPLE_WINDOWS_STACK: Stack;
 
-### build/index.d.ts#SETUP_CODES
+### .#SERVICE_STATES
+export declare const SERVICE_STATES: readonly ["running", "stopped", "unchanged"];
+
+### .#SETUP_CODES
 export declare const SETUP_CODES: readonly ["setup-name", "setup-variable-twice", "setup-profile-twice", "setup-step-twice", "setup-part", "setup-host", "setup-variable", "setup-variable-unused", "setup-secret-exposed", "setup-text", "setup-path", "setup-path-twice", "setup-user-twice", "setup-mode", "setup-url", "setup-sha256", "setup-swap-size", "setup-archive", "setup-program", "setup-empty", "setup-cycle", "setup-install", "setup-install-twice", "setup-system", "setup-system-twice", "setup-uci", "setup-uci-twice", "setup-tool", "setup-tool-twice", "setup-service-twice", "setup-reload", "setup-template", "setup-template-twice", "setup-instance-twice", "setup-parameter", "setup-parameter-unused"];
 
-### build/index.d.ts#SETUP_EXIT
+### .#SETUP_EXIT
 export declare const SETUP_EXIT: {
   readonly ok: 0;
   readonly failed: 1;
@@ -311,327 +491,22 @@ export declare const SETUP_EXIT: {
   readonly usage: 64;
 };
 
-### build/index.d.ts#SETUP_MODES
+### .#SETUP_MODES
 export declare const SETUP_MODES: readonly ["apply", "check"];
 
-### build/index.d.ts#SetupCode
-export type SetupCode = (typeof SETUP_CODES)[number];
-
-### build/index.d.ts#SetupFault
-export interface SetupFault extends Fault {
-  readonly code: SetupCode;
-  readonly host?: string | undefined;
-}
-
-### build/index.d.ts#SetupScript
-export type SetupScript = {
-  readonly ok: true;
-  readonly script: string;
-} | {
-  readonly ok: false;
-  readonly faults: readonly SetupFault[];
-};
-
-### build/index.d.ts#VOTE_CODES
-export declare const VOTE_CODES: readonly ["vote-part", "vote-twice", "vote-count", "vote-inside", "vote-need", "vote-address"];
-
-### build/index.d.ts#VOTE_PORT
-export declare const VOTE_PORT = 5403;
-
-### build/index.d.ts#VoteCode
-export type VoteCode = (typeof VOTE_CODES)[number];
-
-### build/index.d.ts#VoteFault
-export interface VoteFault extends Fault {
-  readonly code: VoteCode;
-}
-
-### build/index.d.ts#WINGET_CONFIGURATION_VERSION
-export declare const WINGET_CONFIGURATION_VERSION = "0.2.0";
-
-### build/index.d.ts#WINGET_FILE
-export declare const WINGET_FILE = "configuration.winget";
-
-### build/index.d.ts#WINGET_LEAST_VERSION
-export declare const WINGET_LEAST_VERSION = "1.29.380";
-
-### build/index.d.ts#WINGET_SERVER
-export declare const WINGET_SERVER = "WindowsPackageManagerServer";
-
-### build/index.d.ts#WingetConfiguration
-export type WingetConfiguration = {
-  readonly ok: true;
-  readonly configuration: string;
-} | {
-  readonly ok: false;
-  readonly faults: readonly SetupFault[];
-};
-
-### build/index.d.ts#checkSetup
-export declare function checkSetup(layer: SetupLayer, stack: Stack): SetupFault[];
-
-### build/index.d.ts#expandSetup
-export declare function expandSetup(layer: SetupLayer): SetupLayer;
-
-### build/index.d.ts#hasSetupError
-export declare function hasSetupError(faults: readonly SetupFault[]): boolean;
-
-### build/index.d.ts#hostProfiles
-export declare function hostProfiles(layer: SetupLayer, host: string): Profile[];
-
-### build/index.d.ts#installAddress
-export declare function installAddress(install: Install): string;
-
-### build/index.d.ts#installAnswer
-export declare function installAnswer(layer: SetupLayer, host: string, values: Readonly<Record<string, string>>): InstallAnswer;
-
-### build/index.d.ts#installFormFaults
-export declare function installFormFaults(install: Install): string[];
-
-### build/index.d.ts#installFqdn
-export declare function installFqdn(install: Install): string;
-
-### build/index.d.ts#isArchiveFolder
-export declare function isArchiveFolder(path: string): boolean;
-
-### build/index.d.ts#joinSetup
-export declare function joinSetup(pieces: readonly LayerPiece<SetupLayer>[]): LayerParse<SetupLayer>;
-
-### build/index.d.ts#profileOrder
-export declare function profileOrder(layer: SetupLayer, stack: Stack, host: string): ProfileOrder;
-
-### build/index.d.ts#profilesBefore
-export declare function profilesBefore(profiles: readonly Profile[], stack: Stack): number[][];
-
-### build/index.d.ts#routerFaults
-export declare function routerFaults(router: RouterNetwork): RouterFault[];
-
-### build/index.d.ts#routerSteps
-export declare function routerSteps(router: RouterNetwork, options?: RouterStepOptions): UciStep[];
-
-### build/index.d.ts#setupHosts
-export declare function setupHosts(layer: SetupLayer): string[];
-
-### build/index.d.ts#setupScript
-export declare function setupScript(layer: SetupLayer, stack: Stack, host: string): SetupScript;
-
-### build/index.d.ts#shellWord
-export declare function shellWord(text: SetupText): string;
-
-### build/index.d.ts#voteFaults
-export declare function voteFaults(vote: ClusterVote, stack: Stack): VoteFault[];
-
-### build/index.d.ts#voteNeed
-export declare function voteNeed(vote: Pick<ClusterVote, "nodes" | "host">): AnyOf;
-
-### build/index.d.ts#voteProfiles
-export declare function voteProfiles(vote: ClusterVote): Profile[];
-
-### build/index.d.ts#wingetConfiguration
-export declare function wingetConfiguration(layer: SetupLayer, stack: Stack, host: string): WingetConfiguration;
-
-### build/index.d.ts#wingetServerFaults
-export declare function wingetServerFaults(output: string): string[];
-
-### build/index.d.ts#wingetUpdateScript
-export declare function wingetUpdateScript(): string;
-
-### build/layer.chunk.d.ts#APT_SOURCE_FOLDERS
-export declare const APT_SOURCE_FOLDERS: readonly ["/etc/apt/", "/usr/share/keyrings/"];
-
-### build/layer.chunk.d.ts#ArchiveMark
-export interface ArchiveMark {
-  readonly path: string;
-  readonly sha256: string;
-}
-
-### build/layer.chunk.d.ts#ArchiveStep
-export interface ArchiveStep extends StepBase {
-  readonly kind: "archive";
-  readonly url: string;
-  readonly sha256: string;
-  readonly into: string;
-  readonly strip?: number | undefined;
-  readonly mark: ArchiveMark;
-}
-
-### build/layer.chunk.d.ts#CommandStep
-export interface CommandStep extends StepBase {
-  readonly kind: "command";
-  readonly run: readonly SetupText[];
-  readonly check: readonly SetupText[];
-  readonly as?: string | undefined;
-  readonly input?: SetupText | undefined;
-}
-
-### build/layer.chunk.d.ts#DebianInstall
-export interface DebianInstall extends InstallBase {
-  readonly system: "debian";
-  readonly disk: string;
-  readonly partitioning: "regular" | "lvm";
-  readonly locale: string;
-}
-
-### build/layer.chunk.d.ts#DownloadStep
-export interface DownloadStep extends StepBase {
-  readonly kind: "download";
-  readonly url: string;
-  readonly sha256: string;
-  readonly path: string;
-  readonly mode?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#FileStep
-export interface FileStep extends StepBase {
-  readonly kind: "file";
-  readonly path: string;
-  readonly text: SetupText;
-  readonly mode?: string | undefined;
-  readonly owner?: string | undefined;
-  readonly group?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#GitStep
-export interface GitStep extends StepBase {
-  readonly kind: "git";
-  readonly settings: Readonly<Record<string, string>>;
-}
-
-### build/layer.chunk.d.ts#HOST_SYSTEMS
-export declare const HOST_SYSTEMS: readonly ["debian", "openwrt", "windows"];
-
-### build/layer.chunk.d.ts#HostSystem
-export type HostSystem = (typeof HOST_SYSTEMS)[number];
-
-### build/layer.chunk.d.ts#INSTALL_SYSTEMS
-export declare const INSTALL_SYSTEMS: readonly ["proxmox-ve", "debian"];
-
-### build/layer.chunk.d.ts#Install
-export type Install = ProxmoxInstall | DebianInstall;
-
-### build/layer.chunk.d.ts#InstallDisks
-export type InstallDisks = {
-  readonly names: readonly string[];
-} | {
-  readonly filter: Readonly<Record<string, string>>;
-  readonly match?: "any" | "all" | undefined;
-};
-
-### build/layer.chunk.d.ts#InstallNetwork
-export type InstallNetwork = {
-  readonly source: "dhcp";
-} | {
-  readonly source: "static";
-  readonly cidr: string;
-  readonly gateway: string;
-  readonly dns: string;
-  readonly nic?: Readonly<Record<string, string>> | undefined;
-};
-
-### build/layer.chunk.d.ts#InstallSystem
-export type InstallSystem = (typeof INSTALL_SYSTEMS)[number];
-
-### build/layer.chunk.d.ts#Instance
-export interface Instance {
-  readonly name: string;
-  readonly templates: readonly string[];
-  readonly hosts: readonly string[];
-  readonly part?: string | undefined;
-  readonly values: Readonly<Record<string, string>>;
-}
-
-### build/layer.chunk.d.ts#MANAGER_SYSTEMS
-export declare const MANAGER_SYSTEMS: { readonly [M in PackageManager]: HostSystem; };
-
-### build/layer.chunk.d.ts#NodeStep
-export interface NodeStep extends StepBase {
-  readonly kind: "node";
-  readonly versions: readonly string[];
-  readonly default?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#NpmPackage
-export interface NpmPackage {
-  readonly name: string;
-  readonly version?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#NpmStep
-export interface NpmStep extends StepBase {
-  readonly kind: "npm";
-  readonly packages: readonly NpmPackage[];
-  readonly node?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#OPENWRT_SOURCE_FOLDERS
-export declare const OPENWRT_SOURCE_FOLDERS: readonly ["/etc/opkg/", "/etc/apk/"];
-
-### build/layer.chunk.d.ts#PACKAGE_MANAGERS
-export declare const PACKAGE_MANAGERS: readonly ["apt", "openwrt"];
-
-### build/layer.chunk.d.ts#PackageManager
-export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
-
-### build/layer.chunk.d.ts#PackageStep
-export interface PackageStep extends StepBase {
-  readonly kind: "package";
-  readonly manager: PackageManager;
-  readonly names: readonly string[];
-}
-
-### build/layer.chunk.d.ts#Parameter
-export interface Parameter {
-  readonly name: string;
-  readonly description?: string | undefined;
-}
-
-### build/layer.chunk.d.ts#ParameterRead
-export interface ParameterRead {
-  readonly $param: string;
-}
-
-### build/layer.chunk.d.ts#ParameterText
-export interface ParameterText {
-  readonly $text: readonly (string | ParameterRead)[];
-}
-
-### build/layer.chunk.d.ts#Parametric
-export type Parametric<T> = T extends string ? string extends T ? T | ParameterRead | ParameterText : T : T extends readonly (infer Item)[] ? readonly Parametric<Item>[] : T extends object ? { readonly [Key in keyof T]: Parametric<T[Key]>; } : T;
-
-### build/layer.chunk.d.ts#Profile
-export interface Profile {
-  readonly name: string;
-  readonly part: string;
-  readonly hosts: readonly string[];
-  readonly steps: readonly Step[];
-}
-
-### build/layer.chunk.d.ts#ProxmoxInstall
-export interface ProxmoxInstall extends InstallBase {
-  readonly system: "proxmox-ve";
-  readonly disks: InstallDisks;
-  readonly filesystem: "ext4" | "xfs" | "zfs" | "btrfs";
-  readonly raid?: "raid0" | "raid1" | "raid10" | "raidz-1" | "raidz-2" | "raidz-3" | undefined;
-  readonly hdsize?: number | undefined;
-  readonly mailto: string;
-}
-
-### build/layer.chunk.d.ts#SERVICE_STATES
-export declare const SERVICE_STATES: readonly ["running", "stopped", "unchanged"];
-
-### build/layer.chunk.d.ts#SETUP_SCHEMA
+### .#SETUP_SCHEMA
 export declare const SETUP_SCHEMA = "setup/1";
 
-### build/layer.chunk.d.ts#STEP_KINDS
+### .#STEP_KINDS
 export declare const STEP_KINDS: readonly ["package", "user", "file", "download", "archive", "swap", "service", "command", "uci", "winget", "vscode", "node", "npm", "git"];
 
-### build/layer.chunk.d.ts#STEP_SYSTEMS
+### .#STEP_SYSTEMS
 export declare const STEP_SYSTEMS: { readonly [K in StepKind]: readonly HostSystem[]; };
 
-### build/layer.chunk.d.ts#ServiceState
+### .#ServiceState
 export type ServiceState = (typeof SERVICE_STATES)[number];
 
-### build/layer.chunk.d.ts#ServiceStep
+### .#ServiceStep
 export interface ServiceStep extends StepBase {
   readonly kind: "service";
   readonly name: string;
@@ -640,7 +515,16 @@ export interface ServiceStep extends StepBase {
   readonly reloadOn?: readonly string[] | undefined;
 }
 
-### build/layer.chunk.d.ts#SetupLayer
+### .#SetupCode
+export type SetupCode = (typeof SETUP_CODES)[number];
+
+### .#SetupFault
+export interface SetupFault extends Fault {
+  readonly code: SetupCode;
+  readonly host?: string | undefined;
+}
+
+### .#SetupLayer
 export interface SetupLayer {
   readonly schema: typeof SETUP_SCHEMA;
   readonly variables?: readonly Variable[] | undefined;
@@ -651,29 +535,38 @@ export interface SetupLayer {
   readonly instances?: readonly Instance[] | undefined;
 }
 
-### build/layer.chunk.d.ts#SetupText
+### .#SetupScript
+export type SetupScript = {
+  readonly ok: true;
+  readonly script: string;
+} | {
+  readonly ok: false;
+  readonly faults: readonly SetupFault[];
+};
+
+### .#SetupText
 export type SetupText = string | VariableRead | readonly (string | VariableRead)[];
 
-### build/layer.chunk.d.ts#Step
+### .#Step
 export type Step = PackageStep | UserStep | FileStep | DownloadStep | ArchiveStep | SwapStep | ServiceStep | CommandStep | UciStep | WingetStep | VscodeStep | NodeStep | NpmStep | GitStep;
 
-### build/layer.chunk.d.ts#StepKind
+### .#StepKind
 export type StepKind = Step["kind"];
 
-### build/layer.chunk.d.ts#SwapStep
+### .#SwapStep
 export interface SwapStep extends StepBase {
   readonly kind: "swap";
   readonly path: string;
   readonly mib: number;
 }
 
-### build/layer.chunk.d.ts#SystemRecord
+### .#SystemRecord
 export interface SystemRecord {
   readonly host: string;
   readonly system: HostSystem;
 }
 
-### build/layer.chunk.d.ts#Template
+### .#Template
 export interface Template {
   readonly name: string;
   readonly part: string;
@@ -681,10 +574,10 @@ export interface Template {
   readonly steps: readonly TemplateStep[];
 }
 
-### build/layer.chunk.d.ts#TemplateStep
+### .#TemplateStep
 export type TemplateStep<S extends Step = Step> = S extends Step ? { readonly [Key in keyof S]: Key extends "id" | "kind" | "description" ? S[Key] : Parametric<S[Key]>; } : never;
 
-### build/layer.chunk.d.ts#UciSection
+### .#UciSection
 export interface UciSection {
   readonly name: string;
   readonly type: string;
@@ -692,7 +585,7 @@ export interface UciSection {
   readonly lists?: Readonly<Record<string, readonly SetupText[]>> | undefined;
 }
 
-### build/layer.chunk.d.ts#UciStep
+### .#UciStep
 export interface UciStep extends StepBase {
   readonly kind: "uci";
   readonly config: string;
@@ -701,7 +594,7 @@ export interface UciStep extends StepBase {
   readonly whole?: boolean | undefined;
 }
 
-### build/layer.chunk.d.ts#UserStep
+### .#UserStep
 export interface UserStep extends StepBase {
   readonly kind: "user";
   readonly name: string;
@@ -710,85 +603,192 @@ export interface UserStep extends StepBase {
   readonly keys?: readonly string[] | undefined;
 }
 
-### build/layer.chunk.d.ts#Variable
+### .#VOTE_CODES
+export declare const VOTE_CODES: readonly ["vote-part", "vote-twice", "vote-count", "vote-inside", "vote-need", "vote-address"];
+
+### .#VOTE_PORT
+export declare const VOTE_PORT = 5403;
+
+### .#Variable
 export interface Variable {
   readonly name: string;
   readonly sensitive?: boolean | undefined;
   readonly description?: string | undefined;
 }
 
-### build/layer.chunk.d.ts#VariableRead
+### .#VariableRead
 export interface VariableRead {
   readonly $var: string;
 }
 
-### build/layer.chunk.d.ts#VscodeExtension
+### .#VoteCode
+export type VoteCode = (typeof VOTE_CODES)[number];
+
+### .#VoteFault
+export interface VoteFault extends Fault {
+  readonly code: VoteCode;
+}
+
+### .#VscodeExtension
 export interface VscodeExtension {
   readonly name: string;
   readonly version?: string | undefined;
 }
 
-### build/layer.chunk.d.ts#VscodeStep
+### .#VscodeStep
 export interface VscodeStep extends StepBase {
   readonly kind: "vscode";
   readonly extensions: readonly VscodeExtension[];
 }
 
-### build/layer.chunk.d.ts#WingetPackage
+### .#WINGET_CONFIGURATION_VERSION
+export declare const WINGET_CONFIGURATION_VERSION = "0.2.0";
+
+### .#WINGET_FILE
+export declare const WINGET_FILE = "configuration.winget";
+
+### .#WINGET_LEAST_VERSION
+export declare const WINGET_LEAST_VERSION = "1.29.380";
+
+### .#WINGET_SERVER
+export declare const WINGET_SERVER = "WindowsPackageManagerServer";
+
+### .#WingetConfiguration
+export type WingetConfiguration = {
+  readonly ok: true;
+  readonly configuration: string;
+} | {
+  readonly ok: false;
+  readonly faults: readonly SetupFault[];
+};
+
+### .#WingetPackage
 export interface WingetPackage {
   readonly id: string;
   readonly version?: string | undefined;
 }
 
-### build/layer.chunk.d.ts#WingetStep
+### .#WingetStep
 export interface WingetStep extends StepBase {
   readonly kind: "winget";
   readonly packages: readonly WingetPackage[];
 }
 
-### build/layer.chunk.d.ts#changesAptSources
+### .#changesAptSources
 export declare function changesAptSources(step: Step): boolean;
 
-### build/layer.chunk.d.ts#changesOpenWrtSources
+### .#changesOpenWrtSources
 export declare function changesOpenWrtSources(step: Step): boolean;
 
-### build/layer.chunk.d.ts#hostSystem
+### .#checkSetup
+export declare function checkSetup(layer: SetupLayer, stack: Stack): SetupFault[];
+
+### .#expandSetup
+export declare function expandSetup(layer: SetupLayer): SetupLayer;
+
+### .#hasSetupError
+export declare function hasSetupError(faults: readonly SetupFault[]): boolean;
+
+### .#hostProfiles
+export declare function hostProfiles(layer: SetupLayer, host: string): Profile[];
+
+### .#hostSystem
 export declare function hostSystem(layer: SetupLayer, host: string): HostSystem;
 
-### build/layer.chunk.d.ts#initPath
+### .#initPath
 export declare function initPath(name: string): string;
 
-### build/layer.chunk.d.ts#isVariableRead
+### .#installAddress
+export declare function installAddress(install: Install): string;
+
+### .#installAnswer
+export declare function installAnswer(layer: SetupLayer, host: string, values: Readonly<Record<string, string>>): InstallAnswer;
+
+### .#installFormFaults
+export declare function installFormFaults(install: Install): string[];
+
+### .#installFqdn
+export declare function installFqdn(install: Install): string;
+
+### .#isArchiveFolder
+export declare function isArchiveFolder(path: string): boolean;
+
+### .#isVariableRead
 export declare function isVariableRead(value: unknown): value is VariableRead;
 
-### build/layer.chunk.d.ts#reloadMarkPath
+### .#joinSetup
+export declare function joinSetup(pieces: readonly LayerPiece<SetupLayer>[]): LayerParse<SetupLayer>;
+
+### .#profileOrder
+export declare function profileOrder(layer: SetupLayer, stack: Stack, host: string): ProfileOrder;
+
+### .#profilesBefore
+export declare function profilesBefore(profiles: readonly Profile[], stack: Stack): number[][];
+
+### .#reloadMarkPath
 export declare function reloadMarkPath(name: string): string;
 
-### build/layer.chunk.d.ts#stepAddress
+### .#routerFaults
+export declare function routerFaults(router: RouterNetwork): RouterFault[];
+
+### .#routerSteps
+export declare function routerSteps(router: RouterNetwork, options?: RouterStepOptions): UciStep[];
+
+### .#setupHosts
+export declare function setupHosts(layer: SetupLayer): string[];
+
+### .#setupScript
+export declare function setupScript(layer: SetupLayer, stack: Stack, host: string): SetupScript;
+
+### .#shellWord
+export declare function shellWord(text: SetupText): string;
+
+### .#stepAddress
 export declare function stepAddress(profile: Profile, step: Step): string;
 
-### build/layer.chunk.d.ts#stepPaths
+### .#stepPaths
 export declare function stepPaths(step: Step, system?: HostSystem): string[];
 
-### build/layer.chunk.d.ts#stepTexts
+### .#stepTexts
 export declare function stepTexts(step: Step): readonly SetupText[];
 
-### build/layer.chunk.d.ts#textParts
+### .#textParts
 export declare function textParts(text: SetupText): readonly (string | VariableRead)[];
 
-### build/layer.chunk.d.ts#textVariables
+### .#textVariables
 export declare function textVariables(text: SetupText): string[];
 
-### build/layer.chunk.d.ts#uciPath
+### .#uciPath
 export declare function uciPath(config: string): string;
 
-### build/layer.chunk.d.ts#unitPath
+### .#unitPath
 export declare function unitPath(name: string): string;
 
-### build/layer.chunk.d.ts#writesConfig
+### .#voteFaults
+export declare function voteFaults(vote: ClusterVote, stack: Stack): VoteFault[];
+
+### .#voteNeed
+export declare function voteNeed(vote: Pick<ClusterVote, "nodes" | "host">): AnyOf;
+
+### .#voteProfiles
+export declare function voteProfiles(vote: ClusterVote): Profile[];
+
+### .#wingetConfiguration
+export declare function wingetConfiguration(layer: SetupLayer, stack: Stack, host: string): WingetConfiguration;
+
+### .#wingetServerFaults
+export declare function wingetServerFaults(output: string): string[];
+
+### .#wingetUpdateScript
+export declare function wingetUpdateScript(): string;
+
+### .#writesConfig
 export declare function writesConfig(step: Step): step is FileStep | DownloadStep;
 
-### build/schema.d.ts#SetupParse
+### ./add-on#setupAddOn
+export declare function setupAddOn(): StackJoiner<SetupLayer>;
+
+### ./schema#SetupParse
 export type SetupParse = {
   readonly ok: true;
   readonly layer: SetupLayer;
@@ -797,8 +797,8 @@ export type SetupParse = {
   readonly errors: readonly string[];
 };
 
-### build/schema.d.ts#parseSetup
+### ./schema#parseSetup
 export declare function parseSetup(input: unknown): SetupParse;
 
-### build/schema.d.ts#setupSchema
+### ./schema#setupSchema
 export declare const setupSchema: z.ZodType<SetupLayer>;
