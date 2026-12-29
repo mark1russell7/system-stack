@@ -5,7 +5,7 @@ import * as schema from "./schema.ts";
 describe("the root entry", () => {
   it("has the format, the programs, the states, the gates, the steps and the samples", () => {
     expect(entry.SPEND_SCHEMA).toBe("spend/1");
-    for (const name of ["IS_HARD", "HARD_COUNT", "HARD_LIMIT", "MONTH_MAX", "BOUNDED_TOTAL", "OPEN_SERVICES", "MONTH_READS", "COUNT_USED", "PROVIDER_USED", "USED", "USE_SHARE", "USE_OVER", "USE_LEVEL", "READ_AGE"] as const) {
+    for (const name of ["IS_HARD", "HARD_COUNT", "HARD_LIMIT", "MONTH_MAX", "BOUNDED_TOTAL", "OPEN_SERVICES", "MONTH_READS", "COUNT_USED", "PROVIDER_USED", "USED", "USE_COUNTED", "USE_SHARE", "USE_OVER", "USE_LEVEL", "READ_AGE"] as const) {
       expect(entry[name]).toBeTypeOf("object");
     }
     for (const name of ["spendSpace", "evaluateService", "serviceStates", "monthTotal", "dayNumber", "checkSpend", "ownerSteps", "useSpace", "useStates", "checkUse", "joinSpend"] as const) {
@@ -22,7 +22,7 @@ describe("the root entry", () => {
   });
 
   it("does not export the internal modules", () => {
-    for (const name of ["usePlan", "monthOf", "READ_CODES", "numberOf", "booleanOf"]) expect(entry).not.toHaveProperty(name);
+    for (const name of ["usePlan", "useLimits", "limitsOn", "monthOf", "READ_CODES", "numberOf", "booleanOf"]) expect(entry).not.toHaveProperty(name);
   });
 
   it("has no schema", () => {

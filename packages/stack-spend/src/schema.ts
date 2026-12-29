@@ -13,6 +13,8 @@ const limit = z.strictObject({
   amount: z.number(),
   recharge: z.boolean().optional(),
   stop: id.optional(),
+  from: z.string().optional(),
+  usedBefore: z.number().optional(),
 });
 
 const proof = z.strictObject({

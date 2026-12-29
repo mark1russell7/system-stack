@@ -1,7 +1,8 @@
 import { app, axes, each, let_, lit, parent, ref, space, v, type Axis, type Expr, type Space } from "@mark1russell7/vex";
 import type { Billing, SpendLayer } from "./layer.ts";
-import type { UseOptions, UseRead, UseSource } from "./reads.ts";
-import { evaluateService, firstServices, LAYER_KEY, serviceKey, serviceStates } from "./states.ts";
+import { LEVEL_TOLERANCE, type UseGap, type UseOptions, type UseRead, type UseSource } from "./reads.ts";
+import { evaluateService, firstServices, LAYER_KEY, serviceKey } from "./states.ts";
+import { useLimits } from "./use-limit.ts";
 import { monthOf, usePlan } from "./use-plan.ts";
 import { booleanOf, numberOf } from "./values.ts";
 
@@ -32,17 +33,21 @@ export const PROVIDER_USED: Expr = app("max", amountsOf("provider"));
  */
 export const USED: Expr = app("max", each(MONTH_READS, ref("amount")));
 
-/** The used share of the hard limit of a service: the used amount divided by the limit. With no read or no limit, it gives an error value. */
-export const USE_SHARE: Expr = app("divide", USED, ref("limit"));
+/**
+ * The used amount that the hard limit of a service counts.
+ * It is the used amount of the month, less the use before the first day of the limit. For a limit of the whole month, it is
+ * the used amount. With no read or no limit, it gives an error value.
+ */
+export const USE_COUNTED: Expr = app("subtract", USED, ref("before"));
 
-/** This test tells if the used amount of a service is more than its hard limit. Such a limit did not hold. */
-export const USE_OVER: Expr = app("gt", USED, ref("limit"));
+/** The used share of the hard limit of a service: the counted use divided by the limit. With no read or no limit, it gives an error value. */
+export const USE_SHARE: Expr = app("divide", USE_COUNTED, ref("limit"));
 
 /**
- * The tolerance of the comparison of a share with a level. A share reaches a level when it is the level less this
- * tolerance, or more. Thus the rounding of a division does not hide a level: 2.4 of 3 reaches the level 0.8.
+ * This test tells if the use that the hard limit of a service counts is more than the limit. Such a limit did not hold.
+ * The counted use of a limit that starts in the month is a difference, so its rounding is not a use above the limit.
  */
-export const LEVEL_TOLERANCE = 1e-9;
+export const USE_OVER: Expr = app("gt", USE_COUNTED, app("if", app("gt", ref("before"), lit(0)), app("add", ref("limit"), lit(LEVEL_TOLERANCE)), ref("limit")));
 
 /**
  * The largest level that the used share of a service reached. A share below each level gives 0.
@@ -61,8 +66,10 @@ export const READ_AGE: Expr = app("min", each(MONTH_READS, ref("age")));
  *
  * - The layer is the root, with the key `LAYER_KEY`. Its fields are `month` (the month of the check), `levels`, `days` and `rateDays`.
  *   The field `days` is the count of days of the month.
- * - A service is a child of the layer. Its fields are `billing`, `allowance` and `limit`: its hard limit, from `serviceStates`.
- *   A service with no allowance has the allowance 0.
+ * - A service is a child of the layer. Its fields are `billing`, `allowance`, `limit` and `before`.
+ *   The field `limit` is the hard limit in force that the use reaches first. The field `before` is the use
+ *   before the first day of this limit, or 0.
+ *   A service with no allowance has the allowance 0. A service with no hard limit has no `limit` and no `before`.
  * - A read is a child of its service. Its fields are `source`, `amount`, `month`, `age` and `day`.
  *   The field `age` is the count of days from its date to the check. The field `day` is its day of the month of the check.
  *   A read with a gross amount has the field `gross` too.
@@ -73,13 +80,13 @@ export const READ_AGE: Expr = app("min", each(MONTH_READS, ref("age")));
  */
 export function useSpace(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): Space {
   const plan = usePlan(layer, reads, options);
-  const limits = new Map(serviceStates(layer).map((state) => [state.part, state.hardLimit] as const));
+  const limits = useLimits(layer, reads, plan);
   const records: Record<string, Readonly<Record<string, unknown>>> = { [LAYER_KEY]: { kind: "layer", month: plan.month, levels: [...plan.levels], days: plan.monthDays, rateDays: plan.rateDays } };
   const parents: Record<string, string | null> = { [LAYER_KEY]: null };
   for (const service of firstServices(layer)) {
     const key = serviceKey(service.part);
-    const limit = limits.get(service.part);
-    records[key] = { kind: "service", billing: service.billing, allowance: service.allowance ?? 0, ...(limit === undefined ? {} : { limit }) };
+    const { limit, before = 0 } = limits.get(service.part) ?? {};
+    records[key] = { kind: "service", billing: service.billing, allowance: service.allowance ?? 0, ...(limit === undefined ? {} : { limit, before }) };
     parents[key] = LAYER_KEY;
   }
   reads.forEach((read, index) => {
@@ -102,16 +109,22 @@ export interface UseState {
   readonly provider?: number | undefined;
   /** The used amount of the month: the larger of `count` and `provider`. A service with no read of the month has none. */
   readonly used?: number | undefined;
-  /** The hard limit of the service for a month. */
+  /** The hard limit in force that the use reaches first, for a month. */
   readonly limit?: number | undefined;
-  /** The used share of the hard limit: `used` divided by `limit`. */
+  /** The first day of the limit, for a limit that starts in the month after its first day. A limit of the whole month has none. */
+  readonly from?: string | undefined;
+  /** The used amount from the day `from`. Only a state with `from` has it, and then the limit counts only this amount. */
+  readonly counted?: number | undefined;
+  /** The used share of the hard limit: `used` divided by `limit`. With `from`, it is `counted` divided by `limit`. */
   readonly share?: number | undefined;
   /** The largest level that the share reached. A share below each level has none. */
   readonly level?: number | undefined;
-  /** This field tells if the used amount is more than the hard limit. */
+  /** This field tells if the used amount is more than the hard limit. With `from`, it tells this for `counted`. */
   readonly over?: boolean | undefined;
   /** The age of the newest read of the month, in days. */
   readonly age?: number | undefined;
+  /** The hard limits whose use from their first day is not known. A state with no such limit has no such field. */
+  readonly gaps?: readonly UseGap[] | undefined;
 }
 
 /** This function gives a record without the fields that have no value. */
@@ -127,9 +140,12 @@ function known<Fields extends Record<string, unknown>>(fields: Fields): Partial<
  */
 export function useStates(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): UseState[] {
   const tree = useSpace(layer, reads, options);
+  const limits = useLimits(layer, reads, usePlan(layer, reads, options));
   return firstServices(layer).map((service) => {
     const number = (program: Expr): number | undefined => numberOf(evaluateService(program, tree, service.part));
     const level = number(USE_LEVEL);
+    const { from, gaps = [] } = limits.get(service.part) ?? {};
+    const counted = from === undefined ? undefined : number(USE_COUNTED);
     return {
       part: service.part,
       billing: service.billing,
@@ -138,10 +154,14 @@ export function useStates(layer: SpendLayer, reads: readonly UseRead[], options:
         provider: number(PROVIDER_USED),
         used: number(USED),
         limit: number(ref("limit")),
+        from,
+        // The difference of two amounts has a rounding. The amounts of a currency have fewer digits.
+        counted: counted === undefined ? undefined : Number(counted.toFixed(9)),
         share: number(USE_SHARE),
         level: level === 0 ? undefined : level,
         over: booleanOf(evaluateService(USE_OVER, tree, service.part)),
         age: number(READ_AGE),
+        gaps: gaps.length === 0 ? undefined : gaps,
       }),
     };
   });

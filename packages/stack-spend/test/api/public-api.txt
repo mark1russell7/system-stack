@@ -12,13 +12,16 @@ BILLINGS: .#BILLINGS
 BOUNDED_TOTAL: .#BOUNDED_TOTAL
 Billing: .#Billing
 COUNT_USED: .#COUNT_USED
+DayOptions: .#DayOptions
 DayWindow: .#DayWindow
 DownOptions: .#DownOptions
 END_DAYS: .#END_DAYS
 EndDecision: .#EndDecision
 EndOptions: .#EndOptions
 EndStops: .#EndStops
+GAP_KINDS: .#GAP_KINDS
 GROSS_USED: .#GROSS_USED
+GapKind: .#GapKind
 HARD_COUNT: .#HARD_COUNT
 HARD_LIMIT: .#HARD_LIMIT
 HARD_LIMITS: .#HARD_LIMITS
@@ -67,8 +70,10 @@ SpendFault: .#SpendFault
 SpendKeys: .#SpendKeys
 SpendLayer: .#SpendLayer
 SpendOptions: .#SpendOptions
+StateOptions: .#StateOptions
 USED: .#USED
 USE_CODES: .#USE_CODES
+USE_COUNTED: .#USE_COUNTED
 USE_LEVEL: .#USE_LEVEL
 USE_LEVELS: .#USE_LEVELS
 USE_OVER: .#USE_OVER
@@ -78,6 +83,7 @@ USE_SOURCES: .#USE_SOURCES
 UseCode: .#UseCode
 UseFault: .#UseFault
 UseForecast: .#UseForecast
+UseGap: .#UseGap
 UseOptions: .#UseOptions
 UseRead: .#UseRead
 UseSource: .#UseSource
@@ -187,6 +193,11 @@ export type Billing = (typeof BILLINGS)[number];
 ### .#COUNT_USED
 export declare const COUNT_USED: Expr;
 
+### .#DayOptions
+export interface DayOptions {
+  readonly today?: string | undefined;
+}
+
 ### .#DayWindow
 export interface DayWindow {
   readonly from: number;
@@ -219,8 +230,14 @@ export interface EndStops {
   readonly stopped: readonly string[];
 }
 
+### .#GAP_KINDS
+export declare const GAP_KINDS: readonly ["read", "before", "less"];
+
 ### .#GROSS_USED
 export declare const GROSS_USED: Expr;
+
+### .#GapKind
+export type GapKind = (typeof GAP_KINDS)[number];
 
 ### .#HARD_COUNT
 export declare const HARD_COUNT: Expr;
@@ -258,6 +275,8 @@ export interface Limit {
   readonly amount: number;
   readonly recharge?: boolean | undefined;
   readonly stop?: string | undefined;
+  readonly from?: string | undefined;
+  readonly usedBefore?: number | undefined;
 }
 
 ### .#LimitKind
@@ -380,7 +399,7 @@ export declare const SAMPLE_SPEND: SpendLayer;
 export declare const SAMPLE_TODAY = "2026-11-16";
 
 ### .#SPEND_CODES
-export declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old", "key-provider", "purchase-date"];
+export declare const SPEND_CODES: readonly ["service-part", "service-duplicate", "part-no-service", "price", "amount", "limit-none", "limit-alert", "limit-recharge", "limit-stop", "limit-wanted", "end-date", "end-past", "end-soon", "end-open", "proof-none", "proof-date", "proof-old", "key-provider", "purchase-date", "limit-date", "limit-duplicate"];
 
 ### .#SPEND_SCHEMA
 export declare const SPEND_SCHEMA = "spend/1";
@@ -440,11 +459,20 @@ export interface SpendOptions {
   readonly today: string;
 }
 
+### .#StateOptions
+export type StateOptions = DayOptions & (DownOptions | {
+  readonly stack?: undefined;
+  readonly down?: undefined;
+});
+
 ### .#USED
 export declare const USED: Expr;
 
 ### .#USE_CODES
 export declare const USE_CODES: readonly ["read-part", "read-amount", "read-date", "use-billing", "use-over", "use-level", "use-forecast", "use-count", "use-none", "use-old"];
+
+### .#USE_COUNTED
+export declare const USE_COUNTED: Expr;
 
 ### .#USE_LEVEL
 export declare const USE_LEVEL: Expr;
@@ -483,6 +511,13 @@ export interface UseForecast {
   readonly limitDate?: string | undefined;
 }
 
+### .#UseGap
+export interface UseGap {
+  readonly limit: number;
+  readonly from: string;
+  readonly missing: GapKind;
+}
+
 ### .#UseOptions
 export interface UseOptions {
   readonly today: string;
@@ -511,10 +546,13 @@ export interface UseState {
   readonly provider?: number | undefined;
   readonly used?: number | undefined;
   readonly limit?: number | undefined;
+  readonly from?: string | undefined;
+  readonly counted?: number | undefined;
   readonly share?: number | undefined;
   readonly level?: number | undefined;
   readonly over?: boolean | undefined;
   readonly age?: number | undefined;
+  readonly gaps?: readonly UseGap[] | undefined;
 }
 
 ### .#checkSpend
@@ -542,7 +580,7 @@ export declare function joinSpend(pieces: readonly LayerPiece<SpendLayer>[]): La
 export declare function layerPurchasedIn(window?: DayWindow): Expr;
 
 ### .#monthTotal
-export declare function monthTotal(layer: SpendLayer, options?: DownOptions): MonthTotal;
+export declare function monthTotal(layer: SpendLayer, options?: StateOptions): MonthTotal;
 
 ### .#nextKey
 export declare function nextKey(part: string): string;
@@ -563,10 +601,10 @@ export declare function purchasedIn(window?: DayWindow): Expr;
 export declare function serviceKey(part: string): string;
 
 ### .#serviceStates
-export declare function serviceStates(layer: SpendLayer, options?: DownOptions): ServiceState[];
+export declare function serviceStates(layer: SpendLayer, options?: StateOptions): ServiceState[];
 
 ### .#spendSpace
-export declare function spendSpace(layer: SpendLayer, options?: DownOptions): Space;
+export declare function spendSpace(layer: SpendLayer, options?: StateOptions): Space;
 
 ### .#useForecasts
 export declare function useForecasts(layer: SpendLayer, reads: readonly UseRead[], options: UseOptions): UseForecast[];

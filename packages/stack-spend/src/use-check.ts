@@ -1,6 +1,6 @@
-import type { Fault, FaultLevel } from "@mark1russell7/system-stack";
+import { dateOfDay, dayNumber, type Fault, type FaultLevel } from "@mark1russell7/system-stack";
 import type { SpendLayer } from "./layer.ts";
-import type { UseOptions, UseRead } from "./reads.ts";
+import type { UseGap, UseOptions, UseRead } from "./reads.ts";
 import { useForecasts } from "./use-forecast.ts";
 import { usePlan } from "./use-plan.ts";
 import { useStates } from "./use.ts";
@@ -39,6 +39,16 @@ function short(rate: number): number {
   return Number(rate.toPrecision(3));
 }
 
+/** This function gives the words for the value that a gap needs. `money` is the amount of its limit as a text. */
+function gapText(gap: UseGap, at: string, money: string): string {
+  const limit = `the hard limit of ${money} from ${gap.from}`;
+  if (gap.missing === "read") return `No read gives the used amount of "${at}" on ${gap.from} or after it. Thus the use below ${limit} is not known.`;
+  const day = dayNumber(gap.from);
+  const eve = day === undefined ? "the day before" : dateOfDay(day - 1);
+  const cause = gap.missing === "less" ? `The field usedBefore of a limit of "${at}" is more than the reads show` : `No read gives the used amount of "${at}" on ${eve}, and its limit has no field usedBefore`;
+  return `${cause}. Thus the use below ${limit} is not known.`;
+}
+
 /**
  * This function gives each fault of the used amounts of a layer. A list with no error tells that the gate passes.
  *
@@ -50,6 +60,7 @@ function short(rate: number): number {
  * The services, as errors:
  * - `use-billing`: a read shows a cost of the use of a `free` or `fixed` service. The cost record is not correct.
  * - `use-over`: the used amount of a `metered` service is more than its hard limit. The limit did not hold.
+ *   A limit with a first day `from` in the month counts only the use from that day.
  *
  * The services, as warnings:
  * - `use-level`: the used amount of a `metered` service reached a level of its hard limit.
@@ -57,6 +68,7 @@ function short(rate: number): number {
  *   The service stops at the limit. `useForecasts` gives the rate and the date. An old read can give a date before `today`.
  * - `use-count`: the provider shows more than the stack counted. The count does not have all the use.
  * - `use-none`: a `metered` service has no read of the month, so its used amount is not known.
+ *   Or its use from the first day of a hard limit is not known. The message tells the value that is missing.
  * - `use-old`: the newest read of a `metered` service is older than `readDays`.
  *
  * A read with a fault does not count. The faults are in the sequence of the reads, then of the services. The function is pure.
@@ -92,10 +104,12 @@ export function checkUse(layer: SpendLayer, reads: readonly UseRead[], options: 
       add("warning", "use-none", at, `No read gives the used amount of "${at}" in the month ${plan.month}.`);
       continue;
     }
+    for (const gap of state.gaps ?? []) add("warning", "use-none", at, gapText(gap, at, money(gap.limit)));
+    const use = state.from === undefined ? `in the month ${plan.month} is ${money(state.used)}` : `from ${state.from}, the first day of its hard limit, is ${money(state.counted ?? state.used)}`;
     if (state.over === true && state.limit !== undefined) {
-      add("error", "use-over", at, `The used amount of "${at}" in the month ${plan.month} is ${money(state.used)}. Its hard limit is ${money(state.limit)}, so the limit did not hold.`);
+      add("error", "use-over", at, `The used amount of "${at}" ${use}. Its hard limit is ${money(state.limit)}, so the limit did not hold.`);
     } else if (state.level !== undefined && state.limit !== undefined) {
-      add("warning", "use-level", at, `The used amount of "${at}" in the month ${plan.month} is ${money(state.used)}: ${percent(state.level)} percent of its hard limit of ${money(state.limit)}, or more.`);
+      add("warning", "use-level", at, `The used amount of "${at}" ${use}: ${percent(state.level)} percent of its hard limit of ${money(state.limit)}, or more.`);
     }
     const forecast = forecasts.get(at);
     if (forecast?.limitDate !== undefined && forecast.rate !== undefined && state.limit !== undefined) {

@@ -65,7 +65,7 @@ const today = "2026-11-16";
 const spend = spendAddOn({ today });
 // The host connects two add-ons: the hard limits of the spend layer are the budgets of the OpenTofu gate.
 const read = readLayer(stack, spend);
-const budgets = read?.ok === true ? serviceStates(read.layer) : [];
+const budgets = read?.ok === true ? serviceStates(read.layer, { today }) : [];
 
 const findings = checkStackLayers(stack, [spend, riskAddOn({ today }), tofuAddOn({ budgets }), feedAddOn({ today, reads })]);
 const pass = !findings.some((finding) => finding.level === "error");
@@ -105,7 +105,7 @@ const join = joinStacks(files, [spend, risk, tofuAddOn()]);
 if (join.ok) {
   // The joined stack is one whole document, so the check is the check of the example above.
   const read = readLayer(join.stack, spend);
-  const budgets = read?.ok === true ? serviceStates(read.layer) : [];
+  const budgets = read?.ok === true ? serviceStates(read.layer, { today }) : [];
   const findings = checkStackLayers(join.stack, [spend, risk, tofuAddOn({ budgets })]);
 }
 ```
