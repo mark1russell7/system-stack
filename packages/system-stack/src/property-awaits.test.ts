@@ -134,7 +134,7 @@ function droppedRuns(code: string): string[] {
 
 describe("the property tests wait for their result", () => {
   const packages = join(import.meta.dirname, "../..");
-  const files = globSync("*/**/*.{ts,tsx}", { cwd: packages, exclude: ["**/node_modules", "*/{build,dist}"] })
+  const files = globSync("*/**/*.{ts,tsx}", { cwd: packages, exclude: (path) => /(^|[\\/])(node_modules|build|dist)$/.test(path) })
     .map((file) => file.replaceAll("\\", "/"))
     .filter((file) => /from "(fast-check|@mark1russell7\/rigor-testkit[a-z\/-]*)"/.test(readFileSync(join(packages, file), "utf8")))
     .sort();
