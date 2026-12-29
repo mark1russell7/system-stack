@@ -33,6 +33,27 @@ export interface UseRead {
   readonly date: string;
 }
 
+/**
+ * These are the values that can be missing for a hard limit with a first day in the month.
+ *
+ * - `read`: a read of the first day, or of a day after it.
+ * - `before`: the used amount before the first day, from a read of the day before it or from the field `usedBefore` of the limit.
+ * - `less`: the same value. The limit has a `usedBefore`, but it is more than the reads show from the first day.
+ */
+export const GAP_KINDS: readonly ["read", "before", "less"] = ["read", "before", "less"];
+
+/** A kind of value that is missing for a hard limit with a first day in the month. */
+export type GapKind = (typeof GAP_KINDS)[number];
+
+/** A hard limit whose use from its first day is not known. The gate does not tell that this limit holds, or that it broke. */
+export interface UseGap {
+  /** The amount of the limit for a month. */
+  readonly limit: number;
+  /** The first day of the limit, as `YYYY-MM-DD`. */
+  readonly from: string;
+  readonly missing: GapKind;
+}
+
 /** These are the default levels of the used share of a hard limit: 50, 80 and 100 percent. */
 export const USE_LEVELS: readonly number[] = [0.5, 0.8, 1];
 

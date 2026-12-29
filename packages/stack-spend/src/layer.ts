@@ -30,7 +30,12 @@ export const LIMIT_KINDS: readonly ["provider", "prepaid", "code", "alert"] = ["
 /** A kind of limit of the cost of a month. */
 export type LimitKind = (typeof LIMIT_KINDS)[number];
 
-/** A limit of the cost of a service in a month. */
+/**
+ * A limit of the cost of a service in a month.
+ *
+ * The limits of one kind can have different first days. They are then a law over time: on each day, the limit with the
+ * newest first day is in force. A limit with no first day is in force before them. Each stop by code is a law of its part `stop`.
+ */
 export interface Limit {
   readonly kind: LimitKind;
   /** The amount of the limit for a month, in the currency of the layer. For `prepaid`, it is the largest balance. */
@@ -39,6 +44,16 @@ export interface Limit {
   readonly recharge?: boolean | undefined;
   /** For `code`: the `id` of the part of the stack that stops the use. */
   readonly stop?: string | undefined;
+  /**
+   * The first day of the limit, as `YYYY-MM-DD` in the time zone of the meter. In the month of this day, the limit counts
+   * only the use from this day. With no value, the limit has no known start, and it counts the use of the whole month.
+   */
+  readonly from?: string | undefined;
+  /**
+   * The used amount of the month before the first day `from`, in the currency of the layer. It is for a meter with no read
+   * of the day before `from`. It has a meaning only in the month of `from`.
+   */
+  readonly usedBefore?: number | undefined;
 }
 
 /** The proof of a record: who read the settings of the service, and on which date. */

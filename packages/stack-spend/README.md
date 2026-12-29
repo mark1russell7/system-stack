@@ -96,7 +96,7 @@ This layer is `SAMPLE_SPEND` of the package. It is for `SAMPLE_STACK` of the cor
 | `plan` | The name of the plan. |
 | `billing` | `free`, `fixed` or `metered`. |
 | `price` | The fixed price of a month. A `fixed` service must have one. |
-| `limits` | The limits that are in force. Each limit has a `kind` and an `amount` for a month. |
+| `limits` | The limits that are in force. Each limit has a `kind` and an `amount` for a month. A limit can have a first day. Refer to [A limit that changes](#a-limit-that-changes). |
 | `allowance` | The cost of the use that the plan includes in a month. With no value, the plan includes no use. |
 | `purchases` | The purchases that were paid one time. Each purchase has an `amount`, a `date` and an optional `what`. Refer to [The purchases that were paid one time](#the-purchases-that-were-paid-one-time). |
 | `wanted` | A limit that is not in force. The gate fails until the limit is in `limits`. |
@@ -111,6 +111,32 @@ The billing tells if the cost can grow:
 - `metered`: the cost grows with the use. A free allowance with a payment method on the account is `metered`.
 
 A limit of the kind `prepaid` can have `recharge: true`: the provider adds money automatically. A limit of the kind `code` names in `stop` the part of the stack that stops the use.
+
+### A limit that changes
+
+A limit can change in a month. The new limit has its first day in `from`, and it counts only the use from that day. The record keeps the limit before it:
+
+```ts
+import type { Limit } from "@mark1russell7/stack-spend";
+
+const limits: Limit[] = [
+  { kind: "provider", amount: 55 },
+  { kind: "provider", amount: 0, from: "2026-12-28" },
+];
+```
+
+A use of 46.52 USD until December 27 does not break the limit of 0 USD. One cent after that day breaks it.
+
+| Field of a limit | What it is |
+| --- | --- |
+| `from` | Optional. The first day of the limit, as `YYYY-MM-DD` in the time zone of the meter. With no value, the limit counts the use of the whole month. |
+| `usedBefore` | Optional. The used amount of the month before the first day. It is for a meter with no read of the day before `from`. |
+
+- The limits of one kind are a law over time. On each day, the limit with the newest first day is in force.
+- A limit with no first day is in force before the limits that have one.
+- Each stop by code is a law of its part `stop`. Thus two stops by code with different parts can be in force together.
+- In the months after its first day, the limit counts the use of the whole month.
+- The date is a day, not a time. Give the first full day of the new limit.
 
 ## The gate
 
@@ -135,11 +161,13 @@ checkSpend(SAMPLE_SPEND, SAMPLE_STACK, { today: SAMPLE_TODAY }).map((fault) => `
 | `price` | error | A price is less than 0 or not finite, or a `fixed` plan has no price. |
 | `amount` | error | The amount of a limit, of an allowance or of a purchase is less than 0 or not finite. |
 | `purchase-date` | error | The date of a purchase is not a date, or it is after the day of the gate. |
-| `limit-none` | error | The cost of a `metered` service has no limit. |
+| `limit-none` | error | The cost of a `metered` service has no limit in force. |
 | `limit-alert` | error | The only limits of a `metered` service are alerts. |
 | `limit-recharge` | error | A prepaid balance gets money automatically. |
 | `limit-stop` | error | A stop by code does not name the part of the stack that stops the use. |
 | `limit-wanted` | error | A wanted limit is not in force. |
+| `limit-date` | error | The first day of a limit is not a date. Or a limit has a `usedBefore` and no first day. |
+| `limit-duplicate` | error | Two limits of one kind have the same first day, so the limit in force is not clear. |
 | `end-date` | error | The date of the end of a plan is not a date. The date of its decision is not a date, or it is after `today`. |
 | `end-past` | error | The plan ended before the date of the check. The record gives the cost before the end. |
 | `end-soon` | warning | The plan ends in `endDays` days, or fewer. |
@@ -272,6 +300,25 @@ monthTotal(SAMPLE_SPEND);
 
 The cost of the layer has a bound only when `open` is empty. Then `bounded` is that bound.
 
+### The limits of a day
+
+The option `today` of `serviceStates`, `monthTotal` and `spendSpace` gives the date for the limits that have a first day. Then only the limits in force on that date count.
+
+```ts
+import { monthTotal, type SpendLayer } from "@mark1russell7/stack-spend";
+
+declare const layer: SpendLayer; // one metered service, with the two limits of the section "A limit that changes"
+
+monthTotal(layer); // => { bounded: 55, open: [] }
+monthTotal(layer, { today: "2026-12-27" }); // => { bounded: 55, open: [] }
+monthTotal(layer, { today: "2026-12-28" }); // => { bounded: 0, open: [] }
+```
+
+- With no `today`, the largest amount of the limits of a kind counts. When each limit of the kind has a first day, no limit counts.
+- The limits after the end of a plan are those of the day after the end, or of `today` when it is later.
+- The result is the largest cost of a full month. In the month of a change, the cost before the first day can be more.
+- A date that is not a date gives a `RangeError`.
+
 ### The limits when parts are down
 
 A stop by code holds only while its part `stop` works. The option of `serviceStates`, `monthTotal` and `spendSpace` gives the stack and the parts that do not work at this time. Then a stop by code whose part does not work is not in force.
@@ -383,10 +430,13 @@ useStates(SAMPLE_SPEND, SAMPLE_READS, { today: SAMPLE_TODAY });
 | `count` | The largest amount that a part of the stack counted in the month. |
 | `provider` | The largest amount that the provider showed in the month. |
 | `used` | The used amount: the larger of `count` and `provider`. |
-| `limit` | The hard limit of the service for a month. |
-| `share` | The used share of the hard limit: `used` divided by `limit`. |
+| `limit` | The hard limit of the service for a month: the limit that the use reaches first. |
+| `from` | The first day of that limit, when it is in the month and after its first day. |
+| `counted` | The used amount from the day `from`. The limit counts only this amount. |
+| `share` | The used share of the hard limit: `used` divided by `limit`. With `from`, it is `counted` divided by `limit`. A limit of 0 has no share. |
 | `level` | The largest level that the share reached. The default levels are 0.5, 0.8 and 1. |
-| `over` | `true` when the used amount is more than the hard limit. |
+| `over` | `true` when the used amount is more than the hard limit. With `from`, `counted` is compared. |
+| `gaps` | The hard limits whose use from their first day is not known. Each one has its `limit`, its `from` and the value that is `missing`. |
 | `age` | The age of the newest read of the month, in days. |
 
 - A field with no known value is absent. Thus a service with no read of the month has no `used`.
@@ -395,6 +445,15 @@ useStates(SAMPLE_SPEND, SAMPLE_READS, { today: SAMPLE_TODAY });
 - A read of a different month does not count.
 - A read with a fault does not count, and the gate tells the fault.
 - The option `levels` gives different levels. Each level is a share of the hard limit, above 0.
+
+### The use from the first day of a limit
+
+A read gives the used amount from the start of the month. Thus the use from a first day is a difference: the largest amount of the month, less the amount before the first day.
+
+- A read of the day before the first day gives the amount before it. Without that read, the field `usedBefore` of the limit gives it. With the two of them, the larger amount counts.
+- Make the read of the day before at the end of that day. The use after that read counts as use from the first day.
+- Each source has its own difference, and the larger difference counts.
+- With no amount before the first day, or with no read from that day, the use is not known. Then the limit has no `share` and no `over`, and it is in `gaps`.
 
 ### The forecast of a month
 
@@ -425,6 +484,8 @@ useForecasts(SAMPLE_SPEND, SAMPLE_READS, { today: SAMPLE_TODAY });
 - A month with no read that old gives the rate from the start of the month, when the use was 0.
 - A cost that stays below the hard limit until the end of the month has no `limitDate`. A cost that is at the limit has none.
 - The sample has no `limitDate`. At 0.325 USD for each day, the cost of `call-account` reaches 10 USD on day 31, and November has 30 days.
+- A limit with a first day in the month does not count the use before that day, so `limitDate` does not count it.
+- The forecast has the hard limit in force on `today`. It does not have a limit with a later first day.
 - The forecast is a calculation, not a read. The use of the next days can be different.
 
 Some plans include an amount of use in each month. The field `allowance` of a cost record gives that amount as a cost.
@@ -455,11 +516,11 @@ checkUse(SAMPLE_SPEND, SAMPLE_READS, { today: SAMPLE_TODAY }).map((fault) => `${
 | `read-amount` | error | The amount of a read is less than 0 or not finite. Or its gross amount is less than its amount or not finite. |
 | `read-date` | error | The date of a read is not a date, or it is after the date of the check. |
 | `use-billing` | error | A read shows a cost of the use of a `free` or `fixed` service. The cost record is not correct. |
-| `use-over` | error | The used amount is more than the hard limit. The limit did not hold. |
+| `use-over` | error | The used amount is more than the hard limit. The limit did not hold. A limit with a first day in the month counts only the use from that day. |
 | `use-level` | warning | The used amount reached a level of the hard limit. |
 | `use-forecast` | warning | At the rate of the reads, the cost reaches the hard limit before the month ends. |
 | `use-count` | warning | The provider shows more than the stack counted. The count does not have all the use. |
-| `use-none` | warning | A `metered` service has no read of the month, so its used amount is not known. |
+| `use-none` | warning | A `metered` service has no read of the month, so its used amount is not known. Or the use from the first day of a hard limit is not known, and the message tells the missing value. |
 | `use-old` | warning | The newest read of a `metered` service is older than the option `readDays`. |
 
 - A used amount that is equal to the hard limit is no failure: the limit stopped the use. A used amount above the limit is a failure of the limit.
@@ -492,8 +553,9 @@ The reads become a second tree: the layer, then each service, then each read. `u
 | `COUNT_USED` | The largest amount of the reads of the source `count` in the month. |
 | `PROVIDER_USED` | The largest amount of the reads of the source `provider` in the month. |
 | `USED` | The used amount: the largest amount of the reads of the month. This program is the one definition of the rule. |
-| `USE_SHARE` | The used amount divided by the hard limit. |
-| `USE_OVER` | If the used amount is more than the hard limit. |
+| `USE_COUNTED` | The used amount that the hard limit counts: `USED`, less the use before the first day of the limit. |
+| `USE_SHARE` | `USE_COUNTED` divided by the hard limit. |
+| `USE_OVER` | If `USE_COUNTED` is more than the hard limit. |
 | `USE_LEVEL` | The largest level that the share reached. A share below each level gives 0. |
 | `READ_AGE` | The age of the newest read of the month, in days. |
 

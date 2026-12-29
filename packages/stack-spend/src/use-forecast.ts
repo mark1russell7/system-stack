@@ -47,7 +47,8 @@ function named(body: Expr): Expr {
     baseGross: app("max", each(RATE_READS, app("if", OLD, READ_GROSS, lit(0)))),
   };
   const rate = { rate: app("divide", app("subtract", v("gross"), v("baseGross")), app("subtract", v("last"), v("baseDay"))) };
-  const toLimit = app("divide", app("subtract", app("add", ref("limit"), ref("allowance")), v("gross")), v("rate"));
+  // A limit that starts in the month does not count the use before its first day, so the cost of the month can be larger by that use.
+  const toLimit = app("divide", app("subtract", app("add", app("add", ref("limit"), ref("before")), ref("allowance")), v("gross")), v("rate"));
   const limitDay = { limitDay: app("ceil", app("subtract", app("add", v("last"), toLimit), lit(LEVEL_TOLERANCE))) };
   return let_(newest, let_(base, let_(rate, let_(limitDay, body))));
 }
@@ -149,6 +150,7 @@ export interface UseForecast {
  * The rate is the growth of the gross amount between two reads: the newest read, and the newest read that is
  * `rateDays` older, or more. A month with no read that old gives the rate from the start of the month.
  * The forecast is a calculation from the reads, not a read: the use of the next days can be different.
+ * The date of the limit is for the hard limit in force on `today`. A limit with a later first day is not in it.
  *
  * @throws RangeError when `today` is not a date `YYYY-MM-DD`, or `levels`, `readDays` or `rateDays` is not valid
  */

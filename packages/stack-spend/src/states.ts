@@ -3,6 +3,7 @@ import { BoolDomain, NumDomain, TextDomain } from "@mark1russell7/vex-domains";
 import { dayNumber, working, type Stack } from "@mark1russell7/system-stack";
 import { BOUNDED_TOTAL, HARD_LIMIT, layerPurchasedIn, MONTH_MAX, OPEN_SERVICES, purchasedIn, type DayWindow } from "./formulas.ts";
 import type { Billing, Limit, Service, SpendLayer } from "./layer.ts";
+import { limitsOn } from "./limit-days.ts";
 import { numberOf } from "./values.ts";
 
 // The state of the cost of each service of a layer. The layer becomes a tree, and the programs of `formulas.ts` evaluate on it.
@@ -49,14 +50,31 @@ export interface DownOptions {
   readonly down: Iterable<string>;
 }
 
+/** The date for the limits of a layer. A limit can have a first day, so the date tells which limits are in force. */
+export interface DayOptions {
+  /**
+   * The date, as `YYYY-MM-DD`. With no date, the limits of one kind with different first days give the largest of their amounts.
+   * They give no limit when each one has a first day.
+   */
+  readonly today?: string | undefined;
+}
+
+/** The options of the state of a layer: the date, and the parts that do not work. Each of the two is optional. */
+export type StateOptions = DayOptions & (DownOptions | { readonly stack?: undefined; readonly down?: undefined });
+
 /**
- * This function gives a test that tells if a limit is in force. Without options, each limit is in force.
- * With options, a stop by code is in force only when its part `stop` works. A stop by code with no part `stop` is not in force.
+ * This function gives a test that tells if a part stops the use. Without a stack, each limit passes.
+ * With a stack, a stop by code passes only when its part `stop` works. A stop by code with no part `stop` does not pass.
  */
-function inForce(options: DownOptions | undefined): (limit: Limit) => boolean {
-  if (options === undefined) return () => true;
+function stopWorks(options: StateOptions | undefined): (limit: Limit) => boolean {
+  if (options?.stack === undefined) return () => true;
   const up = working(options.stack, options.down);
   return (limit) => limit.kind !== "code" || (limit.stop !== undefined && up.has(limit.stop));
+}
+
+/** This function gives the day number of the last day of the plan of a service, or `undefined`. */
+function endOf(service: Service): number | undefined {
+  return service.ends === undefined ? undefined : dayNumber(service.ends.date);
 }
 
 /** This function gives the first record of each part of a layer, in the sequence of the records. */
@@ -82,17 +100,26 @@ export function firstServices(layer: SpendLayer): readonly Service[] {
  * A wanted limit is not in the tree, because it is not in force. The first record of a part is used.
  * With `options`, a stop by code whose part `stop` does not work is not in the tree either. The key of a limit keeps
  * the position of the limit in its record.
+ *
+ * A limit is in force from its first day `from`, until the first day of the next limit of its kind. The field `today` of the
+ * options gives the date. For the plan after an end, the date is the first day of that plan, or `today` when it is later.
+ *
+ * @throws RangeError when `today` is not a date `YYYY-MM-DD`
  */
-export function spendSpace(layer: SpendLayer, options?: DownOptions): Space {
-  const held = inForce(options);
+export function spendSpace(layer: SpendLayer, options?: StateOptions): Space {
+  const works = stopWorks(options);
+  const today = options?.today === undefined ? undefined : dateDay(options.today);
+  const inForce = (limits: readonly Limit[], day: number | undefined): ReadonlySet<Limit> => new Set(limitsOn(limits, day).filter(works));
   const records: Record<string, Readonly<Record<string, unknown>>> = { [LAYER_KEY]: { kind: "layer" } };
   const parents: Record<string, string | null> = { [LAYER_KEY]: null };
   for (const service of firstServices(layer)) {
     const key = serviceKey(service.part);
     records[key] = { kind: "service", billing: service.billing, ...(service.price === undefined ? {} : { price: service.price }) };
     parents[key] = LAYER_KEY;
-    (service.limits ?? []).forEach((limit, index) => {
-      if (!held(limit)) return;
+    const limits = service.limits ?? [];
+    const held = inForce(limits, today);
+    limits.forEach((limit, index) => {
+      if (!held.has(limit)) return;
       const child = `limit:${service.part}:${String(index)}`;
       records[child] = limitRecord(limit);
       parents[child] = key;
@@ -108,8 +135,10 @@ export function spendSpace(layer: SpendLayer, options?: DownOptions): Space {
     const after = nextKey(service.part);
     records[after] = { kind: "next", billing: next.billing, ...(next.price === undefined ? {} : { price: next.price }) };
     parents[after] = key;
-    (next.limits ?? []).forEach((limit, index) => {
-      if (!held(limit)) return;
+    const nextLimits = next.limits ?? [];
+    const nextHeld = inForce(nextLimits, today === undefined ? undefined : Math.max(today, (endOf(service) ?? today) + 1));
+    nextLimits.forEach((limit, index) => {
+      if (!nextHeld.has(limit)) return;
       const child = `next-limit:${service.part}:${String(index)}`;
       records[child] = limitRecord(limit);
       parents[child] = after;
@@ -144,13 +173,14 @@ export interface ServiceState {
   /** The `id` of the part of the service. */
   readonly part: string;
   readonly billing: Billing;
-  /** The hard limit of the service for a month: the smallest amount of its hard limits. A service with no hard limit has none. */
+  /** The hard limit of the service for a month: the smallest amount of its hard limits in force. A service with no hard limit has none. */
   readonly hardLimit?: number | undefined;
   /** The hard limit for a month after the end of the plan. A service has none with no plan after an end, or with no hard limit in that plan. */
   readonly nextLimit?: number | undefined;
   /**
-   * The largest cost of the service in a month, before the end of its plan or after it.
-   * A service has none when one of these costs has no bound.
+   * The largest cost of the service in a full month with these limits, before the end of its plan or after it.
+   * A service has none when one of these costs has no bound. The month in which a limit starts can cost more: the use before
+   * the first day is not below that limit.
    */
   readonly monthMax?: number | undefined;
   /** The sum of the purchases of the service that were paid one time. A service with no purchase has none. */
@@ -159,9 +189,12 @@ export interface ServiceState {
 
 /**
  * This function gives the state of the cost of each service of a layer, in the sequence of the services.
- * With `options`, a stop by code whose part `stop` does not work is not in force.
+ * With `stack` and `down` in the options, a stop by code whose part `stop` does not work is not in force.
+ * With `today`, a limit is in force from its first day.
+ *
+ * @throws RangeError when `today` is not a date `YYYY-MM-DD`
  */
-export function serviceStates(layer: SpendLayer, options?: DownOptions): ServiceState[] {
+export function serviceStates(layer: SpendLayer, options?: StateOptions): ServiceState[] {
   const tree = spendSpace(layer, options);
   return firstServices(layer).map((service) => {
     const hardLimit = numberOf(evaluateService(HARD_LIMIT, tree, service.part));
@@ -188,11 +221,14 @@ export interface MonthTotal {
 }
 
 /**
- * This function gives the largest cost of a layer in a month.
+ * This function gives the largest cost of a layer in a full month.
  * The cost of the layer has a bound only when `open` is empty. Then `bounded` is that bound.
- * With `options`, a stop by code whose part `stop` does not work is not in force.
+ * With `stack` and `down` in the options, a stop by code whose part `stop` does not work is not in force.
+ * With `today`, a limit is in force from its first day.
+ *
+ * @throws RangeError when `today` is not a date `YYYY-MM-DD`
  */
-export function monthTotal(layer: SpendLayer, options?: DownOptions): MonthTotal {
+export function monthTotal(layer: SpendLayer, options?: StateOptions): MonthTotal {
   const tree = spendSpace(layer, options);
   const keys = run(OPEN_SERVICES, tree, LAYER_KEY);
   const open = keys.ok && Array.isArray(keys.value) ? keys.value.filter((key): key is string => typeof key === "string").map((key) => key.slice(SERVICE_PREFIX.length)) : [];
@@ -205,9 +241,8 @@ export interface PurchaseWindow {
   readonly to?: string | undefined;
 }
 
-/** This function gives the day number of an end of a window, or the default. It throws for a date that is not of the form YYYY-MM-DD. */
-function windowDay(date: string | undefined, otherwise: number): number {
-  if (date === undefined) return otherwise;
+/** This function gives the day number of a date of the options. It throws for a date that is not of the form YYYY-MM-DD. */
+function dateDay(date: string): number {
   const day = dayNumber(date);
   if (day === undefined) throw new RangeError(`The date "${date}" is not a date of the form YYYY-MM-DD.`);
   return day;
@@ -222,6 +257,6 @@ export function purchaseTotal(layer: SpendLayer, window?: PurchaseWindow): numbe
   const days: DayWindow | undefined =
     window === undefined || (window.from === undefined && window.to === undefined)
       ? undefined
-      : { from: windowDay(window.from, Number.MIN_SAFE_INTEGER), to: windowDay(window.to, Number.MAX_SAFE_INTEGER) };
+      : { from: window.from === undefined ? Number.MIN_SAFE_INTEGER : dateDay(window.from), to: window.to === undefined ? Number.MAX_SAFE_INTEGER : dateDay(window.to) };
   return numberOf(run(layerPurchasedIn(days), spendSpace(layer), LAYER_KEY)) ?? 0;
 }
