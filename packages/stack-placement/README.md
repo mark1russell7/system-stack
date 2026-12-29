@@ -140,7 +140,7 @@ function chance(stack: Stack, part: string): ChanceReading {
 
 function bound(stack: Stack): BoundReading {
   const layer = layerOf(stack, spend);
-  return layer === undefined ? { bounded: 0, open: [] } : monthTotal(layer);
+  return layer === undefined ? { bounded: 0, open: [] } : monthTotal(layer, { today: SAMPLE_TODAY });
 }
 ```
 

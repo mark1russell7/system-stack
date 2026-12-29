@@ -1,5 +1,6 @@
 import { dayNumber, partNeeds, partsById, type Fault, type FaultLevel, type Stack } from "@mark1russell7/system-stack";
 import { END_DAYS, type Limit, type SpendKeys, type SpendLayer } from "./layer.ts";
+import { lawOf, limitsOn, startOf } from "./limit-days.ts";
 import { serviceStates } from "./states.ts";
 
 // The gate of the spend layer. A gate that passes tells that the cost of each part has a hard limit, with a fresh proof.
@@ -25,6 +26,8 @@ export const SPEND_CODES: readonly [
   "proof-old",
   "key-provider",
   "purchase-date",
+  "limit-date",
+  "limit-duplicate",
 ] = [
   "service-part",
   "service-duplicate",
@@ -45,6 +48,8 @@ export const SPEND_CODES: readonly [
   "proof-old",
   "key-provider",
   "purchase-date",
+  "limit-date",
+  "limit-duplicate",
 ];
 
 /** A code of a fault of a spend layer. */
@@ -92,6 +97,13 @@ function inDays(days: number): string {
  * - `limit-recharge`: a prepaid balance gets money automatically, so it is no limit.
  * - `limit-stop`: a stop by code does not name the part of the stack that stops the use.
  * - `limit-wanted`: a wanted limit is not in force.
+ * - `limit-date`: the first day of a limit is not a date. Or a limit has a `usedBefore` and no first day.
+ * - `limit-duplicate`: two limits of one kind have the same first day, so the limit in force is not clear.
+ *   Two limits with no first day are such a pair only when a different limit of the kind has a first day.
+ *   Two stops by code with different parts `stop` are no such pair.
+ *
+ * A limit is in force from its first day, until the first day of the next limit of its kind. The faults `limit-none`,
+ * `limit-alert`, `limit-recharge` and `end-open` examine only the limits in force.
  *
  * The end of a plan:
  * - `end-date`: the date of an end is not a date. The date of its decision is not a date, or it is after `today`.
@@ -128,11 +140,29 @@ export function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOption
   // The faults of one limit. `when` is empty, or it tells that the limit is of the plan after an end.
   const examine = (limit: Limit, at: string, when: string): void => {
     if (!isZeroOrMore(limit.amount)) add("amount", at, `The amount ${String(limit.amount)} of a limit of "${at}"${when} is less than 0 or not finite.`);
+    if (limit.usedBefore !== undefined && !isZeroOrMore(limit.usedBefore)) add("amount", at, `The used amount ${String(limit.usedBefore)} before the first day of a limit of "${at}"${when} is less than 0 or not finite.`);
+    if (limit.from === undefined && limit.usedBefore !== undefined) add("limit-date", at, `A limit of "${at}"${when} has a used amount before its first day, and it has no first day.`);
+    if (limit.from !== undefined && dayNumber(limit.from) === undefined) add("limit-date", at, `The first day "${limit.from}" of a limit of "${at}"${when} is not a date of the form YYYY-MM-DD.`);
     if (limit.kind !== "code") return;
     if (limit.stop === undefined) add("limit-stop", at, `A stop by code of "${at}"${when} does not name the part that stops the use.`);
     else if (!parts.has(limit.stop)) add("limit-stop", at, `A stop by code of "${at}"${when} names "${limit.stop}", which is no part of the stack.`, limit.stop);
   };
-  const states = new Map(serviceStates(layer).map((state) => [state.part, state]));
+  // The faults of the first days of the limits of one plan. Limits with no first day at all are no law over time.
+  const examineDays = (limits: readonly Limit[], at: string, when: string): void => {
+    const dated = new Set(limits.filter((limit) => limit.from !== undefined).map(lawOf));
+    const seenDays = new Map<string, number>();
+    for (const limit of limits) {
+      const start = startOf(limit);
+      if (!dated.has(lawOf(limit)) || start === undefined) continue;
+      const key = `${lawOf(limit)} ${String(start)}`;
+      const count = (seenDays.get(key) ?? 0) + 1;
+      seenDays.set(key, count);
+      if (count !== 2) continue;
+      const day = limit.from === undefined ? "have no first day, and a different limit of the kind has one" : `have the same first day, ${limit.from}`;
+      add("limit-duplicate", at, `Two limits of the kind "${limit.kind}" of "${at}"${when} ${day}. The limit in force is not clear.`);
+    }
+  };
+  const states = new Map(serviceStates(layer, { today: options.today }).map((state) => [state.part, state]));
   const endDays = layer.endDays ?? END_DAYS;
   const seen = new Set<string>();
   for (const service of layer.services) {
@@ -155,12 +185,15 @@ export function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOption
     }
     const limits: readonly Limit[] = service.limits ?? [];
     for (const limit of [...limits, ...(service.wanted === undefined ? [] : [service.wanted])]) examine(limit, at, "");
-    const recharges = limits.some((limit) => limit.kind === "prepaid" && limit.recharge === true);
+    examineDays(limits, at, "");
+    const held = limitsOn(limits, today);
+    const recharges = held.some((limit) => limit.kind === "prepaid" && limit.recharge === true);
     if (recharges) add("limit-recharge", at, `The prepaid balance of "${at}" gets money automatically, so it does not limit the cost.`);
     if (service.wanted !== undefined) {
       add("limit-wanted", at, `The wanted limit of "${at}" (${service.wanted.kind}, ${String(service.wanted.amount)} ${layer.currency} for a month) is not in force.`);
     } else if (service.billing === "metered" && states.get(at)?.hardLimit === undefined && !recharges) {
-      if (limits.some((limit) => limit.kind === "alert")) add("limit-alert", at, `The cost of "${at}" grows with the use, and its only limit is an alert. An alert stops nothing.`);
+      if (held.some((limit) => limit.kind === "alert")) add("limit-alert", at, `The cost of "${at}" grows with the use, and its only limit is an alert. An alert stops nothing.`);
+      else if (limits.length > held.length) add("limit-none", at, `The cost of "${at}" grows with the use, and no limit of its record is in force on ${options.today}.`);
       else add("limit-none", at, `The cost of "${at}" grows with the use, and it has no limit.`);
     }
     if (service.ends !== undefined) {
@@ -184,6 +217,7 @@ export function checkSpend(layer: SpendLayer, stack: Stack, options: SpendOption
         if (next.price !== undefined && !isZeroOrMore(next.price)) add("price", at, `The price ${String(next.price)} of "${at}"${when} is less than 0 or not finite.`);
         if (next.billing === "fixed" && next.price === undefined) add("price", at, `The service "${at}" has a fixed price${when}, and its record gives no price.`);
         for (const limit of next.limits ?? []) examine(limit, at, when);
+        examineDays(next.limits ?? [], at, when);
         if (next.billing === "metered" && states.get(at)?.nextLimit === undefined) {
           add("end-open", at, `The plan of "${at}" ends on ${date}. After the end, the cost grows with the use, and it has no hard limit.`);
         }

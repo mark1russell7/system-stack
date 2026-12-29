@@ -15,6 +15,8 @@ export type ReadCode = (typeof READ_CODES)[number];
 export interface UsePlan {
   /** The number of the day of the check. */
   readonly today: number;
+  /** The date of the check, as `YYYY-MM-DD`. */
+  readonly date: string;
   /** The month of the check, as `YYYY-MM`. */
   readonly month: string;
   readonly levels: readonly number[];
@@ -77,5 +79,5 @@ export function usePlan(layer: SpendLayer, reads: readonly UseRead[], options: U
   const month = monthOf(options.today);
   // The day before the first day of the month of the check, as a day number.
   const before = today - Number(options.today.slice(8, 10));
-  return { today, month, levels, readDays, rateDays, monthDays: daysOf(month), codes, ages, days: days.map((day) => (day === undefined ? undefined : day - before)) };
+  return { today, date: options.today, month, levels, readDays, rateDays, monthDays: daysOf(month), codes, ages, days: days.map((day) => (day === undefined ? undefined : day - before)) };
 }
