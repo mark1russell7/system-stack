@@ -1,5 +1,5 @@
 import { dayNumber, STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkSpend } from "./check.ts";
 import { SPEND_SCHEMA, type Limit, type Service, type SpendLayer } from "./layer.ts";
@@ -47,8 +47,8 @@ describe("the limits in force on a day", () => {
     expect(limitsOn([{ kind: "prepaid", amount: 20 }, { kind: "prepaid", amount: 10, recharge: true, from: "2026-12-28" }], undefined)).toEqual([{ kind: "prepaid", amount: 10, recharge: true, from: "2026-12-28" }]);
   });
 
-  it("are exactly one on each day, for a law with different first days and a limit before them", () => {
-    fc.assert(
+  it("are exactly one on each day, for a law with different first days and a limit before them", async () => {
+    await fc.assert(
       fc.property(fc.uniqueArray(fc.integer({ min: 1, max: 31 }), { maxLength: 6 }), fc.integer({ min: 1, max: 31 }), (starts, day) => {
         const date = (number: number): string => `2026-12-${String(number).padStart(2, "0")}`;
         // The amount of each limit is its first day, and the limit with no first day has the amount 0.
