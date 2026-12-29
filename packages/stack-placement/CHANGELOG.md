@@ -1,5 +1,11 @@
 # @mark1russell7/stack-placement
 
+## 0.1.27
+
+### Patch Changes
+
+- 76b1182: The example of the measure `bound` gives the date to `monthTotal`, so a limit with a first day counts from that day.
+
 ## 0.1.26
 
 ### Patch Changes
