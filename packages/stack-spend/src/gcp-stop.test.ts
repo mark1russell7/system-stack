@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   BILLING_URL,
@@ -111,8 +111,8 @@ describe("decideStop", () => {
     expect([4.99, 5, 5.01].map(decide)).toEqual([false, true, true]);
   });
 
-  it("stops when the cost is at the amount or above it, for each pair of amounts", () => {
-    fc.assert(
+  it("stops when the cost is at the amount or above it, for each pair of amounts", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1e6, noNaN: true }), fc.double({ min: 0.01, max: 1e6, noNaN: true }), (costAmount, budgetAmount) => {
         const decision = decideStop({ budgetDisplayName: "b", costAmount, budgetAmount, currencyCode: "USD", costIntervalStart: "" });
         return decision.stop === costAmount >= budgetAmount;

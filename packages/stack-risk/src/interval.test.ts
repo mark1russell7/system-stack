@@ -1,5 +1,5 @@
 import { SAMPLE_STACK, STACK_SCHEMA, type CaseCuts, type Need, type Part, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { caseChances, hasBounds, worksChance, worstCase, type CaseChance, type WorksChance } from "./chance.ts";
 import { checkRisk } from "./check.ts";
@@ -99,8 +99,8 @@ const recordArbitrary = fc.array(
 );
 
 describe("the bounds of generated stacks", () => {
-  it("hold the exact interval at each limit of steps", () => {
-    fc.assert(
+  it("hold the exact interval at each limit of steps", async () => {
+    await fc.assert(
       fc.property(stackArbitrary, fc.constantFrom(...IDS), recordArbitrary, fc.integer({ min: 1, max: 40 }), (generated, root, values, maxSteps) => {
         const chances: Chance[] = IDS.flatMap((part, at) => {
           const entry = values[at];

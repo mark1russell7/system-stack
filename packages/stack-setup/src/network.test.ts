@@ -1,5 +1,5 @@
 import { STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkSetup } from "./check.ts";
 import { SETUP_SCHEMA, type SetupLayer, type UciSection, type UciStep } from "./layer.ts";
@@ -131,9 +131,9 @@ describe("the hosts of a router", () => {
     expect(routerFaults(noPool)).toMatchObject([{ code: "router-reference", at: "host.nas" }]);
   });
 
-  it("gives each section of the config its own name, for each set of hosts with no fault", () => {
+  it("gives each section of the config its own name, for each set of hosts with no fault", async () => {
     const label = fc.stringMatching(/^[a-z0-9](?:[a-z0-9-]{0,6}[a-z0-9])?$/);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.uniqueArray(label, { maxLength: 20 }), (names) => {
         const router = withHosts(...names.map((name, at): RouterHost => ({ name, network: "lan", ipaddr: `192.0.2.${String(at + 2)}` })));
         expect(routerFaults(router)).toEqual([]);

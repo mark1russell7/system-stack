@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkStack } from "./check.ts";
 import { joinRecords, joinStacks, STACK_JOIN_CODES, type StackFragment, type StackJoin, type StackJoiner, type StackJoinFinding } from "./join.ts";
@@ -159,8 +159,8 @@ function threeFragments(ids: readonly string[], owners: readonly number[]): Stac
 describe("the laws of joinStacks", () => {
   const joiners = [notesJoiner()];
 
-  it("is associative: a join of joins gives the stack of one join", () => {
-    fc.assert(
+  it("is associative: a join of joins gives the stack of one join", async () => {
+    await fc.assert(
       fc.property(owned, ([ids, owners]) => {
         const [a, b, c] = threeFragments(ids, owners) as [StackFragment, StackFragment, StackFragment];
         const all = stackOf(joinStacks([a, b, c], joiners));
@@ -172,8 +172,8 @@ describe("the laws of joinStacks", () => {
     );
   });
 
-  it("has the empty stack as its identity", () => {
-    fc.assert(
+  it("has the empty stack as its identity", async () => {
+    await fc.assert(
       fc.property(owned, ([ids, owners]) => {
         const [a] = threeFragments(ids, owners) as [StackFragment, StackFragment, StackFragment];
         const empty = fragment("empty", stack([]));
@@ -183,8 +183,8 @@ describe("the laws of joinStacks", () => {
     );
   });
 
-  it("keeps each part and each note one time, and the add-on reads the joined layer", () => {
-    fc.assert(
+  it("keeps each part and each note one time, and the add-on reads the joined layer", async () => {
+    await fc.assert(
       fc.property(owned, ([ids, owners]) => {
         const fragments = threeFragments(ids, owners);
         const before = JSON.stringify(fragments);
@@ -197,8 +197,8 @@ describe("the laws of joinStacks", () => {
     );
   });
 
-  it("gives part-twice for each id that two fragments have, and no stack", () => {
-    fc.assert(
+  it("gives part-twice for each id that two fragments have, and no stack", async () => {
+    await fc.assert(
       fc.property(owned, fc.nat({ max: 11 }), ([ids, owners], pick) => {
         fc.pre(ids.length > 0);
         const fragments = threeFragments(ids, owners);

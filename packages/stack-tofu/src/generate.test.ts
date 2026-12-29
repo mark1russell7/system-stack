@@ -1,5 +1,5 @@
 import { SAMPLE_STACK, STACK_SCHEMA, type Need, type Part, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Budget } from "./cost.ts";
 import { DOCUMENT_COMMENT, DOCUMENT_FILE, documentText, generateTofu, type TofuDocument } from "./generate.ts";
@@ -286,8 +286,8 @@ describe("the document, for each layer", () => {
   const text = documentText(documentOf(rich, SAMPLE_STACK, limits));
   const sequence = <T>(items: readonly T[]): fc.Arbitrary<T[]> => fc.shuffledSubarray([...items], { minLength: items.length });
 
-  it("does not change with the sequence of the records", () => {
-    fc.assert(
+  it("does not change with the sequence of the records", async () => {
+    await fc.assert(
       fc.property(sequence(rich.resources), sequence(rich.providers ?? []), sequence(rich.variables ?? []), (resources, providers, variables) => {
         // Two configurations of one provider keep their fields, so a different sequence gives no different source.
         expect(documentText(documentOf({ ...rich, resources, providers, variables }, SAMPLE_STACK, limits))).toBe(text);
@@ -296,9 +296,9 @@ describe("the document, for each layer", () => {
     );
   });
 
-  it("holds each text of a record as a literal text", () => {
+  it("holds each text of a record as a literal text", async () => {
     const sharp = fc.string({ unit: fc.constantFrom("$", "%", "{", "}", "~", "a", " ", '"', "\\"), maxLength: 12 });
-    fc.assert(
+    await fc.assert(
       fc.property(sharp, sharp, sharp, sharp, (note, key, description, id) => {
         fc.pre(!key.startsWith("$") && id !== "");
         const document = documentOf(

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { neededParts, needsIndex, STACK_SCHEMA, type Need, type Part, type Stack } from "./stack.ts";
 
@@ -41,8 +41,8 @@ describe("needsIndex", () => {
   const need = fc.oneof(fc.constantFrom(...ids), fc.record({ any: fc.array(fc.constantFrom(...ids), { maxLength: 3 }) }), fc.record({ all: fc.array(fc.constantFrom(...ids), { maxLength: 3 }) }));
   const stacks = fc.array(fc.tuple(fc.constantFrom(...ids.slice(0, -1)), fc.array(need, { maxLength: 3 })), { maxLength: 8 }).map((parts) => stack(...parts.map(([id, needs]) => part(id, ...needs))));
 
-  it("gives the same parts as neededParts, in the same order", () => {
-    fc.assert(
+  it("gives the same parts as neededParts, in the same order", async () => {
+    await fc.assert(
       fc.property(stacks, (each) => {
         const index = needsIndex(each);
         for (const id of [...ids, "no-part"]) expect([...index.neededParts(id)]).toEqual([...neededParts(each, id)]);

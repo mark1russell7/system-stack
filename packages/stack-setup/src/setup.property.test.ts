@@ -1,7 +1,7 @@
 import { needParts, type Stack } from "@mark1russell7/system-stack";
 import { seedOf } from "@mark1russell7/rigor-generators";
 import { checkRelations, invariant } from "@mark1russell7/rigor-testkit/metamorphic";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asTemplates, BREAKS, HOSTS, setups, type Setup } from "../test/layers.ts";
 import { checkSetup, hasSetupError } from "./check.ts";
@@ -32,8 +32,8 @@ function reached(stack: Stack, from: string): Set<string> {
 const comesBefore = (stack: Stack, first: string, second: string): boolean => first !== second && reached(stack, second).has(first);
 
 describe("a script or faults, never both", () => {
-  it("gives a script for each host of a layer with no error", () => {
-    fc.assert(
+  it("gives a script for each host of a layer with no error", async () => {
+    await fc.assert(
       fc.property(setups({ place: PLACE }), ({ stack, layer }) => {
         expect(checkSetup(layer, stack).filter((fault) => fault.level === "error")).toEqual([]);
         for (const host of HOSTS) {
@@ -45,10 +45,10 @@ describe("a script or faults, never both", () => {
     );
   });
 
-  it("gives the faults and no script for a layer that a break changed", () => {
+  it("gives the faults and no script for a layer that a break changed", async () => {
     // Each break comes in the same count of cases, so no draw can leave one out.
     for (const [at, broken] of BREAKS.entries()) {
-      fc.assert(
+      await fc.assert(
         fc.property(setups({ place: PLACE }), (setup) => {
           const { stack, layer } = broken.change(setup);
           const faults = checkSetup(layer, stack);
@@ -60,10 +60,10 @@ describe("a script or faults, never both", () => {
     }
   });
 
-  it("agrees with the gate when the needs can have a cycle", () => {
+  it("agrees with the gate when the needs can have a cycle", async () => {
     let scripts = 0;
     let refused = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(setups({ place: PLACE, cycles: true }), fc.constantFrom(...HOSTS), ({ stack, layer }, host) => {
         const result = setupScript(layer, stack, host);
         expect(result.ok).toBe(!hasSetupError(checkSetup(layer, stack)));
@@ -76,8 +76,8 @@ describe("a script or faults, never both", () => {
     expect(Math.min(scripts, refused)).toBeGreaterThan(20);
   });
 
-  it("gives one line for each step in the script, in the order of the steps", () => {
-    fc.assert(
+  it("gives one line for each step in the script, in the order of the steps", async () => {
+    await fc.assert(
       fc.property(setups({ place: PLACE }), fc.constantFrom(...HOSTS), ({ stack, layer }, host) => {
         const result = setupScript(layer, stack, host);
         const steps = profileOrder(layer, stack, host).profiles.flatMap((profile) => profile.steps.map((step) => `${profile.name}.${step.id}`));
@@ -91,8 +91,8 @@ describe("a script or faults, never both", () => {
 });
 
 describe("the order of the profiles", () => {
-  it("has each profile of the host once, after each profile whose part it needs", () => {
-    fc.assert(
+  it("has each profile of the host once, after each profile whose part it needs", async () => {
+    await fc.assert(
       fc.property(setups({ place: PLACE }), fc.constantFrom(...HOSTS), ({ stack, layer }, host) => {
         const { profiles, cycles } = profileOrder(layer, stack, host);
         expect(cycles).toEqual([]);
@@ -106,8 +106,8 @@ describe("the order of the profiles", () => {
     );
   });
 
-  it("changes the layer order of two neighbors only for a need", () => {
-    fc.assert(
+  it("changes the layer order of two neighbors only for a need", async () => {
+    await fc.assert(
       fc.property(setups({ place: PLACE }), fc.constantFrom(...HOSTS), ({ stack, layer }, host) => {
         const { profiles } = profileOrder(layer, stack, host);
         profiles.forEach((profile, at) => {
@@ -120,9 +120,9 @@ describe("the order of the profiles", () => {
     );
   });
 
-  it("gives no order and names the profiles exactly when two parts need each other", () => {
+  it("gives no order and names the profiles exactly when two parts need each other", async () => {
     let found = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(setups({ place: PLACE, cycles: true }), fc.constantFrom(...HOSTS), ({ stack, layer }, host) => {
         const profiles = hostProfiles(layer, host);
         const inCycle = profiles.filter((a) => profiles.some((b) => comesBefore(stack, a.part, b.part) && comesBefore(stack, b.part, a.part)));
@@ -139,9 +139,9 @@ describe("the order of the profiles", () => {
 });
 
 describe("a template with one instance", () => {
-  it("gives the script of the plain profile, with a parameter in each string of its steps", () => {
+  it("gives the script of the plain profile, with a parameter in each string of its steps", async () => {
     let parameters = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(setups({ place: PLACE }), ({ stack, layer }) => {
         const read = parseSetup(JSON.parse(JSON.stringify(asTemplates(layer))));
         if (!read.ok) throw new Error(read.errors.join("\n"));
@@ -160,8 +160,8 @@ describe("the changes that a script does not see", () => {
   const scripts = ({ stack, layer }: Setup) => HOSTS.map((host) => setupScript(layer, stack, host));
   const nothing = fc.constant(undefined);
 
-  it("does not change for a description, for a part with no profile, or for the JSON form of the layer", () => {
-    checkRelations(
+  it("does not change for a description, for a part with no profile, or for the JSON form of the layer", async () => {
+    await checkRelations(
       scripts,
       [
         invariant("a description", {

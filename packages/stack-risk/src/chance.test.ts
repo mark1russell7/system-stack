@@ -1,5 +1,5 @@
 import { SAMPLE_STACK, STACK_SCHEMA, works, type Need, type Part, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { worksChance, type WorksChance } from "./chance.ts";
 import { inTimeChance, partChances, RISK_SCHEMA, type Chance, type RiskLayer } from "./layer.ts";
@@ -113,9 +113,9 @@ describe("worksChance", () => {
     expect(result.high).toBeCloseTo(0.99, 12);
   });
 
-  it("keeps low <= value <= high, with or without a record of each part", () => {
+  it("keeps low <= value <= high, with or without a record of each part", async () => {
     const ends = fc.tuple(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.tuple(ends, ends, ends), fc.boolean(), (all, cited) => {
         const chances = ["b", "c", "d"].flatMap((part, at) => {
           if (!cited && part === "d") return [];
@@ -129,8 +129,8 @@ describe("worksChance", () => {
     );
   });
 
-  it("gives the same chance from a kind record as from equal records of each part", () => {
-    fc.assert(
+  it("gives the same chance from a kind record as from equal records of each part", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (b, x) => {
         const byKind: RiskLayer = { schema: RISK_SCHEMA, goals: [], chances: [{ part: "b", works: b }], kinds: [{ kind: "x", works: x, source: "A" }] };
         const byPart = layer({ b, c: x, d: x });
@@ -259,8 +259,8 @@ describe("the chance within a limit of time", () => {
 });
 
 describe("the chance of generated stacks", () => {
-  it("agrees with the sum over each state of the parts, and each importance agrees too", () => {
-    fc.assert(
+  it("agrees with the sum over each state of the parts, and each importance agrees too", async () => {
+    await fc.assert(
       fc.property(caseArbitrary, ([generated, root, down, values]) => {
         const records = Object.fromEntries(IDS.flatMap((id, index) => (values[index] === undefined ? [] : [[id, values[index]]]))) as Record<string, number>;
         const chance = (id: string): number => records[id] ?? 1;
@@ -277,10 +277,10 @@ describe("the chance of generated stacks", () => {
     );
   });
 
-  it("gives the same value and the same importances, to the last digit, for each sequence of the parts", () => {
+  it("gives the same value and the same importances, to the last digit, for each sequence of the parts", async () => {
     // These chances have no short binary form, so a different sequence of the multiplications changes the last digits.
     const odd = fc.array(fc.constantFrom(0.3, 0.9, 0.97, 0.995, 0.999), { minLength: IDS.length, maxLength: IDS.length });
-    fc.assert(
+    await fc.assert(
       fc.property(stackArbitrary, fc.constantFrom(...IDS), odd, fc.array(fc.nat(), { minLength: IDS.length, maxLength: IDS.length }), (generated, root, values, keys) => {
         const records = Object.fromEntries(IDS.map((id, index) => [id, values[index] ?? 1]));
         // The parts in a second sequence, from the generated keys.

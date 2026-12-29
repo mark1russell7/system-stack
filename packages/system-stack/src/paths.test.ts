@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MAX_SETS, pathSets, smallestStop, stopSets } from "./paths.ts";
 import { SAMPLE_STACK } from "./sample.ts";
@@ -184,8 +184,8 @@ const within = (set: readonly string[], all: readonly string[]): boolean => set.
 const noSubset = (sets: readonly (readonly string[])[]): boolean => sets.every((a) => sets.every((b) => a === b || !within(a, b)));
 
 describe("the path sets and the stop sets of generated stacks", () => {
-  it("agree with working for each set of parts that are down", () => {
-    fc.assert(
+  it("agree with working for each set of parts that are down", async () => {
+    await fc.assert(
       fc.property(caseArbitrary, ([generated, root, down]) => {
         const others = generated.parts.map((part) => part.id).filter((id) => id !== root && !down.includes(id));
         const paths = pathSets(generated, root, { down });
@@ -216,8 +216,8 @@ describe("the path sets and the stop sets of generated stacks", () => {
     );
   });
 
-  it("keep with among each stop set of the parts of among, and no other set", () => {
-    fc.assert(
+  it("keep with among each stop set of the parts of among, and no other set", async () => {
+    await fc.assert(
       fc.property(caseArbitrary, fc.subarray(IDS), ([generated, root, down], among) => {
         const stops = stopSets(generated, root, { down, size: IDS.length });
         const some = stopSets(generated, root, { down, size: IDS.length, among });

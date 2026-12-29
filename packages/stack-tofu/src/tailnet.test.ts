@@ -1,5 +1,5 @@
 import { SAMPLE_STACK, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkTofu } from "./check.ts";
 import { generateTofu } from "./generate.ts";
@@ -129,11 +129,11 @@ describe("tailnetAllows", () => {
     expect(tailnetAllows({}, "tag:a", "tag:b", 443)).toBe(false);
   });
 
-  it("gives exactly the flows of the records, for each set of flows", () => {
+  it("gives exactly the flows of the records, for each set of flows", async () => {
     const hosts = ["a", "b", "c"];
     const stack: Stack = { schema: SAMPLE_STACK.schema, parts: hosts.map((id) => ({ id, kind: "host" })) };
     const flow = fc.record({ from: fc.constantFrom(...hosts), to: fc.constantFrom(...hosts), port: fc.constantFrom(22, 80, 443), proto: fc.constantFrom("tcp" as const, "udp" as const) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(flow, { maxLength: 8 }), (flows) => {
         const policy = policyOf({ owners: [], tags: hosts.map((id) => ({ part: id, tag: `tag:${id}` })), flows }, stack);
         for (const from of hosts) for (const to of hosts) for (const port of [22, 80, 443]) for (const proto of ["tcp", "udp"] as const) {

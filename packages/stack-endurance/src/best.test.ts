@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { bestEndurance } from "./best.ts";
 import { caseStopped, enduranceOf, storeAmounts } from "./endurance.ts";
@@ -97,8 +97,8 @@ describe("bestEndurance", () => {
       for (const horizon of [0, -1, Number.NaN]) expect(() => bestEndurance(layer, DRY, { at: AT, horizon })).toThrow(RangeError);
     });
 
-    it("holds each draw of a random layer at the horizon at most, and gives the same days below the horizon", () => {
-      fc.assert(
+    it("holds each draw of a random layer at the horizon at most, and gives the same days below the horizon", async () => {
+      await fc.assert(
         fc.property(fc.integer({ min: 1, max: 30 }), fc.integer({ min: 1, max: 30 }), fc.integer({ min: 1, max: 20 }), (water, rice, horizon) => {
           const random = layerOf({ water, rice }, layer.draws, { direct: layer.direct, converters: layer.converters });
           const none = bestEndurance(random, DRY, { at: AT });
@@ -257,8 +257,8 @@ describe("the laws of bestEndurance", () => {
   // The factors are multiples of 1/8, so the exact rationals stay small and each case is fast.
   const factors = fc.array(fc.integer({ min: 0, max: 16 }).map((n) => n / 8), { minLength: SAMPLE_ENDURANCE.stores.length, maxLength: SAMPLE_ENDURANCE.stores.length });
 
-  it("keeps the takes under the stocks, gives the first floor of jointDays, and is not worse than enduranceOf for the first level", () => {
-    fc.assert(
+  it("keeps the takes under the stocks, gives the first floor of jointDays, and is not worse than enduranceOf for the first level", async () => {
+    await fc.assert(
       fc.property(factors, (scale) => {
         const layer: EnduranceLayer = { ...SAMPLE_ENDURANCE, stores: SAMPLE_ENDURANCE.stores.map((store, at) => ({ ...store, amount: store.amount * (scale[at] ?? 1) })) };
         const best = bestEndurance(layer, storm, { at: AT });

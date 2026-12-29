@@ -1,6 +1,6 @@
 import { sendChance, type Placement } from "@mark1russell7/algebra/availability";
 import { STACK_SCHEMA, type Part, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { worksChance } from "./chance.ts";
 import { RISK_SCHEMA, type Chance, type DelayPoint, type RiskLayer } from "./layer.ts";
@@ -91,8 +91,8 @@ function valueOf(spec: Spec, within: number | undefined): number {
 }
 
 describe("the equivalence with algebra/availability", () => {
-  it("gives the chance that the count of copies or more sends, with no limit of time", () => {
-    fc.assert(
+  it("gives the chance that the count of copies or more sends, with no limit of time", async () => {
+    await fc.assert(
       fc.property(specs, (spec) => {
         const expected = sendChance(placementOf(spec, false), { atLeast: spec.atLeast });
         expect(expected.lo).toBe(expected.hi);
@@ -102,8 +102,8 @@ describe("the equivalence with algebra/availability", () => {
     );
   });
 
-  it("gives the chance that the count of copies or more sends within each limit of time, with the waits and the delays", () => {
-    fc.assert(
+  it("gives the chance that the count of copies or more sends within each limit of time, with the waits and the delays", async () => {
+    await fc.assert(
       fc.property(specs, limits, (spec, within) => {
         expect(valueOf(spec, within)).toBeCloseTo(sendChance(placementOf(spec, true), { atLeast: spec.atLeast, within }).lo, 10);
       }),

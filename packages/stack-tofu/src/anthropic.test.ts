@@ -1,5 +1,5 @@
 import { SAMPLE_STACK } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ANTHROPIC_CODES, anthropicFaults, anthropicLayer, SAMPLE_ANTHROPIC, type AnthropicAccess, type AnthropicPieces, type AnthropicRule } from "./anthropic.ts";
 import { checkTofu } from "./check.ts";
@@ -108,10 +108,10 @@ describe("the gate of the records", () => {
     expect(new Set(ANTHROPIC_CODES).size).toBe(ANTHROPIC_CODES.length);
   });
 
-  it("gives a layer that passes the gate for each set of records with no error", () => {
+  it("gives a layer that passes the gate for each set of records with no error", async () => {
     const name = fc.constantFrom("a", "b-1", "c d", "9e");
     const names = fc.uniqueArray(name, { minLength: 1, maxLength: 4 });
-    fc.assert(
+    await fc.assert(
       fc.property(names, names, fc.array(fc.tuple(name, name, fc.boolean()), { maxLength: 6 }), (workspaces, accounts, pairs) => {
         const access: AnthropicAccess = {
           ...SAMPLE_ANTHROPIC,

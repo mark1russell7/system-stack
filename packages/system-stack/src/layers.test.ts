@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkStackLayers, readLayer, type LayerFault, type LayerParse, type StackAddOn } from "./layers.ts";
 import { SAMPLE_STACK } from "./sample.ts";
@@ -61,10 +61,10 @@ describe("checkStackLayers", () => {
     expect([first.count, second.count]).toEqual([1, 0]);
   });
 
-  it("does not change with the order of the layers and of the add-ons", () => {
+  it("does not change with the order of the layers and of the add-ons", async () => {
     const names = ["a/1", "b/1", "c/2", "notes/1"];
     const subset = fc.subarray(names).chain((kept) => fc.shuffledSubarray(kept, { minLength: kept.length }));
-    fc.assert(
+    await fc.assert(
       fc.property(subset, subset, fc.array(fc.constantFrom("alert", "phone", "nothing", "other"), { maxLength: 3 }), (layerNames, addOnNames, notes) => {
         const layersOf = (order: readonly string[]): Stack => withLayers(Object.fromEntries(order.map((name) => [name, { notes }])));
         const addOnsOf = (order: readonly string[]): StackAddOn<unknown>[] => order.map((name) => notesAddOn(name));

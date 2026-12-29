@@ -1,5 +1,5 @@
 import { checkStackLayers, joinStacks, SAMPLE_STACK, STACK_SCHEMA, type LayerPiece, type Stack, type StackFragment } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { spendAddOn } from "./add-on.ts";
 import { checkSpend } from "./check.ts";
@@ -120,8 +120,8 @@ describe("the join of a stack with spend layers", () => {
     for (const finding of join.findings) expect(finding).toMatchObject({ level: "error", code: "layer-join", layer: SPEND_SCHEMA, from: ["file-0", "file-1"] });
   });
 
-  it("gives the same records and the same faults for each split of the sample", () => {
-    fc.assert(
+  it("gives the same records and the same faults for each split of the sample", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.nat({ max: 2 }), { minLength: 1, maxLength: 12 }), fc.integer({ min: 1, max: 3 }), (owners, count) => {
         const files = fragments(owners, count);
         const before = JSON.stringify(files);

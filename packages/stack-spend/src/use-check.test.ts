@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SPEND_SCHEMA, type Limit, type Service, type SpendLayer } from "./layer.ts";
 import { USE_SOURCES, type UseOptions, type UseRead, type UseSource } from "./reads.ts";
@@ -127,8 +127,8 @@ describe("the gate on generated reads", () => {
   const amount = fc.oneof(fc.double({ min: 0, max: 20, noNaN: true }), fc.constantFrom(-1, Number.NaN, 0, 3, 10));
   const oneRead: fc.Arbitrary<UseRead> = fc.record({ part: fc.constantFrom("a", "b", "c", "d", "x"), source: fc.constantFrom(...USE_SOURCES), amount, date: fc.constantFrom(...dates) });
 
-  it("gives known codes, one fault at most for each read, and the same faults in each run", () => {
-    fc.assert(
+  it("gives known codes, one fault at most for each read, and the same faults in each run", async () => {
+    await fc.assert(
       fc.property(fc.array(oneRead, { maxLength: 12 }), fc.constantFrom(undefined, 0, 5), (reads, readDays) => {
         const faults = checkUse(stack, reads, { today, readDays });
         expect(checkUse(stack, reads, { today, readDays })).toEqual(faults);

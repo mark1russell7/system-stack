@@ -1,5 +1,5 @@
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fakeHost, type FakeHost } from "../test/fake-host.ts";
 import { HOSTS, literal, setups, VARIABLES, type Setup } from "../test/layers.ts";
@@ -31,10 +31,10 @@ describe.runIf(process.platform === "linux")("the script of a generated layer on
     fake.remove();
   });
 
-  it("changes nothing on the second apply and in the mode check, and repairs only the steps that a person changed", { timeout: 120_000 }, () => {
+  it("changes nothing on the second apply and in the mode check, and repairs only the steps that a person changed", { timeout: 120_000 }, async () => {
     let changed = 0;
     const layers = fc.constant(undefined).chain(() => setups({ place: fake.place, safe: true }));
-    fc.assert(
+    await fc.assert(
       fc.property(layers, values, ({ stack, layer }: Setup, variables) => {
         fake.clear();
         const result = setupScript(layer, stack, host);

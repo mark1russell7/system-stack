@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { TofuValue } from "./layer.ts";
 import { escapeTemplate, isForm, NAME_FORM, PATH_FORM, pathText, PROVIDER_FORM, refOf, refParts, renderValue, SOURCE_FORM, TYPE_FORM, valueUses, varOf, VERSION_FORM } from "./values.ts";
@@ -88,8 +88,8 @@ describe("escapeTemplate", () => {
     expect(literalOf(escapeTemplate("$$${a}"))).toBe("$$${a}");
   });
 
-  it("gives a template with no live sequence, and OpenTofu reads the text of the record", () => {
-    fc.assert(
+  it("gives a template with no live sequence, and OpenTofu reads the text of the record", async () => {
+    await fc.assert(
       fc.property(sharp, (text) => {
         expect(literalOf(escapeTemplate(text))).toBe(text);
       }),
@@ -203,8 +203,8 @@ describe("renderValue", () => {
     expect(JSON.stringify(renderValue(value))).toBe('{"__proto__":"$${x}"}');
   });
 
-  it("gives no live sequence for a value with no form, and OpenTofu reads the value of the record", () => {
-    fc.assert(
+  it("gives no live sequence for a value with no form, and OpenTofu reads the value of the record", async () => {
+    await fc.assert(
       fc.property(literal, (value) => {
         expect(readBack(renderValue(value))).toEqual({ value });
       }),

@@ -1,5 +1,5 @@
 import { STACK_SCHEMA, type Need, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { caseStopped } from "./endurance.ts";
 import { minimalStops } from "./shortfall.ts";
@@ -71,10 +71,10 @@ describe("stackStops", () => {
   // Up to 10 cuts. Two cuts can have one part, and a cut can be of a part that is not in the stack.
   const generatedCase = fc.tuple(generatedStack, fc.constantFrom(...IDS), fc.array(fc.constantFrom(...IDS, "not-a-part"), { maxLength: 10 }), fc.subarray(IDS));
 
-  it("equals the sets of minimalStops for each generated stack of 10 cuts or fewer", () => {
+  it("equals the sets of minimalStops for each generated stack of 10 cuts or fewer", async () => {
     let compared = 0;
     let downCut = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(generatedCase, ([generated, supply, parts, down]) => {
         const brute = bruteStops(generated, supply, parts, down);
         const stops = (cuts: readonly string[]): boolean => caseStopped({ case: "c", title: "C", cuts: cuts.map((part) => ({ part, title: "Cut", source: "s" })) }, { stack: generated, down }).has(supply);

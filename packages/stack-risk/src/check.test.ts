@@ -1,5 +1,5 @@
 import { SAMPLE_STACK, STACK_SCHEMA, stopSets, works, type Need, type Part, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkRisk, RISK_CODES, type RiskFault } from "./check.ts";
 import { RISK_SCHEMA, type RiskLayer } from "./layer.ts";
@@ -344,8 +344,8 @@ const subsets = (list: readonly string[]): string[][] => list.reduce<string[][]>
 const key = (set: readonly string[]): string => [...set].sort().join(" ");
 
 describe("the gate of generated stacks", () => {
-  it("has one stop-set fault for each smallest set of parts whose failure stops the part, and no other", () => {
-    fc.assert(
+  it("has one stop-set fault for each smallest set of parts whose failure stops the part, and no other", async () => {
+    await fc.assert(
       fc.property(caseArbitrary, ([generated, survives]) => {
         for (const part of generated.parts) {
           const root = part.id;
