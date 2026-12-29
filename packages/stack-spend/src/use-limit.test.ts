@@ -201,7 +201,14 @@ describe("the level and the forecast of a limit with a first day", () => {
 describe("the rules for generated amounts", () => {
   const cents = fc.integer({ min: 0, max: 6000 }).map((value) => value / 100);
 
-  it("give the findings of the old rules for a layer with no first day", async () => {
+  /** Each rule and its old form. Each pair has its own test, so that one test does not have the time of the three. */
+  const pairs = [
+    { name: "states", now: useStates, before: useStatesBefore },
+    { name: "forecasts", now: useForecasts, before: useForecastsBefore },
+    { name: "findings", now: checkUse, before: checkUseBefore },
+  ];
+
+  it.each(pairs)("give the $name of the old rules for a layer with no first day", async ({ now, before }) => {
     const limit = fc.record({ kind: fc.constantFrom(...LIMIT_KINDS), amount: fc.oneof(cents, fc.constant(0)), recharge: fc.option(fc.boolean(), { nil: undefined }), stop: fc.constantFrom(undefined, "x", "y") });
     const service = fc.record({ part: fc.constantFrom("a", "b", "c"), billing: fc.constantFrom("free", "fixed", "metered", "metered", "metered"), limits: fc.array(limit, { maxLength: 4 }), allowance: fc.option(cents, { nil: undefined }) });
     const read = fc.record({
@@ -215,9 +222,7 @@ describe("the rules for generated amounts", () => {
     await fc.assert(
       fc.property(fc.array(service, { maxLength: 4 }), fc.array(read, { maxLength: 12 }), options, (services, reads, one) => {
         const record = layer(...(services as Service[]));
-        expect(useStates(record, reads, one)).toEqual(useStatesBefore(record, reads, one));
-        expect(useForecasts(record, reads, one)).toEqual(useForecastsBefore(record, reads, one));
-        expect(checkUse(record, reads, one)).toEqual(checkUseBefore(record, reads, one));
+        expect(now(record, reads, one)).toEqual(before(record, reads, one));
       }),
       { seed: 20261228, numRuns: 400 },
     );
