@@ -114,7 +114,7 @@ function droppedRuns(code: string, lang: "ts" | "tsx" = "ts"): string[] {
     const id = fn.type === "FunctionDeclaration" ? fn["id"] : parent.type === "VariableDeclarator" ? parent["id"] : undefined;
     const name = nameOf(id);
     // The callers of an exported function are in other files, so this file cannot show that they wait
-    const exported = [parent, parents.get(parents.get(parent) ?? parent)].some((node) => node?.type === "ExportNamedDeclaration");
+    const exported = [parent, parents.get(parents.get(parent) ?? parent)].some((node) => node?.type === "ExportNamedDeclaration" || node?.type === "ExportDefaultDeclaration");
     if (name === undefined || exported) return void dropped.add(fn);
     for (const use of nodes) {
       const user = parents.get(use);
@@ -171,6 +171,7 @@ describe("droppedRuns", () => {
     ["an async function in forEach", `it("a", () => {\nps.forEach(async (p) => { await fc.assert(p); });\n});`, "5: ps.forEach(async (p) => { await fc.assert(p); });"],
     ["a helper that a test does not wait for", `async function holds() { await fc.assert(p); }\nit("a", () => {\nholds();\n});`, "6: holds();"],
     ["an exported helper", `export const holds = async () => { await fc.assert(p); };`, "4: export const holds = async () => { await fc.assert(p); };"],
+    ["a default export of a helper", `export default async function holds() { await fc.assert(p); }`, "4: export default async function holds() { await fc.assert(p); }"],
   ])("finds %s", (_, body, line) => {
     expect(read(body)).toEqual([line]);
   });
