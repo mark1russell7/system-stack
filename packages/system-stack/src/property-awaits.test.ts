@@ -17,9 +17,11 @@ interface Node {
 }
 
 /** The members of `fast-check` that run a property or an arbitrary, and that give a promise. */
-const FAST_CHECK_RUNS = new Set(["assert", "sample", "statistics"]);
+const FAST_CHECK_RUNS = new Set(["assert", "sample", "statistics", "asyncModelRun", "scheduledModelRun"]);
 /** The functions of `rigor-testkit` that call `fc.assert`. */
-const TESTKIT_RUNS = new Set(["runModel", "runModelAsync", "checkRelations"]);
+const TESTKIT_RUNS = new Set(["runModel", "runModelAsync", "checkRelations", "checkRelationsAsync"]);
+/** The functions of `fast-check` that wait for the promise of their last argument, the predicate. */
+const PROPERTIES = new Set(["property", "asyncProperty"]);
 /** Vitest waits for the promise of a function that a test gives to one of these. */
 const VITEST_WAITS = new Set(["it", "test", "beforeAll", "beforeEach", "afterAll", "afterEach"]);
 /** These nodes give the value of the node in them. */
@@ -55,22 +57,36 @@ function droppedRuns(code: string): string[] {
   };
   visit(parseAst(code, { lang: "ts" }) as unknown as Node);
 
-  // The names that this file gives to the module `fast-check` and to each function that runs a property
-  const modules = new Set<string>();
+  // The names that this file gives to each function that runs a property, and to each module with the runs that it can have
+  const modules = new Map<string, ReadonlySet<string>>();
   const runs = new Set<string>();
+  const properties = new Set<string>();
   for (const node of nodes.filter(({ type }) => type === "ImportDeclaration")) {
     const from = (node["source"] as unknown as { value: string }).value;
     for (const specifier of node["specifiers"] as Node[]) {
       const local = nameOf(specifier["local"])!;
       const imported = nameOf(specifier["imported"]);
-      if (imported === undefined) from === "fast-check" && modules.add(local);
-      else if ((from === "fast-check" ? FAST_CHECK_RUNS : TESTKIT_RUNS).has(imported)) runs.add(local);
+      const known = from === "fast-check" ? FAST_CHECK_RUNS : TESTKIT_RUNS;
+      if (imported === undefined) modules.set(local, known);
+      else if (known.has(imported)) runs.add(local);
+      else if (from === "fast-check" && PROPERTIES.has(imported)) properties.add(local);
     }
   }
   const isRun = ({ type, callee }: Node): boolean => {
     if (type !== "CallExpression" || !isNode(callee)) return false;
     if (callee.type !== "MemberExpression") return runs.has(nameOf(callee) ?? "");
-    return modules.has(nameOf(callee["object"]) ?? "") && FAST_CHECK_RUNS.has(nameOf(callee["property"]) ?? "");
+    return modules.get(nameOf(callee["object"]) ?? "")?.has(nameOf(callee["property"]) ?? "") ?? false;
+  };
+  /** Vitest or a property waits for the promise of a function that is an argument of this call. */
+  const waits = (call: Node, fn: Node): boolean => {
+    const callee = call["callee"];
+    if (call.type !== "CallExpression" || !isNode(callee) || callee === fn) return false;
+    if (VITEST_WAITS.has(rootOf(callee) ?? "")) return true;
+    const isProperty =
+      callee.type === "MemberExpression"
+        ? modules.get(nameOf(callee["object"]) ?? "") === FAST_CHECK_RUNS && PROPERTIES.has(nameOf(callee["property"]) ?? "")
+        : properties.has(nameOf(callee) ?? "");
+    return isProperty && (call["arguments"] as Node[]).at(-1) === fn;
   };
 
   const dropped = new Set<Node>();
@@ -94,11 +110,7 @@ function droppedRuns(code: string): string[] {
   const followFunction = (fn: Node | undefined): void => {
     const parent = fn && parents.get(fn);
     if (fn === undefined || parent === undefined) return;
-    const waits = (call: Node): boolean => {
-      const root = call.type === "CallExpression" ? rootOf(call["callee"]) : undefined;
-      return root !== undefined && (VITEST_WAITS.has(root) || modules.has(root));
-    };
-    if (waits(parent)) return;
+    if (waits(parent, fn)) return;
     const id = fn.type === "FunctionDeclaration" ? fn["id"] : parent.type === "VariableDeclarator" ? parent["id"] : undefined;
     const name = nameOf(id);
     // The callers of an exported function are in other files, so this file cannot show that they wait
@@ -108,7 +120,7 @@ function droppedRuns(code: string): string[] {
       const user = parents.get(use);
       if (use === id || nameOf(use) !== name || user === undefined) continue;
       if (user.type === "CallExpression" && user["callee"] === use) follow(user);
-      else if (!waits(user)) dropped.add(use);
+      else if (!waits(user, use)) dropped.add(use);
     }
   };
   for (const node of nodes) if (isRun(node)) follow(node);
@@ -122,9 +134,9 @@ function droppedRuns(code: string): string[] {
 
 describe("the property tests wait for their result", () => {
   const packages = join(import.meta.dirname, "../..");
-  const files = globSync("*/{src,test,bench,scripts}/**/*.{ts,tsx}", { cwd: packages })
+  const files = globSync("*/**/*.{ts,tsx}", { cwd: packages, exclude: ["**/node_modules", "*/{build,dist}"] })
     .map((file) => file.replaceAll("\\", "/"))
-    .filter((file) => /from "(fast-check|@mark1russell7\/rigor-testkit\/[a-z-]+)"/.test(readFileSync(join(packages, file), "utf8")))
+    .filter((file) => /from "(fast-check|@mark1russell7\/rigor-testkit[a-z\/-]*)"/.test(readFileSync(join(packages, file), "utf8")))
     .sort();
 
   it("reads the test files of each package", () => {
@@ -137,26 +149,28 @@ describe("the property tests wait for their result", () => {
 });
 
 describe("droppedRuns", () => {
-  const read = (body: string): string[] => droppedRuns(`import * as fc from "fast-check";\nimport { runModel as model } from "./model.js";\n${body}`);
+  const read = (body: string): string[] => droppedRuns(`import * as fc from "fast-check";\nimport { runModel as model } from "./model.js";\nimport * as kit from "./model.js";\n${body}`);
 
   it.each([
     ["a run that the test waits for", `it("a", async () => { await fc.assert(p); });`],
     ["a run that the test returns", `it("a", () => fc.assert(p));`],
     ["a run in a loop", `it.each(rows)("a", async () => { for (const p of ps) await fc.assert(p); });`],
     ["a helper that each test waits for", `const holds = async () => { await model<S, M>({}); };\nit("a", async () => { await holds(); });\nit("b", holds);`],
-    ["a run in a property", `it("a", async () => { await fc.assert(fc.property(x, async () => { await model({}); })); });`],
+    ["a run in a predicate", `it("a", async () => { await fc.assert(fc.property(x, async () => { await model({}); })); });`],
   ])("accepts %s", (_, body) => {
     expect(read(body)).toEqual([]);
   });
 
   it.each([
-    ["a run with no await", `it("a", () => {\nfc.assert(p);\n});`, "4: fc.assert(p);"],
-    ["a run with void", `it("a", async () => {\nvoid fc.assert(p);\n});`, "4: void fc.assert(p);"],
-    ["a sample with no await", `it("a", () => {\nconst xs = fc.sample(p);\n});`, "4: const xs = fc.sample(p);"],
-    ["a model with no await", `it("a", () => {\nmodel<S, M>({});\n});`, "4: model<S, M>({});"],
-    ["an async function in forEach", `it("a", () => {\nps.forEach(async (p) => { await fc.assert(p); });\n});`, "4: ps.forEach(async (p) => { await fc.assert(p); });"],
-    ["a helper that a test does not wait for", `async function holds() { await fc.assert(p); }\nit("a", () => {\nholds();\n});`, "5: holds();"],
-    ["an exported helper", `export const holds = async () => { await fc.assert(p); };`, "3: export const holds = async () => { await fc.assert(p); };"],
+    ["a run with no await", `it("a", () => {\nfc.assert(p);\n});`, "5: fc.assert(p);"],
+    ["a run with void", `it("a", async () => {\nvoid fc.assert(p);\n});`, "5: void fc.assert(p);"],
+    ["a run of a module of helpers", `it("a", () => {\nkit.checkRelationsAsync(f, [], x);\n});`, "5: kit.checkRelationsAsync(f, [], x);"],
+    ["a run in the function of an arbitrary", `it("a", async () => {\nawait fc.assert(fc.property(x.map(async () => { await fc.assert(p); }), q));\n});`, "5: await fc.assert(fc.property(x.map(async () => { await fc.assert(p); }), q));"],
+    ["a sample with no await", `it("a", () => {\nconst xs = fc.sample(p);\n});`, "5: const xs = fc.sample(p);"],
+    ["a model with no await", `it("a", () => {\nmodel<S, M>({});\n});`, "5: model<S, M>({});"],
+    ["an async function in forEach", `it("a", () => {\nps.forEach(async (p) => { await fc.assert(p); });\n});`, "5: ps.forEach(async (p) => { await fc.assert(p); });"],
+    ["a helper that a test does not wait for", `async function holds() { await fc.assert(p); }\nit("a", () => {\nholds();\n});`, "6: holds();"],
+    ["an exported helper", `export const holds = async () => { await fc.assert(p); };`, "4: export const holds = async () => { await fc.assert(p); };"],
   ])("finds %s", (_, body, line) => {
     expect(read(body)).toEqual([line]);
   });
