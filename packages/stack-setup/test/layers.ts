@@ -1,7 +1,7 @@
 // The generators of the property tests: a stack with parts and needs, a setup layer for it with no error, and faults that break such a layer.
 // Each generator gives plain data, so a failed property shows the smallest stack and layer that break it.
 import { STACK_SCHEMA, type Need, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { SETUP_SCHEMA, type Instance, type Profile, type SetupCode, type SetupLayer, type SetupText, type Step, type Template } from "../src/index.ts";
 
 /** A stack and a setup layer for it. */

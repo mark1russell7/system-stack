@@ -1,5 +1,5 @@
 import { SAMPLE_STACK, STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkRisk } from "./check.ts";
@@ -164,8 +164,8 @@ describe("the laws of the order", () => {
     return sum;
   }
 
-  it("takes the path with the largest chance given the failure of the paths before it, equal to a count of each state", () => {
-    fc.assert(
+  it("takes the path with the largest chance given the failure of the paths before it, equal to a count of each state", async () => {
+    await fc.assert(
       fc.property(arbitrary, ({ works, paths, down }) => {
         const { layer, stack } = flat(
           Object.fromEntries(PARTS.map((id, at) => [id, works[at] ?? 1])),
@@ -194,8 +194,8 @@ describe("the laws of the order", () => {
     );
   });
 
-  it("does not change with the sequence of the records", () => {
-    fc.assert(
+  it("does not change with the sequence of the records", async () => {
+    await fc.assert(
       fc.property(arbitrary, ({ works, paths, down }) => {
         const { layer, stack } = flat(Object.fromEntries(PARTS.map((id, at) => [id, works[at] ?? 1])), paths.map((entry, at) => path(`p${String(at)}`, entry.needs, { delay: [{ within: entry.seconds, chance: entry.inTime }] })));
         const turned = { ...layer, paths: [...(layer.paths ?? [])].reverse() };

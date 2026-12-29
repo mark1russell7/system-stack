@@ -1,5 +1,5 @@
 import { STACK_SCHEMA, type CaseCuts, type Part, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RiskLayer } from "./layer.ts";
 
@@ -58,10 +58,10 @@ describe("chanceMemo", () => {
     expect(calls.count).toBe(3);
   });
 
-  it("gives the result of the call with no memo, to the last digit", () => {
+  it("gives the result of the call with no memo, to the last digit", async () => {
     const parts = ["b", "c", "d", "e", "f", "g"];
     const cases = fc.array(fc.subarray(parts, { minLength: 1 }).map((cut) => storm(...cut)), { minLength: 1, maxLength: 6 });
-    fc.assert(
+    await fc.assert(
       fc.property(cases, fc.boolean(), (list, interval) => {
         const memo = chanceMemo(layer, home);
         for (const item of list) {

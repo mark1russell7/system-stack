@@ -1,5 +1,5 @@
 import { STACK_SCHEMA, type CaseCuts, type Part, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { caseChances, worksChance, worstCase, type CaseChance, type WorksChance } from "./chance.ts";
 import { checkRisk, type RiskFault } from "./check.ts";
@@ -64,9 +64,9 @@ describe("caseChances", () => {
     expect(() => caseChances(layer, small, "a", [shared("bad", ["d", 0.5, 1.5])])).toThrow(RangeError);
   });
 
-  it("never gives a larger chance when a case cuts one more part", () => {
+  it("never gives a larger chance when a case cuts one more part", async () => {
     const ids = ["b", "c", "d"];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.subarray(ids), fc.constantFrom(...ids), fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: 3, maxLength: 3 }), (cut, more, works) => {
         const records = risk({ chances: ids.map((part, at) => ({ part, works: works[at] ?? 1 })) });
         const [fewer, larger] = caseChances(records, small, "a", [storm(...cut), storm(...cut, more)]);

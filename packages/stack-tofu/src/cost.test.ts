@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   accountKey,
@@ -156,8 +156,8 @@ describe("the planned cost, for each layer", () => {
     items.map((item, at) => thing(`r${String(at)}`, item.cost, item.provider === undefined ? {} : item.provider === "other" ? { type: "other_thing" } : { provider: item.provider }));
   const accountOf = (provider: string | undefined): string => (provider === undefined ? "account" : provider === "other" ? "account-other" : "account-west");
 
-  it("is the sum of the known costs of the resources of each account", () => {
-    fc.assert(
+  it("is the sum of the known costs of the resources of each account", async () => {
+    await fc.assert(
       fc.property(records, (items) => {
         const expected = new Map<string, { planned: number; unknown: number }>();
         for (const item of items) {
@@ -172,8 +172,8 @@ describe("the planned cost, for each layer", () => {
     );
   });
 
-  it("is over only when the planned cost is more than the hard limit", () => {
-    fc.assert(
+  it("is over only when the planned cost is more than the hard limit", async () => {
+    await fc.assert(
       fc.property(records, fc.integer({ min: 0, max: 3000 }), (items, hardLimit) => {
         for (const state of accountStates(layer(...resources(items)), [limit(hardLimit), limit(hardLimit, "account-west"), limit(hardLimit, "account-other")])) {
           expect(state.over).toBe(state.planned > hardLimit);

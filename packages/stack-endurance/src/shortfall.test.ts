@@ -1,5 +1,5 @@
 import type { CutBound, Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { enduranceOf } from "./endurance.ts";
 import { ENDURANCE_SCHEMA, type CaseCuts, type EnduranceLayer, type Survival } from "./layer.ts";
@@ -49,9 +49,9 @@ describe("the survival curve", () => {
     expect(tailDays(ROAD, 0, 100)).toBeCloseTo(tailDays(ROAD, 0), 12);
   });
 
-  it("adds the tail of two intervals to the tail of their union", () => {
+  it("adds the tail of two intervals to the tail of their union", async () => {
     const time = fc.double({ min: 0, max: 12, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(time, time, time, (a, b, c) => {
         const [x, y, z] = [a, b, c].sort((p, q) => p - q) as [number, number, number];
         expect(tailDays(ROAD, x, y) + tailDays(ROAD, y, z)).toBeCloseTo(tailDays(ROAD, x, z), 10);
@@ -66,8 +66,8 @@ describe("the survival curve", () => {
     expect(survivalQuantile([[0, 1], [5, 0.5]], 0.1)).toBe(Infinity);
   });
 
-  it("has a tail that falls by the chance at each time", () => {
-    fc.assert(
+  it("has a tail that falls by the chance at each time", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 9.9, noNaN: true }), (from) => {
         const step = 1e-4;
         const slope = (tailDays(ROAD, from) - tailDays(ROAD, from + step)) / step;
@@ -341,13 +341,13 @@ describe("the chances of a stop at one time (StopRebuild.chancesWith)", () => {
   const feeds = Array.from({ length: 13 }, (_, index) => `feed-${String(index)}`);
   const feedCuts = feeds.map((part) => ({ part, title: "Feed", duration: GRID, source: "s" }));
 
-  it("are the chances of the curves of curvesWith, also for other curves of the cuts", () => {
+  it("are the chances of the curves of curvesWith, also for other curves of the cuts", async () => {
     // The minimal sets are {main} and {grid, road}, so the cuts make two groups.
     const rebuild = stopRebuild(storm, DRINK, { stack: stackOf([{ any: ["grid", "road"] }], []) });
     expect(rebuild?.used.length).toBe(3);
     const chance = fc.double({ min: 0, max: 1, noNaN: true });
     const drawn = fc.tuple(chance, chance, fc.double({ min: 0.1, max: 9, noNaN: true })).map(([a, b, last]): Survival => [[0, 1], [last / 3, Math.max(a, b)], [last / 2, Math.min(a, b)], [last, 0]]);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(drawn, { minLength: 3, maxLength: 3 }), fc.double({ min: 0, max: 10, noNaN: true }), (curves, time) => {
         const stop = rebuild?.curvesWith(curves);
         const chancesAt = rebuild?.chancesWith(curves);
@@ -429,8 +429,8 @@ describe("independentStop", () => {
     return reads;
   };
 
-  it("lies within the tolerance of the exact chance for each curve and set", () => {
-    fc.assert(
+  it("lies within the tolerance of the exact chance for each curve and set", async () => {
+    await fc.assert(
       fc.property(curvesAndSets, ({ curves, sets }) => {
         if (sets.length === 0) return;
         const independent = independentStop(curves, sets) ?? [];
@@ -448,8 +448,8 @@ describe("independentStop", () => {
     );
   }, 30_000);
 
-  it("lies between the chance of one set and upperStop, for each curve and set", () => {
-    fc.assert(
+  it("lies between the chance of one set and upperStop, for each curve and set", async () => {
+    await fc.assert(
       fc.property(curvesAndSets, ({ curves, sets }) => {
         if (sets.length === 0) return;
         const upper = upperStop(curves, sets);
@@ -493,8 +493,8 @@ describe("independentStop", () => {
     expect(curveFault(independentStop(Array.from({ length: 13 }, () => GRID), [[0], [12]]) ?? [])).toBeUndefined();
   });
 
-  it("past 12 cuts, lies within the tolerance of the exact chance for each curve and set", () => {
-    fc.assert(
+  it("past 12 cuts, lies within the tolerance of the exact chance for each curve and set", async () => {
+    await fc.assert(
       fc.property(fc.array(curve, { minLength: 13, maxLength: 13 }), fc.array(fc.integer({ min: 1, max: (1 << 13) - 1 }), { minLength: 1, maxLength: 5 }), (curves, rawMasks) => {
         // The set of all cuts puts each cut in a set, so the 13 cuts are past MINIMAL_STOP_CUTS.
         const masks = [...new Set([...rawMasks, (1 << 13) - 1])];
@@ -604,8 +604,8 @@ describe("longestStop", () => {
       return out;
     });
 
-  it("gives at each time the largest chance of the curves, and a curve that the gate passes", () => {
-    fc.assert(
+  it("gives at each time the largest chance of the curves, and a curve that the gate passes", async () => {
+    await fc.assert(
       fc.property(fc.array(curve, { minLength: 1, maxLength: 4 }), fc.double({ min: 0, max: 30, noNaN: true }), (curves, days) => {
         const longest = longestStop(curves);
         expect(survivalAt(longest, days)).toBeCloseTo(Math.max(...curves.map((item) => survivalAt(item, days))), 9);

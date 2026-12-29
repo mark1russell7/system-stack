@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { enduranceOf } from "./endurance.ts";
 import { fitTries, largestFit, TOLERANCE } from "./fit.ts";
@@ -31,8 +31,8 @@ describe("largestFit", () => {
     expect(fitTries.count).toBeLessThanOrEqual(5);
   });
 
-  it("finds the zero of a shortfall that is linear in parts, for each zero and slope", () => {
-    fc.assert(
+  it("finds the zero of a shortfall that is linear in parts, for each zero and slope", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.01, max: 0.99, noNaN: true }), fc.double({ min: 0.01, max: 100, noNaN: true }), (part, slope) => {
         const zero = 50 * part;
         // Two pieces: a slow slope to 1.2 times the zero, then a slope 10 times faster.
@@ -98,8 +98,8 @@ function twoWayLayer(fuel: number, per: number, bulk: number, spare: number): En
 }
 
 describe("a shared chain and a second way", () => {
-  it("gives the exact days, fuel / 2 + spare, for each amount", () => {
-    fc.assert(
+  it("gives the exact days, fuel / 2 + spare, for each amount", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.1, max: 100, noNaN: true }),
         fc.constantFrom(1, 3, 7, 0.1, 1 / 3),

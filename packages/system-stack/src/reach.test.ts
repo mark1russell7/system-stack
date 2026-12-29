@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SYSTEM_LAYERS, SYSTEM_REACH } from "./catalog.ts";
 import { holdKnown, KNOWN_SCHEMA } from "./known.ts";
@@ -100,9 +100,9 @@ describe("checkReach", () => {
     expect(gaps(value, [{ kind: "host", reaches: ["power"] }])).toEqual(["error h2 power", "error h1 power"]);
   });
 
-  it("removes the fault of a layer when a needed part of that layer comes, and adds no other fault", () => {
+  it("removes the fault of a layer when a needed part of that layer comes, and adds no other fault", async () => {
     const kinds = ["power", "site", "network", "resolver"];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.subarray(kinds), fc.constantFrom(...kinds), (present, added) => {
         const parts: Part[] = present.map((kind) => ({ id: `p-${kind}`, kind }));
         const rules = [{ kind: "host", reaches: kinds }];

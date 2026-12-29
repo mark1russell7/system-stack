@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { needParts, STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { checkSetup, type SetupCode } from "./check.ts";
@@ -252,8 +252,8 @@ function words(line: string): string[] {
 }
 
 describe("the configuration file of a generated layer", () => {
-  it("gives each record one time, and each need names a resource before it", () => {
-    fc.assert(
+  it("gives each record one time, and each need names a resource before it", async () => {
+    await fc.assert(
       fc.property(windowsSetup, ({ stack, layer }) => {
         expect(errors({ ...layer, profiles: layer.profiles.map((profile) => ({ ...profile, part: HOST })) })).toEqual([]);
         const read = resources(layer, stack);
@@ -276,8 +276,8 @@ describe("the configuration file of a generated layer", () => {
     );
   });
 
-  it("holds the needs of the parts: each resource comes after all the resources of a needed profile", () => {
-    fc.assert(
+  it("holds the needs of the parts: each resource comes after all the resources of a needed profile", async () => {
+    await fc.assert(
       fc.property(windowsSetup, ({ stack, layer }) => {
         const read = resources(layer, stack);
         const needs = new Map(read.map((item) => [item.id, item.dependsOn ?? []]));
@@ -309,8 +309,8 @@ describe("the Git commands of the file, with a real Git", () => {
     rmSync(home, { recursive: true, force: true });
   });
 
-  it("set the value of the record, and then the test passes", { timeout: 60_000 }, () => {
-    fc.assert(
+  it("set the value of the record, and then the test passes", { timeout: 60_000 }, async () => {
+    await fc.assert(
       fc.property(fc.tuple(word, fc.option(value.filter((text) => text !== ""), { nil: undefined }), word), value, value, ([section, middle, key], text, old) => {
         const name = middle === undefined ? `${section}.${key}` : `${section}.${middle}.${key}`;
         const code = resources(layerWith({ kind: "git", id: "git", settings: { [name]: text } }))[0]?.settings;

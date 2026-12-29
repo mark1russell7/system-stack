@@ -1,5 +1,5 @@
 import { STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkSpend } from "./check.ts";
 import { SPEND_SCHEMA, type Limit, type Service, type SpendLayer } from "./layer.ts";
@@ -183,14 +183,14 @@ describe("the programs of the forecast", () => {
     for (const program of [GROSS_USED, LAST_DAY, BASE_DAY, BASE_GROSS, USE_RATE, MONTH_END, LIMIT_DAY, LIMIT_IN_MONTH]) expect(evaluateService(program, tree, "a").ok).toBe(false);
   });
 
-  it("give the same values as the function, for generated reads", () => {
+  it("give the same values as the function, for generated reads", async () => {
     const service = capped("a", 20, 3);
     const oneRead = fc.record({
       day: fc.integer({ min: 1, max: 16 }),
       amount: fc.double({ min: 0, max: 30, noNaN: true }),
       gross: fc.option(fc.double({ min: 0, max: 40, noNaN: true }), { nil: undefined }),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(oneRead, { maxLength: 6 }), (list) => {
         const reads = list.map((one) => on(one.day, one.amount, one.gross));
         const tree = useSpace(layer(service), reads, { today });
@@ -218,8 +218,8 @@ describe("the programs of the forecast", () => {
 describe("the forecast and the limit", () => {
   const amounts = fc.array(fc.record({ day: fc.integer({ min: 1, max: 30 }), gross: fc.integer({ min: 0, max: 400 }) }), { minLength: 1, maxLength: 6 });
 
-  it("agrees with the cost of each day at the rate of the reads", () => {
-    fc.assert(
+  it("agrees with the cost of each day at the rate of the reads", async () => {
+    await fc.assert(
       fc.property(amounts, fc.integer({ min: 1, max: 300 }), fc.integer({ min: 0, max: 100 }), fc.integer({ min: 1, max: 10 }), (points, limit, allowance, rateDays) => {
         const reads = points.map((point) => on(point.day, Math.max(0, point.gross - allowance), point.gross));
         const forecast = useForecasts(layer(capped("a", limit, allowance)), reads, { today: "2026-11-30", rateDays })[0];
@@ -241,8 +241,8 @@ describe("the forecast and the limit", () => {
     );
   });
 
-  it("does not come later when the newest read shows more use", () => {
-    fc.assert(
+  it("does not come later when the newest read shows more use", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 100 }), fc.integer({ min: 0, max: 100 }), fc.integer({ min: 1, max: 29 }), (amount, more, day) => {
         const date = (reads: readonly UseRead[]): string => forecastOf(capped("a", 250), reads)?.limitDate ?? "2026-12-01";
         const less = [on(day, amount)];

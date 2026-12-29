@@ -1,5 +1,5 @@
 import { SAMPLE_STACK, STACK_SCHEMA, type Part, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkFeeds, FEED_CODES, type FeedFault } from "./check.ts";
 import { FEED_SCHEMA, type Feed, type FeedLayer, type FeedRead } from "./layer.ts";
@@ -197,8 +197,8 @@ describe("checkFeeds", () => {
       .map((list) => stack({ id: "scope", kind: "repository" }, ...list.map((part, index): Part => ({ id: `p${String(index)}`, kind: part.kind, ...(part.scoped ? { needs: ["scope"] } : {}) }))));
     const arbitraryFeed = fc.record({ kinds: fc.subarray(kinds, { minLength: 1 }), scoped: fc.boolean() }).map(({ kinds: list, scoped }): Feed => ({ id: "f", kinds: list, days: 0, ...(scoped ? { scope: "scope" } : {}) }));
 
-    it("passes for a read that shows each part of the cover of the feed", () => {
-      fc.assert(
+    it("passes for a read that shows each part of the cover of the feed", async () => {
+      await fc.assert(
         fc.property(arbitraryStack, arbitraryFeed, (parts, feed) => {
           const keys = feedCover(feed, parts).map((part) => part.id);
           expect(checkFeeds(layer({ feeds: [feed] }), parts, { today, reads: [read(keys, today, "f")] })).toEqual([]);
@@ -206,8 +206,8 @@ describe("checkFeeds", () => {
       );
     });
 
-    it("gives one fault for each part of the cover that the read leaves out, and for each new name", () => {
-      fc.assert(
+    it("gives one fault for each part of the cover that the read leaves out, and for each new name", async () => {
+      await fc.assert(
         fc.property(arbitraryStack, arbitraryFeed, fc.nat(), fc.nat({ max: 3 }), (parts, feed, cut, added) => {
           const keys = feedCover(feed, parts).map((part) => part.id);
           const out = keys.filter((_, index) => index % (cut + 2) === 0);
@@ -220,8 +220,8 @@ describe("checkFeeds", () => {
       );
     });
 
-    it("gives the same faults for each sequence of the reads of different dates", () => {
-      fc.assert(
+    it("gives the same faults for each sequence of the reads of different dates", async () => {
+      await fc.assert(
         fc.property(fc.shuffledSubarray([read(["token"], "2026-11-15"), read(["token", "key", "x"], "2026-11-16"), read(["token", "key"], "2026-11-18")], { minLength: 3, maxLength: 3 }), (reads) => {
           expect(check(layer({ feeds: [secrets] }), reads)).toEqual([]);
         }),

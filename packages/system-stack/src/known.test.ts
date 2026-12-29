@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Fault } from "./check.ts";
 import { holdKnown, KNOWN_SCHEMA, type KnownFault } from "./known.ts";
@@ -86,10 +86,10 @@ describe("holdKnown", () => {
     expect({ faults, list }).toEqual(copy);
   });
 
-  it("holds each law over random faults and known faults", () => {
+  it("holds each law over random faults and known faults", async () => {
     const key = fc.record({ code: fc.constantFrom("x", "y"), at: fc.constantFrom("a", "b", "c") });
     const day = fc.constantFrom("2026-11-17", "2026-11-18", "2026-11-19", "bad");
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(fc.record({ key, level: fc.constantFrom("error" as const, "warning" as const) }), { maxLength: 6 }),
         fc.array(fc.record({ key, until: day }), { maxLength: 6 }),

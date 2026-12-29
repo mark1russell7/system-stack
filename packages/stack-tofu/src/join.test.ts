@@ -1,5 +1,5 @@
 import { checkStackLayers, joinStacks, SAMPLE_STACK, STACK_SCHEMA, type LayerPiece, type Stack, type StackFragment } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { tofuAddOn } from "./add-on.ts";
 import { checkTofu } from "./check.ts";
@@ -108,10 +108,10 @@ describe("the join of a stack with OpenTofu layers", () => {
     for (const finding of join.findings) expect(finding).toMatchObject({ level: "error", code: "layer-join", layer: TOFU_SCHEMA, from: ["file-0", "file-1"] });
   });
 
-  it("gives the same records, the same faults and the same document of OpenTofu for each split of the sample", () => {
+  it("gives the same records, the same faults and the same document of OpenTofu for each split of the sample", async () => {
     const whole = generateTofu(SAMPLE_TOFU, SAMPLE_STACK, options);
     if (!whole.ok) throw new Error(JSON.stringify(whole.faults));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.nat({ max: 2 }), { minLength: 1, maxLength: 12 }), fc.integer({ min: 1, max: 3 }), (owners, count) => {
         const split = fragments(owners, count);
         const before = JSON.stringify(split);

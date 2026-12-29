@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { caseStopped, enduranceOf, storeAmounts } from "./endurance.ts";
 import { jointDays } from "./joint.ts";
@@ -298,15 +298,15 @@ describe("the laws of jointDays", () => {
     for (const [resource, taken] of total) expect(taken, resource).toBeLessThanOrEqual((stock.get(resource) ?? 0) * (1 + 1e-12));
   }
 
-  it("keeps the joint days under the days alone, and the takes under the stocks, in the storm of the sample", () => {
-    fc.assert(fc.property(parts(SAMPLE_ENDURANCE.stores.length), (factors) => laws(scaled(SAMPLE_ENDURANCE, factors), storm)), LAWS);
+  it("keeps the joint days under the days alone, and the takes under the stocks, in the storm of the sample", async () => {
+    await fc.assert(fc.property(parts(SAMPLE_ENDURANCE.stores.length), (factors) => laws(scaled(SAMPLE_ENDURANCE, factors), storm)), LAWS);
   });
 
-  it("keeps the joint days under the days alone, and the takes under the stocks, with the cook", () => {
-    fc.assert(fc.property(parts(POT.stores.length), (factors) => laws(scaled(POT, factors), DRY)), LAWS);
+  it("keeps the joint days under the days alone, and the takes under the stocks, with the cook", async () => {
+    await fc.assert(fc.property(parts(POT.stores.length), (factors) => laws(scaled(POT, factors), DRY)), LAWS);
   });
 
-  it("gives the days of enduranceOf to a set of one draw that alone takes its inputs", () => {
+  it("gives the days of enduranceOf to a set of one draw that alone takes its inputs", async () => {
     // Each way of the draw has its own resources, so the take order is the best share. A higher draw takes only its own resource.
     const half = fc.integer({ min: 1, max: 8 }).map((n) => n / 2);
     const quarter = fc.integer({ min: 1, max: 8 }).map((n) => n / 4);
@@ -319,7 +319,7 @@ describe("the laws of jointDays", () => {
       perDay: fc.integer({ min: 1, max: 5 }),
       other: amount,
     });
-    fc.assert(
+    await fc.assert(
       fc.property(shape, (spec) => {
         const stores: Store[] = [{ id: "other", resource: "other", amount: spec.other }];
         const direct: DirectUse[] = [{ resource: "other", need: "drink", amount: 1 }];

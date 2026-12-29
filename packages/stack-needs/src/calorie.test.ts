@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_LEVELS, CALORIE_SEXES, calorieChange, calorieNeed, calorieRow, calorieRowOf, type ActivityLevel, type CalorieRow, type CalorieSex, type Person } from "./calorie.ts";
 import { CALORIE_CHAIN, DGA_CALORIES, NASEM_INFANT_CALORIES } from "./data.ts";
@@ -129,8 +129,8 @@ describe("the calorie need of a household", () => {
     expect(total.lines[2]).toMatchObject({ read: false });
   });
 
-  it("is in proportion to the count of days", () => {
-    fc.assert(
+  it("is in proportion to the count of days", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 400 }), fc.integer({ min: 0, max: 400 }), fc.constantFrom(...ACTIVITY_LEVELS), (a, b, level) => {
         const sum = calorieNeed(dga, adults, level, a).need.value + calorieNeed(dga, adults, level, b).need.value;
         expect(calorieNeed(dga, adults, level, a + b).need.value).toBeCloseTo(sum, 6);

@@ -1,5 +1,5 @@
 import { STACK_SCHEMA, type Stack } from "@mark1russell7/system-stack";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { caseStopped, drawDemand, enduranceOf, giftNeed, storeAmounts } from "./endurance.ts";
 import { jointDays } from "./joint.ts";
@@ -102,8 +102,8 @@ describe("enduranceOf", () => {
 describe("the laws of enduranceOf", () => {
   const scale = fc.double({ min: 0.1, max: 10, noNaN: true });
 
-  it("multiplies each days by k when each store is k times larger", () => {
-    fc.assert(
+  it("multiplies each days by k when each store is k times larger", async () => {
+    await fc.assert(
       fc.property(scale, (k) => {
         const larger: EnduranceLayer = { ...SAMPLE_ENDURANCE, stores: SAMPLE_ENDURANCE.stores.map((store) => ({ ...store, amount: store.amount * k })) };
         const base = enduranceOf(SAMPLE_ENDURANCE, storm, { at: AT });
@@ -113,8 +113,8 @@ describe("the laws of enduranceOf", () => {
     );
   });
 
-  it("keeps each days when each store and each rate are k times larger", () => {
-    fc.assert(
+  it("keeps each days when each store and each rate are k times larger", async () => {
+    await fc.assert(
       fc.property(scale, (k) => {
         const larger: EnduranceLayer = {
           ...SAMPLE_ENDURANCE,
@@ -128,9 +128,9 @@ describe("the laws of enduranceOf", () => {
     );
   });
 
-  it("never gives the first draw less when a store is larger", () => {
+  it("never gives the first draw less when a store is larger", async () => {
     // A lower draw can get less: a higher draw that holds longer keeps back more of a shared input.
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: SAMPLE_ENDURANCE.stores.length - 1 }), fc.double({ min: 0, max: 100, noNaN: true }), (index, more) => {
         const larger: EnduranceLayer = { ...SAMPLE_ENDURANCE, stores: SAMPLE_ENDURANCE.stores.map((store, at) => (at === index ? { ...store, amount: store.amount + more } : store)) };
         const base = enduranceOf(SAMPLE_ENDURANCE, storm, { at: AT });
@@ -174,16 +174,16 @@ describe("the takes of a case", () => {
     }
   }
 
-  it("never takes more than the stores in the storm, also when each store is smaller", () => {
-    fc.assert(
+  it("never takes more than the stores in the storm, also when each store is smaller", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: SAMPLE_ENDURANCE.stores.length, maxLength: SAMPLE_ENDURANCE.stores.length }), (parts) => {
         takesFit({ ...SAMPLE_ENDURANCE, stores: SAMPLE_ENDURANCE.stores.map((store, at) => ({ ...store, amount: store.amount * (parts[at] ?? 1) })) }, storm);
       }),
     );
   });
 
-  it("never takes more than the stores with draws out of level order, a shared converter input and a store on a cut part", () => {
-    fc.assert(
+  it("never takes more than the stores with draws out of level order, a shared converter input and a store on a cut part", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 20, noNaN: true }), fc.double({ min: 0, max: 20, noNaN: true }), fc.double({ min: 0, max: 20, noNaN: true }), (w, x, y) => {
         const layer: EnduranceLayer = {
           schema: SAMPLE_ENDURANCE.schema,
@@ -290,8 +290,8 @@ describe("a converter that gives a resource", () => {
     expect(enduranceOf(layer, GRID_CUT, { at: AT }).needs["kit"]?.days).toBeCloseTo(5, 6);
   });
 
-  it("gives each draw its days times its demand, and takes no more than the stores, for each amount", () => {
-    fc.assert(
+  it("gives each draw its days times its demand, and takes no more than the stores, for each amount", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 50, noNaN: true }), fc.double({ min: 0, max: 50_000, noNaN: true }), (fuel, battery) => {
         const result = enduranceOf(generatorLayer(fuel, battery), GRID_CUT, { at: AT });
         const power = result.needs["power"];
@@ -309,8 +309,8 @@ describe("a converter that gives a resource", () => {
     );
   });
 
-  it("never gives the power fewer days with more fuel", () => {
-    fc.assert(
+  it("never gives the power fewer days with more fuel", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 50, noNaN: true }), fc.double({ min: 0, max: 50, noNaN: true }), (fuel, more) => {
         const days = (amount: number): number => enduranceOf(generatorLayer(amount, 500), GRID_CUT, { at: AT }).needs["power"]?.days ?? 0;
         expect(days(fuel + more)).toBeGreaterThanOrEqual(days(fuel) * (1 - 1e-9));
@@ -463,8 +463,8 @@ describe("a converter with a limit for each day", () => {
     expect(kettle).not.toHaveProperty("capped");
   });
 
-  it("never uses more days of a device than it has in a chain on one device", () => {
-    fc.assert(
+  it("never uses more days of a device than it has in a chain on one device", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.1, max: 10, noNaN: true }), fc.double({ min: 0.1, max: 10, noNaN: true }), fc.integer({ min: 1, max: 3 }), (boil, cook, devices) => {
         const result = enduranceOf(chainLayer({ device: "stove", perDay: boil, devices }, { device: "stove", perDay: cook, devices }), GRID_CUT, { at: AT }).needs["food"];
         const days = result?.days ?? 0;
@@ -476,8 +476,8 @@ describe("a converter with a limit for each day", () => {
     );
   });
 
-  it("never gives more days with a limit, nor more days with fewer devices, and takes no more than the stores and the limit", () => {
-    fc.assert(
+  it("never gives more days with a limit, nor more days with fewer devices, and takes no more than the stores and the limit", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 60, noNaN: true }), fc.double({ min: 0, max: 5, noNaN: true }), fc.integer({ min: 1, max: 4 }), (rice, perDay, devices) => {
         const run = (stove: Partial<Converter>) => enduranceOf(cookLayer(rice, stove), GRID_CUT, { at: AT }).needs["food"];
         const one = run({ perDay, devices });
@@ -524,8 +524,8 @@ describe("two limited converters of one device", () => {
     expect(enduranceOf(stoveLayer(1, 1, 2), GRID_CUT, { at: AT }).needs["food"]?.days).toBe(5);
   });
 
-  it("gives the days of the best share for one draw, and never fewer days with more stock or a larger limit", () => {
-    fc.assert(
+  it("gives the days of the best share for one draw, and never fewer days with more stock or a larger limit", async () => {
+    await fc.assert(
       fc.property(
         // The values are in tenths: the exact simplex keeps small rationals, and each case solves in a short time.
         fc.integer({ min: 0, max: 200 }).map((n) => n / 10),

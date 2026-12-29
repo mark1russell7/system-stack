@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkUseBefore, useForecastsBefore, useStatesBefore } from "../test/use-before.ts";
 import { LIMIT_KINDS, SPEND_SCHEMA, type Limit, type Service, type SpendLayer } from "./layer.ts";
@@ -201,7 +201,14 @@ describe("the level and the forecast of a limit with a first day", () => {
 describe("the rules for generated amounts", () => {
   const cents = fc.integer({ min: 0, max: 6000 }).map((value) => value / 100);
 
-  it("give the findings of the old rules for a layer with no first day", () => {
+  /** Each rule and its old form. Each pair has its own test, so that one test does not have the time of the three. */
+  const pairs = [
+    { name: "states", now: useStates, before: useStatesBefore },
+    { name: "forecasts", now: useForecasts, before: useForecastsBefore },
+    { name: "findings", now: checkUse, before: checkUseBefore },
+  ];
+
+  it.each(pairs)("give the $name of the old rules for a layer with no first day", async ({ now, before }) => {
     const limit = fc.record({ kind: fc.constantFrom(...LIMIT_KINDS), amount: fc.oneof(cents, fc.constant(0)), recharge: fc.option(fc.boolean(), { nil: undefined }), stop: fc.constantFrom(undefined, "x", "y") });
     const service = fc.record({ part: fc.constantFrom("a", "b", "c"), billing: fc.constantFrom("free", "fixed", "metered", "metered", "metered"), limits: fc.array(limit, { maxLength: 4 }), allowance: fc.option(cents, { nil: undefined }) });
     const read = fc.record({
@@ -212,12 +219,10 @@ describe("the rules for generated amounts", () => {
       date: fc.oneof(fc.integer({ min: 1, max: 31 }).map(day), fc.constantFrom("2026-11-30", "2025-12-28", "2026-02-30", "no date")),
     });
     const options = fc.record({ today: fc.integer({ min: 1, max: 31 }).map(day), readDays: fc.option(fc.integer({ min: 0, max: 5 }), { nil: undefined }), rateDays: fc.integer({ min: 1, max: 9 }) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(service, { maxLength: 4 }), fc.array(read, { maxLength: 12 }), options, (services, reads, one) => {
         const record = layer(...(services as Service[]));
-        expect(useStates(record, reads, one)).toEqual(useStatesBefore(record, reads, one));
-        expect(useForecasts(record, reads, one)).toEqual(useForecastsBefore(record, reads, one));
-        expect(checkUse(record, reads, one)).toEqual(checkUseBefore(record, reads, one));
+        expect(now(record, reads, one)).toEqual(before(record, reads, one));
       }),
       { seed: 20261228, numRuns: 400 },
     );
@@ -229,8 +234,8 @@ describe("the rules for generated amounts", () => {
   const month = (values: readonly number[], until: number): UseRead[] => values.slice(0, until).map((_, index) => on(index + 1, sum(values, 1, index + 1) / 100));
   const number = fc.integer({ min: 1, max: 31 });
 
-  it("compare only the use from the first day with the limit", () => {
-    fc.assert(
+  it("compare only the use from the first day with the limit", async () => {
+    await fc.assert(
       fc.property(days, number, number, fc.integer({ min: 0, max: 3000 }), (values, start, until, amount) => {
         const service = metered({ kind: "provider", amount: amount / 100, from: day(start) });
         const state = useStates(layer(service), month(values, until), { today: day(until) })[0];
@@ -243,8 +248,8 @@ describe("the rules for generated amounts", () => {
     );
   });
 
-  it("add no error and count no more use when the first day moves to a later day", () => {
-    fc.assert(
+  it("add no error and count no more use when the first day moves to a later day", async () => {
+    await fc.assert(
       fc.property(days, number, fc.integer({ min: 0, max: 30 }), number, fc.integer({ min: 0, max: 3000 }), (values, start, more, until, amount) => {
         const later = Math.min(31, start + more);
         const run = (first: number): { errors: number; counted: number; share: number } => {
@@ -261,8 +266,8 @@ describe("the rules for generated amounts", () => {
     );
   });
 
-  it("give no answer without the use before the first day", () => {
-    fc.assert(
+  it("give no answer without the use before the first day", async () => {
+    await fc.assert(
       fc.property(days, fc.integer({ min: 2, max: 31 }), fc.integer({ min: 0, max: 3000 }), (values, start, amount) => {
         const service = metered({ kind: "provider", amount: amount / 100, from: day(start) });
         const reads = month(values, 31).filter((read) => read.date !== day(start - 1));

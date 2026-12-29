@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { sharedCauseFit } from "./shared-cause.ts";
 
@@ -16,9 +16,9 @@ describe("sharedCauseFit", () => {
     expect(fit.own[0]).toBeCloseTo(0.95 / fit.shared, 15);
   });
 
-  it("finds the shared part and the own parts that made the chances", () => {
+  it("finds the shared part and the own parts that made the chances", async () => {
     const chance = fc.double({ min: 0.05, max: 1, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(chance, fc.array(fc.double({ min: 0.05, max: 0.999, noNaN: true }), { minLength: 2, maxLength: 6 }), (shared, own) => {
         const fit = sharedCauseFit(measured(shared, own));
         expect(fit.shared).toBeCloseTo(shared, 9);

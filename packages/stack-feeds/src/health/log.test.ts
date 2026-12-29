@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { countKernelLog, kernelFault } from "./log.ts";
 
@@ -17,7 +17,7 @@ describe("countKernelLog", () => {
     expect(countKernelLog("-- Boot 0f3c --\nusb 1-1: new device\r\n\n")).toEqual({ lines: 1, segfaults: 0, machineChecks: 0, edac: 0 });
   });
 
-  it("gives each count of any mix of lines", () => {
+  it("gives each count of any mix of lines", async () => {
     const samples = {
       segfaults: "perl[8]: segfault at 10 ip 00007f sp 00007f error 4 in perl[55d000+1b8000]",
       machineChecks: "mce: [Hardware Error]: Machine check events logged",
@@ -25,7 +25,7 @@ describe("countKernelLog", () => {
       none: "eth0: link up",
     } as const;
     const kinds = Object.keys(samples) as (keyof typeof samples)[];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...kinds)), (mix) => {
         const of = (kind: keyof typeof samples): number => mix.filter((item) => item === kind).length;
         expect(countKernelLog(mix.map((kind) => samples[kind]).join("\n"))).toEqual({ lines: mix.length, segfaults: of("segfaults"), machineChecks: of("machineChecks"), edac: of("edac") });

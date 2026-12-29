@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SPEND_SCHEMA, type Limit, type Service, type SpendLayer } from "./layer.ts";
 import { LEVEL_TOLERANCE, USE_LEVELS, USE_SOURCES, type UseOptions, type UseRead, type UseSource } from "./reads.ts";
@@ -201,8 +201,8 @@ describe("the used amounts of generated reads", () => {
     return amounts.length === 0 ? undefined : Math.max(...amounts);
   };
 
-  it("give the largest correct read of the month, for each source and for the two sources together", () => {
-    fc.assert(
+  it("give the largest correct read of the month, for each source and for the two sources together", async () => {
+    await fc.assert(
       fc.property(manyReads, (reads) => {
         for (const state of useStates(stack, reads, { today })) {
           expect(state.count).toBe(expected(reads, state.part, "count"));
@@ -215,8 +215,8 @@ describe("the used amounts of generated reads", () => {
     );
   });
 
-  it("give the same states in each sequence of the reads", () => {
-    fc.assert(
+  it("give the same states in each sequence of the reads", async () => {
+    await fc.assert(
       fc.property(manyReads, (reads) => {
         expect(useStates(stack, [...reads].reverse(), { today })).toEqual(useStates(stack, reads, { today }));
       }),
@@ -224,8 +224,8 @@ describe("the used amounts of generated reads", () => {
     );
   });
 
-  it("do not give a smaller used amount after one more read", () => {
-    fc.assert(
+  it("do not give a smaller used amount after one more read", async () => {
+    await fc.assert(
       fc.property(manyReads, oneRead, (reads, more) => {
         const before = useStates(stack, reads, { today });
         const after = useStates(stack, [...reads, more], { today });
@@ -237,8 +237,8 @@ describe("the used amounts of generated reads", () => {
     );
   });
 
-  it("give a share, a level and the test of the limit that agree with the used amount", () => {
-    fc.assert(
+  it("give a share, a level and the test of the limit that agree with the used amount", async () => {
+    await fc.assert(
       fc.property(manyReads, (reads) => {
         for (const state of useStates(stack, reads, { today })) {
           const limit = limits[state.part];

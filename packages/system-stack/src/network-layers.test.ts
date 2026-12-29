@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { NETWORK_LAYERS, SYSTEM_LAYERS } from "./catalog.ts";
 import { SAMPLE_STACK } from "./sample.ts";
@@ -62,8 +62,8 @@ describe("layerParts", () => {
     expect(ids("nothing", "dns")).toEqual([]);
   });
 
-  it("gives only the part and the parts that it needs, for each part of the sample", () => {
-    fc.assert(
+  it("gives only the part and the parts that it needs, for each part of the sample", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...SAMPLE_STACK.parts), fc.constantFrom(...NETWORK_LAYERS), (part, each) => {
         const reached = new Set([part.id, ...neededParts(SAMPLE_STACK, part.id)]);
         const expected = SAMPLE_STACK.parts.filter((item) => reached.has(item.id) && each.kinds.includes(item.kind));
