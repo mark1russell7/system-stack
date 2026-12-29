@@ -157,6 +157,10 @@ describe("droppedRuns", () => {
     ["a run in a loop", `it.each(rows)("a", async () => { for (const p of ps) await fc.assert(p); });`],
     ["a helper that each test waits for", `const holds = async () => { await model<S, M>({}); };\nit("a", async () => { await holds(); });\nit("b", holds);`],
     ["a run in a predicate", `it("a", async () => { await fc.assert(fc.property(x, async () => { await model({}); })); });`],
+    ["a run in a hook", `beforeEach(async () => { await fc.assert(p); });`],
+    ["a run with a type or in a branch", `it("a", async () => { await (slow ? (fc.assert(p) as Promise<void>) : fc.assert(q)!); });`],
+    ["a helper that returns the run", `function holds() { return fc.assert(p); }\nit("a", async () => { await holds(); });`],
+    ["a predicate of a named import", `import { assert, property } from "fast-check";\nit("a", () => assert(property(x, async () => { await fc.assert(p); })));`],
   ])("accepts %s", (_, body) => {
     expect(read(body)).toEqual([]);
   });
@@ -171,6 +175,9 @@ describe("droppedRuns", () => {
     ["an async function in forEach", `it("a", () => {\nps.forEach(async (p) => { await fc.assert(p); });\n});`, "5: ps.forEach(async (p) => { await fc.assert(p); });"],
     ["a helper that a test does not wait for", `async function holds() { await fc.assert(p); }\nit("a", () => {\nholds();\n});`, "6: holds();"],
     ["an exported helper", `export const holds = async () => { await fc.assert(p); };`, "4: export const holds = async () => { await fc.assert(p); };"],
+    ["a run as the condition of a branch", `it("a", async () => {\nawait (fc.assert(p) ? x : y);\n});`, "5: await (fc.assert(p) ? x : y);"],
+    ["a helper that returns the run, with no await", `function holds() { return fc.assert(p); }\nit("a", () => {\nholds();\n});`, "6: holds();"],
+    ["a run of a named import", `import { assert } from "fast-check";\nit("a", () => {\nassert(p);\n});`, "6: assert(p);"],
     ["a default export of a helper", `export default async function holds() { await fc.assert(p); }`, "4: export default async function holds() { await fc.assert(p); }"],
   ])("finds %s", (_, body, line) => {
     expect(read(body)).toEqual([line]);
