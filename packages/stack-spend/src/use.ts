@@ -1,6 +1,6 @@
 import { app, axes, each, let_, lit, parent, ref, space, v, type Axis, type Expr, type Space } from "@mark1russell7/vex";
 import type { Billing, SpendLayer } from "./layer.ts";
-import type { UseGap, UseOptions, UseRead, UseSource } from "./reads.ts";
+import { LEVEL_TOLERANCE, type UseGap, type UseOptions, type UseRead, type UseSource } from "./reads.ts";
 import { evaluateService, firstServices, LAYER_KEY, serviceKey } from "./states.ts";
 import { useLimits } from "./use-limit.ts";
 import { monthOf, usePlan } from "./use-plan.ts";
@@ -32,13 +32,6 @@ export const PROVIDER_USED: Expr = app("max", amountsOf("provider"));
  * With no read of the month, it gives `#N/A`.
  */
 export const USED: Expr = app("max", each(MONTH_READS, ref("amount")));
-
-/**
- * The tolerance of the comparison of a share with a level. A share reaches a level when it is the level less this
- * tolerance, or more. Thus the rounding of a division does not hide a level: 2.4 of 3 reaches the level 0.8.
- * It is the tolerance of a difference of two amounts too, for a limit that starts in the month.
- */
-export const LEVEL_TOLERANCE = 1e-9;
 
 /**
  * The used amount that the hard limit of a service counts.

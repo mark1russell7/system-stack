@@ -454,6 +454,8 @@ A read gives the used amount from the start of the month. Thus the use from a fi
 - Make the read of the day before at the end of that day. The use after that read counts as use from the first day.
 - Each source has its own difference, and the larger difference counts.
 - With no amount before the first day, or with no read from that day, the use is not known. Then the limit has no `share` and no `over`, and it is in `gaps`.
+- When only the smaller source has a difference, that difference can tell that the limit broke. It cannot tell that the limit holds.
+- The check examines only the limits in force on `today`. Start it on each day, because a limit is not examined after the next limit starts.
 
 ### The forecast of a month
 

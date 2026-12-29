@@ -1,10 +1,10 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SPEND_SCHEMA, type Limit, type Service, type SpendLayer } from "./layer.ts";
-import { USE_LEVELS, USE_SOURCES, type UseOptions, type UseRead, type UseSource } from "./reads.ts";
+import { LEVEL_TOLERANCE, USE_LEVELS, USE_SOURCES, type UseOptions, type UseRead, type UseSource } from "./reads.ts";
 import { SAMPLE_READS, SAMPLE_SPEND, SAMPLE_TODAY } from "./sample.ts";
 import { evaluateService } from "./states.ts";
-import { COUNT_USED, LEVEL_TOLERANCE, PROVIDER_USED, READ_AGE, USE_LEVEL, USE_OVER, USE_SHARE, USED, useSpace, useStates, type UseState } from "./use.ts";
+import { COUNT_USED, PROVIDER_USED, READ_AGE, USE_LEVEL, USE_OVER, USE_SHARE, USED, useSpace, useStates, type UseState } from "./use.ts";
 
 const today = "2026-11-16";
 const layer = (...services: Service[]): SpendLayer => ({ schema: SPEND_SCHEMA, currency: "USD", kinds: [], proofDays: 90, services });

@@ -60,6 +60,12 @@ describe("a limit of 0 from the 28th day of a month with a use of 46.52 before i
     expect(codesOf(stopped, [on(27, 46.52)], before)).toEqual([]);
   });
 
+  it("does not examine the limit before it from the 28th day", () => {
+    // The check of each day before the change told this break. A break told after the change can come from a later first day alone.
+    expect(codesOf(changed, [on(27, 60)], { today: "2026-12-27" })).toEqual(["error use-over"]);
+    expect(codesOf(changed, [on(27, 60), on(28, 60)])).toEqual([]);
+  });
+
   it("counts the whole month when the first day is the first day of the month", () => {
     expect(codesOf(metered({ kind: "provider", amount: 0, from: "2026-12-01" }), [on(1, 0.01)])).toEqual(["error use-over"]);
     expect(codesOf(metered({ kind: "provider", amount: 0, from: "2026-12-01" }), [on(1, 0)])).toEqual([]);
@@ -127,7 +133,13 @@ describe("the two sources of the use from the first day", () => {
 
   it("have a gap when the source with the larger amount has no known use from the first day", () => {
     const state = stateOf(limited, [on(27, 3, "count"), on(29, 4, "count"), on(29, 46.52)]);
-    expect(state).toMatchObject({ counted: 1, over: false, gaps: [{ limit: 5, from: "2026-12-28", missing: "before" }] });
+    // The count alone cannot tell that the limit holds. It can tell that the limit broke.
+    expect(state).toMatchObject({ gaps: [{ limit: 5, from: "2026-12-28", missing: "before" }] });
+    for (const field of ["limit", "counted", "share", "over"]) expect(state).not.toHaveProperty(field);
+    expect(codesOf(limited, [on(27, 3, "count"), on(29, 4, "count"), on(29, 46.52)])).toEqual(["warning use-none", "warning use-count"]);
+    const broken = stateOf(limited, [on(27, 3, "count"), on(29, 9, "count"), on(29, 46.52)]);
+    expect(broken).toMatchObject({ counted: 6, over: true });
+    expect(broken).not.toHaveProperty("gaps");
     expect(stateOf(limited, [on(29, 4, "count"), on(27, 46), on(29, 46.52)])).not.toHaveProperty("gaps");
   });
 });

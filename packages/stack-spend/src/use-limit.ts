@@ -2,7 +2,7 @@ import { dayNumber } from "@mark1russell7/system-stack";
 import { app, each, ref, type Expr } from "@mark1russell7/vex";
 import { HARD_LIMIT, HARD_LIMITS } from "./formulas.ts";
 import type { Limit, Service, SpendLayer } from "./layer.ts";
-import { USE_SOURCES, type GapKind, type UseGap, type UseRead } from "./reads.ts";
+import { LEVEL_TOLERANCE, USE_SOURCES, type GapKind, type UseGap, type UseRead } from "./reads.ts";
 import { evaluateService, firstServices, spendSpace } from "./states.ts";
 import type { UsePlan } from "./use-plan.ts";
 import { numberOf } from "./values.ts";
@@ -69,8 +69,9 @@ function sourceUse(reads: readonly DayRead[], start: number, usedBefore: number 
  * This function gives the used amount that a limit does not count, or the value that is missing.
  * Each source has its own difference, because the count of the stack and the amount of the provider can be different.
  * The larger difference counts. A source with no difference is a gap only when it shows more than each source that has one.
+ * With a gap, the known difference is not all the use. It cannot tell that the limit holds, but it can tell that the limit broke.
  */
-function beforeOf(sources: readonly (readonly DayRead[])[], start: number, limit: Limit): { readonly before?: number; readonly missing?: GapKind } {
+function beforeOf(sources: readonly (readonly DayRead[])[], start: number, limit: Limit): { readonly before: number } | { readonly missing: GapKind } {
   const uses = sources.filter((reads) => reads.length > 0).map((reads) => sourceUse(reads, start, limit.usedBefore));
   const top = Math.max(0, ...uses.map((use) => use.top));
   let best: { readonly top: number; readonly before: number } | undefined;
@@ -81,8 +82,10 @@ function beforeOf(sources: readonly (readonly DayRead[])[], start: number, limit
     if (best === undefined || use.top - use.before > best.top - best.before) best = use;
   }
   const open = uses.flatMap((use) => ("missing" in use && use.top > shown ? [use] : [])).sort((first, second) => second.top - first.top)[0];
-  const missing = uses.length === 0 ? "read" : open?.missing;
-  return { ...(best === undefined ? {} : { before: best.before + (top - best.top) }), ...(missing === undefined ? {} : { missing }) };
+  if (best === undefined) return { missing: open?.missing ?? "read" };
+  const known = best.top - best.before;
+  if (open !== undefined && known <= limit.amount + LEVEL_TOLERANCE) return { missing: open.missing };
+  return { before: best.before + (top - best.top) };
 }
 
 /**
@@ -117,8 +120,11 @@ export function useLimits(layer: SpendLayer, reads: readonly UseRead[], plan: Us
       if (!Number.isFinite(limit.amount) || limit.amount < 0) continue;
       const starts = day !== undefined && day > firstOfMonth && limit.from !== undefined ? limit.from : undefined;
       const use: ReturnType<typeof beforeOf> = starts === undefined || day === undefined ? { before: 0 } : beforeOf(sources, day - firstOfMonth + 1, limit);
-      if (use.missing !== undefined && starts !== undefined) gaps.push({ limit: limit.amount, from: starts, missing: use.missing });
-      if (use.before === undefined || (first !== undefined && first.limit + first.before <= limit.amount + use.before)) continue;
+      if ("missing" in use) {
+        if (starts !== undefined) gaps.push({ limit: limit.amount, from: starts, missing: use.missing });
+        continue;
+      }
+      if (first !== undefined && first.limit + first.before <= limit.amount + use.before) continue;
       first = { limit: limit.amount, before: use.before, ...(starts === undefined ? {} : { from: starts }) };
     }
     limits.set(part, { before: 0, ...first, gaps });

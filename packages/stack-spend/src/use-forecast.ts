@@ -1,9 +1,9 @@
 import { app, axes, each, let_, lit, parent, rec, ref, v, type Axis, type Expr } from "@mark1russell7/vex";
 import type { SpendLayer } from "./layer.ts";
-import type { UseOptions, UseRead } from "./reads.ts";
+import { LEVEL_TOLERANCE, type UseOptions, type UseRead } from "./reads.ts";
 import { evaluateService, firstServices } from "./states.ts";
 import { usePlan } from "./use-plan.ts";
-import { LEVEL_TOLERANCE, MONTH_READS, useSpace } from "./use.ts";
+import { MONTH_READS, useSpace } from "./use.ts";
 
 // The forecast of the cost of the use of a month, from the reads of that month. A level tells the cost until a read.
 // The forecast tells the cost at the end of the month, and the day on which the cost reaches the hard limit.

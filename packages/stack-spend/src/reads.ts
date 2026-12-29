@@ -34,6 +34,13 @@ export interface UseRead {
 }
 
 /**
+ * The tolerance of the comparison of a share with a level. A share reaches a level when it is the level less this
+ * tolerance, or more. Thus the rounding of a division does not hide a level: 2.4 of 3 reaches the level 0.8.
+ * It is the tolerance of a difference of two amounts too, for a limit that starts in the month.
+ */
+export const LEVEL_TOLERANCE = 1e-9;
+
+/**
  * These are the values that can be missing for a hard limit with a first day in the month.
  *
  * - `read`: a read of the first day, or of a day after it.
