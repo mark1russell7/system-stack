@@ -44,7 +44,7 @@ function rootOf(value: unknown): string | undefined {
 }
 
 /** This function gives a line for each place where a test drops the promise of a property. */
-function droppedRuns(code: string): string[] {
+function droppedRuns(code: string, lang: "ts" | "tsx" = "ts"): string[] {
   const parents = new Map<Node, Node>();
   const nodes: Node[] = [];
   const visit = (node: Node): void => {
@@ -55,7 +55,7 @@ function droppedRuns(code: string): string[] {
       visit(child);
     }
   };
-  visit(parseAst(code, { lang: "ts" }) as unknown as Node);
+  visit(parseAst(code, { lang }) as unknown as Node);
 
   // The names that this file gives to each function that runs a property, and to each module with the runs that it can have
   const modules = new Map<string, ReadonlySet<string>>();
@@ -144,7 +144,7 @@ describe("the property tests wait for their result", () => {
   });
 
   it.each(files)("%s", (file) => {
-    expect(droppedRuns(readFileSync(join(packages, file), "utf8"))).toEqual([]);
+    expect(droppedRuns(readFileSync(join(packages, file), "utf8"), file.endsWith(".tsx") ? "tsx" : "ts")).toEqual([]);
   });
 });
 
@@ -173,5 +173,10 @@ describe("droppedRuns", () => {
     ["an exported helper", `export const holds = async () => { await fc.assert(p); };`, "4: export const holds = async () => { await fc.assert(p); };"],
   ])("finds %s", (_, body, line) => {
     expect(read(body)).toEqual([line]);
+  });
+
+  it("reads a file with JSX", () => {
+    const code = `import * as fc from "fast-check";\nit("a", () => {\nfc.assert(p(<Card />));\n});`;
+    expect(droppedRuns(code, "tsx")).toEqual(["3: fc.assert(p(<Card />));"]);
   });
 });
