@@ -1,5 +1,13 @@
 # @mark1russell7/stack-setup
 
+## 0.6.7
+
+### Patch Changes
+
+- f66a600: `parseSetup` comes from `recordReader` of `@mark1russell7/system-stack/schema`. `routerSteps` uses `definedFields` of the core. The results and the texts of the faults are the same.
+- Updated dependencies [f66a600]
+  - @mark1russell7/system-stack@0.1.28
+
 ## 0.6.6
 
 ### Patch Changes

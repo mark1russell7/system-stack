@@ -1,5 +1,13 @@
 # @mark1russell7/stack-spend
 
+## 0.5.1
+
+### Patch Changes
+
+- f66a600: `parseSpend` and `parseReads` come from `recordReader` of `@mark1russell7/system-stack/schema`. `firstServices` uses `firstRecords` of the core, and the states of the use have `definedFields` of the core. The results and the texts of the faults are the same.
+- Updated dependencies [f66a600]
+  - @mark1russell7/system-stack@0.1.28
+
 ## 0.5.0
 
 ### Minor Changes

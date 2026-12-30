@@ -1,5 +1,13 @@
 # @mark1russell7/stack-placement
 
+## 0.1.28
+
+### Patch Changes
+
+- f66a600: `parsePlacement` comes from `recordReader` of `@mark1russell7/system-stack/schema`. The results and the texts of the faults are the same.
+- Updated dependencies [f66a600]
+  - @mark1russell7/system-stack@0.1.28
+
 ## 0.1.27
 
 ### Patch Changes

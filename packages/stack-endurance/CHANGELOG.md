@@ -1,5 +1,13 @@
 # @mark1russell7/stack-endurance
 
+## 0.8.49
+
+### Patch Changes
+
+- f66a600: `parseEndurance` comes from `recordReader` of `@mark1russell7/system-stack/schema`. The results and the texts of the faults are the same.
+- Updated dependencies [f66a600]
+  - @mark1russell7/system-stack@0.1.28
+
 ## 0.8.48
 
 ### Patch Changes
