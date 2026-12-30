@@ -275,7 +275,7 @@ importers:
         version: 0.12.8(@opentelemetry/context-async-hooks@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/core@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/resources@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-logs@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/semantic-conventions@1.45.0)(zod@4.6.7)
       '@mark1russell7/linear':
         specifier: ^0.1.3
-        version: 0.1.9
+        version: 0.1.10
       '@mark1russell7/rational':
         specifier: ^0.1.3
         version: 0.1.8
@@ -1170,8 +1170,8 @@ packages:
     resolution: {integrity: sha512-tkr7/xiiQOEZtneuYbw6YYTbgKPetRPM2OyVgTCNlwNT1n8lFPlYvZmPDSNP+vGk1huHPieAeJNnrUnYLYk8YA==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/linear@0.1.9':
-    resolution: {integrity: sha512-lDzCA/gjFG+0fW+PGzsGmaE/vLLe5D0cBxofOTims4VnQ0VG5IJ6UYDbUmM+0oRJUdlkS2ExB6wbPcY+DpRoUQ==}
+  '@mark1russell7/linear@0.1.10':
+    resolution: {integrity: sha512-UHPiJvEJ5MsFAJURGi1xJPCEhgwMeLoEziMmv67GBpnTZ4DzTbXoOS5xXmUJNBwUNlUK3aDn4sxEoez1jDepSQ==}
     engines: {node: '>=22'}
 
   '@mark1russell7/market@0.12.7':
@@ -3259,7 +3259,7 @@ snapshots:
       '@mark1russell7/integer': 0.1.4
       '@mark1russell7/rational': 0.1.8
 
-  '@mark1russell7/linear@0.1.9':
+  '@mark1russell7/linear@0.1.10':
     dependencies:
       '@mark1russell7/rational': 0.1.8
 
