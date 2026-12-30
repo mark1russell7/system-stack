@@ -386,31 +386,13 @@ export declare function createHostHealthModule(settings?: HostHealthOptions): Pr
 export declare function createHostHealthProcedures(settings?: HostHealthOptions): AnyProcedure[];
 
 ### ./schema#FeedParse
-export type FeedParse = {
-  readonly ok: true;
-  readonly layer: FeedLayer;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type FeedParse = RecordParse<"layer", FeedLayer>;
 
 ### ./schema#FeedReadsParse
-export type FeedReadsParse = {
-  readonly ok: true;
-  readonly reads: readonly FeedRead[];
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type FeedReadsParse = RecordParse<"reads", readonly FeedRead[]>;
 
 ### ./schema#HealthParse
-export type HealthParse = {
-  readonly ok: true;
-  readonly layer: HealthLayer;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type HealthParse = RecordParse<"layer", HealthLayer>;
 
 ### ./schema#HostAdmitInput
 export interface HostAdmitInput extends HostLimitsInput {
@@ -481,10 +463,10 @@ export declare const hostProbeInputSchema: z.ZodType<HostProbeInput>;
 export declare const kernelLogSchema: z.ZodType<KernelLogRead>;
 
 ### ./schema#parseFeedReads
-export declare function parseFeedReads(value: unknown): FeedReadsParse;
+export declare const parseFeedReads: (value: unknown) => FeedReadsParse;
 
 ### ./schema#parseFeeds
-export declare function parseFeeds(value: unknown): FeedParse;
+export declare const parseFeeds: (value: unknown) => FeedParse;
 
 ### ./schema#parseHealth
-export declare function parseHealth(value: unknown): HealthParse;
+export declare const parseHealth: (value: unknown) => HealthParse;

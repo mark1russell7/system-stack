@@ -782,16 +782,10 @@ export declare function yearShortfall(layer: EnduranceLayer, place: string, opti
 export declare function enduranceAddOn(): StackJoiner<EnduranceLayer>;
 
 ### ./schema#EnduranceParse
-export type EnduranceParse = {
-  readonly ok: true;
-  readonly layer: EnduranceLayer;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type EnduranceParse = RecordParse<"layer", EnduranceLayer>;
 
 ### ./schema#enduranceSchema
 export declare const enduranceSchema: z.ZodType<EnduranceLayer>;
 
 ### ./schema#parseEndurance
-export declare function parseEndurance(input: unknown): EnduranceParse;
+export declare const parseEndurance: (input: unknown) => EnduranceParse;

@@ -17,6 +17,7 @@ CutFollows: .#CutFollows
 CutHold: .#CutHold
 CutShare: .#CutShare
 DEFAULT_MAX_SETS: .#DEFAULT_MAX_SETS
+DefinedFields: .#DefinedFields
 DurationBand: .#DurationBand
 DurationCounts: .#DurationCounts
 DurationSums: .#DurationSums
@@ -79,6 +80,8 @@ curveFault: .#curveFault
 cutBound: .#cutBound
 dateOfDay: .#dateOfDay
 dayNumber: .#dayNumber
+definedFields: .#definedFields
+firstRecords: .#firstRecords
 holdKnown: .#holdKnown
 holdShare: .#holdShare
 intervalFault: .#intervalFault
@@ -112,6 +115,7 @@ works: .#works
 
 KnownParse: ./schema#KnownParse
 ReachParse: ./schema#ReachParse
+RecordParse: ./schema#RecordParse
 StackParse: ./schema#StackParse
 formErrors: ./schema#formErrors
 knownFaultSchema: ./schema#knownFaultSchema
@@ -123,6 +127,7 @@ parseStack: ./schema#parseStack
 partSchema: ./schema#partSchema
 reachRuleSchema: ./schema#reachRuleSchema
 reachRulesSchema: ./schema#reachRulesSchema
+recordReader: ./schema#recordReader
 stackSchema: ./schema#stackSchema
 
 ## ./catalog (build/catalog.d.ts): names
@@ -201,6 +206,9 @@ export interface CutShare {
 
 ### .#DEFAULT_MAX_SETS
 export declare const DEFAULT_MAX_SETS = 4096;
+
+### .#DefinedFields
+export type DefinedFields<Fields> = string extends keyof Fields ? { [Name in keyof Fields]: Exclude<Fields[Name], undefined>; } : { [Name in keyof Fields]?: Exclude<Fields[Name], undefined>; };
 
 ### .#DurationBand
 export interface DurationBand {
@@ -455,6 +463,12 @@ export declare function dateOfDay(day: number): string;
 ### .#dayNumber
 export declare function dayNumber(date: string): number | undefined;
 
+### .#definedFields
+export declare function definedFields<Fields extends Readonly<Record<string, unknown>>>(fields: Fields): DefinedFields<Fields>;
+
+### .#firstRecords
+export declare function firstRecords<Item>(records: readonly Item[], key: (record: Item) => string): readonly Item[];
+
 ### .#holdKnown
 export declare function holdKnown(faults: readonly Fault[], known: readonly KnownFault[], options: KnownOptions): Fault[];
 
@@ -553,31 +567,21 @@ export interface SystemLayer {
 }
 
 ### ./schema#KnownParse
-export type KnownParse = {
-  readonly ok: true;
-  readonly list: KnownList;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type KnownParse = RecordParse<"list", KnownList>;
 
 ### ./schema#ReachParse
-export type ReachParse = {
+export type ReachParse = RecordParse<"rules", ReachRules>;
+
+### ./schema#RecordParse
+export type RecordParse<Field extends string, Value> = ({
   readonly ok: true;
-  readonly rules: ReachRules;
-} | {
+} & { readonly [Name in Field]: Value; }) | {
   readonly ok: false;
   readonly errors: readonly string[];
 };
 
 ### ./schema#StackParse
-export type StackParse = {
-  readonly ok: true;
-  readonly stack: Stack;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type StackParse = RecordParse<"stack", Stack>;
 
 ### ./schema#formErrors
 export declare function formErrors(name: string, issues: readonly {
@@ -595,13 +599,13 @@ export declare const knownListSchema: z.ZodType<KnownList>;
 export declare const needSchema: z.ZodType<Need>;
 
 ### ./schema#parseKnown
-export declare function parseKnown(value: unknown): KnownParse;
+export declare const parseKnown: (value: unknown) => KnownParse;
 
 ### ./schema#parseReach
-export declare function parseReach(value: unknown): ReachParse;
+export declare const parseReach: (value: unknown) => ReachParse;
 
 ### ./schema#parseStack
-export declare function parseStack(value: unknown): StackParse;
+export declare const parseStack: (value: unknown) => StackParse;
 
 ### ./schema#partSchema
 export declare const partSchema: z.ZodType<Part>;
@@ -611,6 +615,9 @@ export declare const reachRuleSchema: z.ZodType<ReachRule>;
 
 ### ./schema#reachRulesSchema
 export declare const reachRulesSchema: z.ZodType<ReachRules>;
+
+### ./schema#recordReader
+export declare function recordReader<Field extends string, Value>(name: string, field: Field, schema: z.ZodType<Value>): (value: unknown) => RecordParse<Field, Value>;
 
 ### ./schema#stackSchema
 export declare const stackSchema: z.ZodType<Stack>;

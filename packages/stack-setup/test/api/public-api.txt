@@ -789,16 +789,10 @@ export declare function writesConfig(step: Step): step is FileStep | DownloadSte
 export declare function setupAddOn(): StackJoiner<SetupLayer>;
 
 ### ./schema#SetupParse
-export type SetupParse = {
-  readonly ok: true;
-  readonly layer: SetupLayer;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type SetupParse = RecordParse<"layer", SetupLayer>;
 
 ### ./schema#parseSetup
-export declare function parseSetup(input: unknown): SetupParse;
+export declare const parseSetup: (input: unknown) => SetupParse;
 
 ### ./schema#setupSchema
 export declare const setupSchema: z.ZodType<SetupLayer>;
