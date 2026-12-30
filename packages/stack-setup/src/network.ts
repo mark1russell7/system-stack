@@ -10,7 +10,7 @@
  * @packageDocumentation
  */
 
-import type { FaultLevel } from "@mark1russell7/system-stack";
+import { definedFields, type FaultLevel } from "@mark1russell7/system-stack";
 import type { SetupText, UciSection, UciStep, VariableRead } from "./layer.ts";
 
 /** The action of the firewall for a packet. */
@@ -340,8 +340,8 @@ function sectionName(...parts: readonly string[]): string {
 
 /** This function gives a UCI section with only the options and the lists that have a value. */
 function section(name: string, type: string, options: Readonly<Record<string, SetupText | undefined>>, lists: Readonly<Record<string, readonly SetupText[] | undefined>> = {}): UciSection {
-  const set = Object.fromEntries(Object.entries(options).filter((entry): entry is [string, SetupText] => entry[1] !== undefined));
-  const listed = Object.fromEntries(Object.entries(lists).filter((entry): entry is [string, readonly SetupText[]] => entry[1] !== undefined && entry[1].length > 0));
+  const set = definedFields(options);
+  const listed = Object.fromEntries(Object.entries(definedFields(lists)).filter(([, items]) => items.length > 0));
   return { name, type, ...(Object.keys(set).length > 0 ? { options: set } : {}), ...(Object.keys(listed).length > 0 ? { lists: listed } : {}) };
 }
 

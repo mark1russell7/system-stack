@@ -1,6 +1,6 @@
 import { evaluate, space, type Expr, type Result, type Space } from "@mark1russell7/vex";
 import { BoolDomain, NumDomain, TextDomain } from "@mark1russell7/vex-domains";
-import { dayNumber, working, type Stack } from "@mark1russell7/system-stack";
+import { dayNumber, firstRecords, working, type Stack } from "@mark1russell7/system-stack";
 import { BOUNDED_TOTAL, HARD_LIMIT, layerPurchasedIn, MONTH_MAX, OPEN_SERVICES, purchasedIn, type DayWindow } from "./formulas.ts";
 import type { Billing, Limit, Service, SpendLayer } from "./layer.ts";
 import { limitsOn } from "./limit-days.ts";
@@ -79,12 +79,7 @@ function endOf(service: Service): number | undefined {
 
 /** This function gives the first record of each part of a layer, in the sequence of the records. */
 export function firstServices(layer: SpendLayer): readonly Service[] {
-  const seen = new Set<string>();
-  return layer.services.filter((service) => {
-    if (seen.has(service.part)) return false;
-    seen.add(service.part);
-    return true;
-  });
+  return firstRecords(layer.services, (service) => service.part);
 }
 
 /**

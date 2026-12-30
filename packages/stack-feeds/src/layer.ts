@@ -1,3 +1,5 @@
+import { firstRecords } from "@mark1russell7/system-stack";
+
 // The records of the feed add-on. They are one layer of a stack, with the key `feed/1` in `Stack.layers`.
 // A feed is a live list of the parts of some kinds, from one source. The gate compares each list with the records.
 
@@ -73,12 +75,7 @@ export interface FeedRead {
 
 /** This function gives the first feed of each `id` of a layer, in the sequence of the records. */
 export function firstFeeds(layer: FeedLayer): readonly Feed[] {
-  const seen = new Set<string>();
-  return layer.feeds.filter((feed) => {
-    if (seen.has(feed.id)) return false;
-    seen.add(feed.id);
-    return true;
-  });
+  return firstRecords(layer.feeds, (feed) => feed.id);
 }
 
 /** This function gives one text for a feed and a name. Two different pairs give two different texts. */

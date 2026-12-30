@@ -1,4 +1,4 @@
-import { formErrors, needSchema } from "@mark1russell7/system-stack/schema";
+import { needSchema, recordReader, type RecordParse } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
 import { LAB_READ_SCHEMA, type LabRead } from "./lab.ts";
 import { RISK_SCHEMA, type RiskLayer } from "./layer.ts";
@@ -76,17 +76,13 @@ export const riskSchema: z.ZodType<RiskLayer> = z.strictObject({
 });
 
 /** The result of the read of a risk layer: the layer, or the faults of its form. */
-export type RiskParse = { readonly ok: true; readonly layer: RiskLayer } | { readonly ok: false; readonly errors: readonly string[] };
+export type RiskParse = RecordParse<"layer", RiskLayer>;
 
 /**
  * This function reads the JSON of a risk layer. It gives the layer, or the faults of its form.
  * Each fault names its place in the record, for example `goals.0.part`.
  */
-export function parseRisk(value: unknown): RiskParse {
-  const read = riskSchema.safeParse(value);
-  if (read.success) return { ok: true, layer: read.data };
-  return { ok: false, errors: formErrors(RISK_SCHEMA, read.error.issues) };
-}
+export const parseRisk: (value: unknown) => RiskParse = recordReader(RISK_SCHEMA, "layer", riskSchema);
 
 const measured = z.strictObject({
   part: id,
@@ -124,14 +120,10 @@ export const chancesReadSchema: z.ZodType<ChancesRead> = z
   });
 
 /** The result of the read of measured chances: the read, or the faults of its form. */
-export type ChancesReadParse = { readonly ok: true; readonly read: ChancesRead } | { readonly ok: false; readonly errors: readonly string[] };
+export type ChancesReadParse = RecordParse<"read", ChancesRead>;
 
 /** This function reads the JSON of a read of measured chances. It gives the read, or the faults of its form. */
-export function parseChancesRead(value: unknown): ChancesReadParse {
-  const read = chancesReadSchema.safeParse(value);
-  if (read.success) return { ok: true, read: read.data };
-  return { ok: false, errors: formErrors(CHANCES_READ_SCHEMA, read.error.issues) };
-}
+export const parseChancesRead: (value: unknown) => ChancesReadParse = recordReader(CHANCES_READ_SCHEMA, "read", chancesReadSchema);
 
 const labRun = z.strictObject({
   part: id,
@@ -161,11 +153,7 @@ export const labReadSchema: z.ZodType<LabRead> = z
   });
 
 /** The result of the read of lab runs: the read, or the faults of its form. */
-export type LabReadParse = { readonly ok: true; readonly read: LabRead } | { readonly ok: false; readonly errors: readonly string[] };
+export type LabReadParse = RecordParse<"read", LabRead>;
 
 /** This function reads the JSON of a read of lab runs. It gives the read, or the faults of its form. */
-export function parseLabRead(value: unknown): LabReadParse {
-  const read = labReadSchema.safeParse(value);
-  if (read.success) return { ok: true, read: read.data };
-  return { ok: false, errors: formErrors(LAB_READ_SCHEMA, read.error.issues) };
-}
+export const parseLabRead: (value: unknown) => LabReadParse = recordReader(LAB_READ_SCHEMA, "read", labReadSchema);

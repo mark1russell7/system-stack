@@ -1,4 +1,4 @@
-import { formErrors } from "@mark1russell7/system-stack/schema";
+import { recordReader, type RecordParse } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
 import { TOFU_SCHEMA, VARIABLE_TYPES, type TofuLayer, type TofuObject, type TofuValue } from "./layer.ts";
 import type { TofuPlan } from "./plan.ts";
@@ -121,17 +121,13 @@ export const tofuSchema: z.ZodType<TofuLayer> = z.strictObject({
 });
 
 /** The result of the read of an OpenTofu layer: the layer, or the faults of its form. */
-export type TofuParse = { readonly ok: true; readonly layer: TofuLayer } | { readonly ok: false; readonly errors: readonly string[] };
+export type TofuParse = RecordParse<"layer", TofuLayer>;
 
 /**
  * This function reads the JSON of an OpenTofu layer. It gives the layer, or the faults of its form.
  * Each fault names its place in the record, for example `resources.0.type`.
  */
-export function parseTofu(input: unknown): TofuParse {
-  const read = tofuSchema.safeParse(input);
-  if (read.success) return { ok: true, layer: read.data };
-  return { ok: false, errors: formErrors(TOFU_SCHEMA, read.error.issues) };
-}
+export const parseTofu: (input: unknown) => TofuParse = recordReader(TOFU_SCHEMA, "layer", tofuSchema);
 
 const change = z.looseObject({
   address: id,
@@ -156,14 +152,10 @@ export const planSchema: z.ZodType<TofuPlan> = z.looseObject({
 });
 
 /** The result of the read of a plan: the plan, or the faults of its form. */
-export type PlanParse = { readonly ok: true; readonly plan: TofuPlan } | { readonly ok: false; readonly errors: readonly string[] };
+export type PlanParse = RecordParse<"plan", TofuPlan>;
 
 /**
  * This function reads the JSON of a plan of OpenTofu, from the command `tofu show -json`. It gives the plan, or the faults of its form.
  * Each fault names its place in the plan, for example `resource_changes.0.address`.
  */
-export function parsePlan(input: unknown): PlanParse {
-  const read = planSchema.safeParse(input);
-  if (read.success) return { ok: true, plan: read.data };
-  return { ok: false, errors: formErrors(PLAN_NAME, read.error.issues) };
-}
+export const parsePlan: (input: unknown) => PlanParse = recordReader(PLAN_NAME, "plan", planSchema);

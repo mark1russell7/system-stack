@@ -37,8 +37,12 @@ describe("the root entry", () => {
     for (const name of ["NETWORK_LAYERS", "SYSTEM_LAYERS", "SYSTEM_REACH"]) expect(entry).not.toHaveProperty(name);
   });
 
+  it("has the shared functions for the records of a layer", () => {
+    for (const name of ["firstRecords", "definedFields"] as const) expect(entry[name]).toBeTypeOf("function");
+  });
+
   it("has no schema", () => {
-    for (const name of ["stackSchema", "parseStack", "formErrors", "knownListSchema", "parseKnown", "reachRulesSchema", "parseReach"]) expect(entry).not.toHaveProperty(name);
+    for (const name of ["stackSchema", "parseStack", "recordReader", "formErrors", "knownListSchema", "parseKnown", "reachRulesSchema", "parseReach"]) expect(entry).not.toHaveProperty(name);
   });
 });
 
@@ -55,6 +59,7 @@ describe("the entry /schema", () => {
       "partSchema",
       "reachRuleSchema",
       "reachRulesSchema",
+      "recordReader",
       "stackSchema",
     ]);
   });

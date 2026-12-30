@@ -1,3 +1,4 @@
+import { definedFields } from "@mark1russell7/system-stack";
 import { app, axes, each, let_, lit, parent, rec, ref, v, type Axis, type Expr } from "@mark1russell7/vex";
 import type { SpendLayer } from "./layer.ts";
 import { LEVEL_TOLERANCE, type UseOptions, type UseRead } from "./reads.ts";
@@ -172,6 +173,6 @@ export function useForecasts(layer: SpendLayer, reads: readonly UseRead[], optio
       end: number("end"),
       limitDate: day === undefined ? undefined : `${plan.month}-${String(day).padStart(2, "0")}`,
     };
-    return { part: service.part, ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) };
+    return { part: service.part, ...definedFields(fields) };
   });
 }
