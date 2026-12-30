@@ -1,4 +1,4 @@
-import type { Need, Stack } from "@mark1russell7/system-stack";
+import { firstRecords, type Need, type Stack } from "@mark1russell7/system-stack";
 
 // The records of the risk add-on. They are one layer of a stack, with the key `risk/1` in `Stack.layers`.
 // A goal tells how many failures a part must survive. The answers are queries over the stack: the layer keeps no list of risks.
@@ -141,12 +141,7 @@ export interface RiskLayer {
 
 /** This function gives the first goal of each part of a layer, in the sequence of the records. */
 export function firstGoals(layer: RiskLayer): readonly Goal[] {
-  const seen = new Set<string>();
-  return layer.goals.filter((goal) => {
-    if (seen.has(goal.part)) return false;
-    seen.add(goal.part);
-    return true;
-  });
+  return firstRecords(layer.goals, (goal) => goal.part);
 }
 
 /** This function gives the chance record of each part of a layer, by the `id` of the part. The first record of a part is used. */

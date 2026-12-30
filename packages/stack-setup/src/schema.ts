@@ -1,4 +1,4 @@
-import { formErrors } from "@mark1russell7/system-stack/schema";
+import { recordReader, type RecordParse } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
 import { HOST_SYSTEMS, PACKAGE_MANAGERS, SERVICE_STATES, SETUP_SCHEMA, type SetupLayer } from "./layer.ts";
 
@@ -265,14 +265,10 @@ export const setupSchema: z.ZodType<SetupLayer> = z.strictObject({
 });
 
 /** The result of the read of a setup layer: the layer, or the faults of its form. */
-export type SetupParse = { readonly ok: true; readonly layer: SetupLayer } | { readonly ok: false; readonly errors: readonly string[] };
+export type SetupParse = RecordParse<"layer", SetupLayer>;
 
 /**
  * This function reads the JSON of a setup layer. It gives the layer, or the faults of its form.
  * Each fault names its place in the record, for example `profiles.0.steps.1.kind`.
  */
-export function parseSetup(input: unknown): SetupParse {
-  const read = setupSchema.safeParse(input);
-  if (read.success) return { ok: true, layer: read.data };
-  return { ok: false, errors: formErrors(SETUP_SCHEMA, read.error.issues) };
-}
+export const parseSetup: (input: unknown) => SetupParse = recordReader(SETUP_SCHEMA, "layer", setupSchema);

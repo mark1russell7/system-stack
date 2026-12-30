@@ -277,16 +277,10 @@ export declare function slotFragment(slot: string): string;
 export declare function placementAddOn(): StackJoiner<PlacementLayer>;
 
 ### ./schema#PlacementParse
-export type PlacementParse = {
-  readonly ok: true;
-  readonly layer: PlacementLayer;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type PlacementParse = RecordParse<"layer", PlacementLayer>;
 
 ### ./schema#parsePlacement
-export declare function parsePlacement(value: unknown): PlacementParse;
+export declare const parsePlacement: (value: unknown) => PlacementParse;
 
 ### ./schema#placementSchema
 export declare const placementSchema: z.ZodType<PlacementLayer>;

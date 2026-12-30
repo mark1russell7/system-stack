@@ -10,8 +10,8 @@ Each function is a plain function with no clock and no network.
 
 | Entry | What it has |
 | --- | --- |
-| `@mark1russell7/system-stack` | The records of a stack, the parts that work, the paths and the stop sets, the checks, the check of the layers, the reach check, the join of stacks, the hold of known faults, the cuts of a case and a sample stack. |
-| `@mark1russell7/system-stack/schema` | `stackSchema`, the zod schema of a stack, `parseStack`, `formErrors` for the layers of add-ons, `parseKnown` for a list of known faults, and `parseReach` for a list of reach rules. |
+| `@mark1russell7/system-stack` | The records of a stack, the parts that work, the paths and the stop sets, the checks, the check of the layers, the reach check, the join of stacks, the hold of known faults, the cuts of a case, `firstRecords` and `definedFields` for the records of a layer, and a sample stack. |
+| `@mark1russell7/system-stack/schema` | `stackSchema`, the zod schema of a stack, `parseStack`, `recordReader`, which makes the reader of a layer from its schema, `formErrors` for the texts of its faults, `parseKnown` for a list of known faults, and `parseReach` for a list of reach rules. |
 | `@mark1russell7/system-stack/catalog` | `SYSTEM_LAYERS`, the layers of a computer system, `SYSTEM_REACH`, their reach rules, and `NETWORK_LAYERS`, the layers of a network diagnosis. |
 
 The root entry has no schema library. Thus a page that only asks which parts work gets no zod.
@@ -389,6 +389,36 @@ parseStack({ schema: "stack/1", parts: [{ id: "a" }] });
 ```
 
 The schema examines the form of a record, and it refuses a field that the format does not have. `checkStack` examines the meaning of a stack with a correct form.
+
+`recordReader` makes such a reader from a zod schema. Each add-on makes the reader of its layer with it, so each fault has one wording. The second argument is the field of the result that has the value.
+
+```ts
+import { recordReader } from "@mark1russell7/system-stack/schema";
+import { z } from "zod";
+
+const parseExamined = recordReader("examined/1", "layer", z.array(z.string()).readonly());
+
+parseExamined(["host"]);
+// => { ok: true, layer: ["host"] }
+
+parseExamined(["host", 3]);
+// => { ok: false, errors: ['The record "examined/1" has a fault at "1": Invalid input: expected string, received number'] }
+```
+
+## The records of a layer
+
+Two functions of the root entry do the usual work on the records of a layer.
+
+```ts
+import { definedFields, firstRecords } from "@mark1russell7/system-stack";
+
+// Two records have the id "a" by a mistake. A query uses the first one.
+firstRecords([{ id: "a", days: 1 }, { id: "a", days: 9 }], (record) => record.id);
+// => [{ id: "a", days: 1 }]
+
+definedFields({ name: "a", note: undefined });
+// => { name: "a" }
+```
 
 ## License
 

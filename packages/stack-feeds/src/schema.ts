@@ -1,5 +1,5 @@
 import type { Stack } from "@mark1russell7/system-stack";
-import { formErrors, stackSchema } from "@mark1russell7/system-stack/schema";
+import { recordReader, stackSchema, type RecordParse } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
 import type { HostUse } from "./health/gate.ts";
 import { HEALTH_SCHEMA, type HealthLayer, type HostHealth, type KernelLogRead } from "./health/layer.ts";
@@ -55,30 +55,22 @@ export const feedReadsSchema: z.ZodType<readonly FeedRead[]> = z
   .readonly();
 
 /** The result of the read of a feed layer: the layer, or the faults of its form. */
-export type FeedParse = { readonly ok: true; readonly layer: FeedLayer } | { readonly ok: false; readonly errors: readonly string[] };
+export type FeedParse = RecordParse<"layer", FeedLayer>;
 
 /** The result of the read of a list of reads: the reads, or the faults of their form. */
-export type FeedReadsParse = { readonly ok: true; readonly reads: readonly FeedRead[] } | { readonly ok: false; readonly errors: readonly string[] };
+export type FeedReadsParse = RecordParse<"reads", readonly FeedRead[]>;
 
 /**
  * This function reads the JSON of a feed layer. It gives the layer, or the faults of its form.
  * Each fault names its place in the record, for example `feeds.0.kinds`.
  */
-export function parseFeeds(value: unknown): FeedParse {
-  const read = feedSchema.safeParse(value);
-  if (read.success) return { ok: true, layer: read.data };
-  return { ok: false, errors: formErrors(FEED_SCHEMA, read.error.issues) };
-}
+export const parseFeeds: (value: unknown) => FeedParse = recordReader(FEED_SCHEMA, "layer", feedSchema);
 
 /**
  * This function reads the JSON of a list of reads. It gives the reads, or the faults of their form.
  * Each fault names its place in the list, for example `0.keys.2`.
  */
-export function parseFeedReads(value: unknown): FeedReadsParse {
-  const read = feedReadsSchema.safeParse(value);
-  if (read.success) return { ok: true, reads: read.data };
-  return { ok: false, errors: formErrors("feed reads", read.error.issues) };
-}
+export const parseFeedReads: (value: unknown) => FeedReadsParse = recordReader("feed reads", "reads", feedReadsSchema);
 
 const count = z.number().int().min(0);
 
@@ -106,14 +98,10 @@ export const healthSchema: z.ZodType<HealthLayer> = z.strictObject({
 });
 
 /** The result of the read of a health layer: the layer, or the faults of its form. */
-export type HealthParse = { readonly ok: true; readonly layer: HealthLayer } | { readonly ok: false; readonly errors: readonly string[] };
+export type HealthParse = RecordParse<"layer", HealthLayer>;
 
 /** This function reads the JSON of a health layer. It gives the layer, or the faults of its form. */
-export function parseHealth(value: unknown): HealthParse {
-  const read = healthSchema.safeParse(value);
-  if (read.success) return { ok: true, layer: read.data };
-  return { ok: false, errors: formErrors(HEALTH_SCHEMA, read.error.issues) };
-}
+export const parseHealth: (value: unknown) => HealthParse = recordReader(HEALTH_SCHEMA, "layer", healthSchema);
 
 /** The input of the procedure `stack.host.probe`. */
 export interface HostProbeInput {

@@ -11,8 +11,8 @@
  * @packageDocumentation
  */
 
-import type { Fault } from "@mark1russell7/system-stack";
-import { partName, type Provider, type Resource, type TofuObject, type TofuValue } from "./layer.ts";
+import { definedFields, type Fault } from "@mark1russell7/system-stack";
+import { partName, type Provider, type Resource, type TofuObject } from "./layer.ts";
 
 /** The address of the provider in the registry. */
 export const ANTHROPIC_SOURCE = "anthropics/anthropic";
@@ -246,9 +246,6 @@ export function anthropicFaults(access: AnthropicAccess): AnthropicFault[] {
   return faults;
 }
 
-/** This function gives an object with no argument that is `undefined`. */
-const given = (values: Readonly<Record<string, TofuValue | undefined>>): TofuObject => Object.fromEntries(Object.entries(values).filter((entry): entry is [string, TofuValue] => entry[1] !== undefined));
-
 const idOf = (type: string, name: string): TofuObject => ({ $ref: `${type}.${partName(name)}.id` });
 
 /**
@@ -290,7 +287,7 @@ export function anthropicLayer(access: AnthropicAccess): AnthropicResult {
             ),
           ],
     ),
-    ...access.accounts.map((item) => resource("anthropic_service_account", item.name, given({ name: item.name, description: item.description }), item.import)),
+    ...access.accounts.map((item) => resource("anthropic_service_account", item.name, definedFields({ name: item.name, description: item.description }), item.import)),
     ...access.issuers.map((item) => resource("anthropic_federation_issuer", item.name, { name: item.name, issuer_url: item.url }, item.import)),
     ...access.members.map((item) =>
       resource(
@@ -305,12 +302,12 @@ export function anthropicLayer(access: AnthropicAccess): AnthropicResult {
       resource(
         "anthropic_federation_rule",
         item.name,
-        given({
+        definedFields({
           name: item.name,
           issuer_id: idOf("anthropic_federation_issuer", item.issuer),
           workspace_id: idOf("anthropic_workspace", item.workspace),
           oauth_scope: item.scope,
-          match: given({ subject_prefix: item.subject, audience: item.audience, claims: item.claims }),
+          match: definedFields({ subject_prefix: item.subject, audience: item.audience, claims: item.claims }),
           target: { service_account: { service_account_id: idOf("anthropic_service_account", item.account) } },
           token_lifetime_seconds: item.tokenSeconds,
         }),

@@ -860,28 +860,16 @@ export declare function stopSource(version: string): {
 export declare function tokenRequest(): StopRequest;
 
 ### ./schema#ReadsParse
-export type ReadsParse = {
-  readonly ok: true;
-  readonly reads: readonly UseRead[];
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type ReadsParse = RecordParse<"reads", readonly UseRead[]>;
 
 ### ./schema#SpendParse
-export type SpendParse = {
-  readonly ok: true;
-  readonly layer: SpendLayer;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type SpendParse = RecordParse<"layer", SpendLayer>;
 
 ### ./schema#parseReads
-export declare function parseReads(value: unknown): ReadsParse;
+export declare const parseReads: (value: unknown) => ReadsParse;
 
 ### ./schema#parseSpend
-export declare function parseSpend(value: unknown): SpendParse;
+export declare const parseSpend: (value: unknown) => SpendParse;
 
 ### ./schema#readsSchema
 export declare const readsSchema: z.ZodType<readonly UseRead[]>;

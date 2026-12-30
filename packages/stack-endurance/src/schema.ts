@@ -1,5 +1,5 @@
 import { CUT_BOUNDS } from "@mark1russell7/system-stack";
-import { formErrors } from "@mark1russell7/system-stack/schema";
+import { recordReader, type RecordParse } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
 import { ENDURANCE_SCHEMA, type EnduranceLayer } from "./layer.ts";
 
@@ -96,14 +96,10 @@ export const enduranceSchema: z.ZodType<EnduranceLayer> = z.strictObject({
 });
 
 /** The result of the read of an endurance layer: the layer, or the faults of its form. */
-export type EnduranceParse = { readonly ok: true; readonly layer: EnduranceLayer } | { readonly ok: false; readonly errors: readonly string[] };
+export type EnduranceParse = RecordParse<"layer", EnduranceLayer>;
 
 /**
  * This function reads the JSON of an endurance layer. It gives the layer, or the faults of its form.
  * Each fault names its place in the record, for example `stores.0.amount`.
  */
-export function parseEndurance(input: unknown): EnduranceParse {
-  const read = enduranceSchema.safeParse(input);
-  if (read.success) return { ok: true, layer: read.data };
-  return { ok: false, errors: formErrors(ENDURANCE_SCHEMA, read.error.issues) };
-}
+export const parseEndurance: (input: unknown) => EnduranceParse = recordReader(ENDURANCE_SCHEMA, "layer", enduranceSchema);

@@ -1,4 +1,4 @@
-import { formErrors, stackSchema } from "@mark1russell7/system-stack/schema";
+import { recordReader, stackSchema, type RecordParse } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
 import { PLACEMENT_SCHEMA, type PlacementLayer } from "./layer.ts";
 
@@ -47,14 +47,10 @@ export const placementSchema: z.ZodType<PlacementLayer> = z.strictObject({
 });
 
 /** The result of the read of a placement layer: the layer, or the faults of its form. */
-export type PlacementParse = { readonly ok: true; readonly layer: PlacementLayer } | { readonly ok: false; readonly errors: readonly string[] };
+export type PlacementParse = RecordParse<"layer", PlacementLayer>;
 
 /**
  * This function reads the JSON of a placement layer. It gives the layer, or the faults of its form.
  * Each fault names its place in the record, for example `slots.0.candidates.1.cost`.
  */
-export function parsePlacement(value: unknown): PlacementParse {
-  const read = placementSchema.safeParse(value);
-  if (read.success) return { ok: true, layer: read.data };
-  return { ok: false, errors: formErrors(PLACEMENT_SCHEMA, read.error.issues) };
-}
+export const parsePlacement: (value: unknown) => PlacementParse = recordReader(PLACEMENT_SCHEMA, "layer", placementSchema);

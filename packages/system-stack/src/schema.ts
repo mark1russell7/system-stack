@@ -34,7 +34,7 @@ export const stackSchema: z.ZodType<Stack> = z.strictObject({
 });
 
 /** The result of the read of a stack document: the stack, or the faults of its form. */
-export type StackParse = { readonly ok: true; readonly stack: Stack } | { readonly ok: false; readonly errors: readonly string[] };
+export type StackParse = RecordParse<"stack", Stack>;
 
 /**
  * This function gives the faults of the form of a record as texts. Each text names the place of the fault, for example `parts.0.id`.
@@ -47,12 +47,27 @@ export function formErrors(name: string, issues: readonly { readonly path: reado
   });
 }
 
-/** This function reads the JSON of a stack document. It gives the stack, or the faults of its form. */
-export function parseStack(value: unknown): StackParse {
-  const read = stackSchema.safeParse(value);
-  if (read.success) return { ok: true, stack: read.data };
-  return { ok: false, errors: formErrors(STACK_SCHEMA, read.error.issues) };
+/** The result of the read of a record: the value in the field `Field`, or the faults of its form. */
+export type RecordParse<Field extends string, Value> = ({ readonly ok: true } & { readonly [Name in Field]: Value }) | { readonly ok: false; readonly errors: readonly string[] };
+
+/**
+ * This function makes the reader of a record from its schema. A layer of a stack, a list of reads and a plan are such records.
+ *
+ * - `name` is the name of the record in the text of each fault, for example `spend/1`.
+ * - `field` is the field of the result with the value, for example `layer`.
+ *
+ * The reader does not throw for a wrong value: it gives each fault with its place, for example `services.0.part`.
+ */
+export function recordReader<Field extends string, Value>(name: string, field: Field, schema: z.ZodType<Value>): (value: unknown) => RecordParse<Field, Value> {
+  return (value) => {
+    const read = schema.safeParse(value);
+    if (!read.success) return { ok: false, errors: formErrors(name, read.error.issues) };
+    return { ok: true, [field]: read.data } as RecordParse<Field, Value>;
+  };
 }
+
+/** This function reads the JSON of a stack document. It gives the stack, or the faults of its form. */
+export const parseStack: (value: unknown) => StackParse = recordReader(STACK_SCHEMA, "stack", stackSchema);
 
 /** The schema of a known fault. It refuses a field that the format does not have. */
 export const knownFaultSchema: z.ZodType<KnownFault> = z.strictObject({
@@ -70,14 +85,10 @@ export const knownListSchema: z.ZodType<KnownList> = z.strictObject({
 });
 
 /** The result of the read of a list of known faults: the list, or the faults of its form. */
-export type KnownParse = { readonly ok: true; readonly list: KnownList } | { readonly ok: false; readonly errors: readonly string[] };
+export type KnownParse = RecordParse<"list", KnownList>;
 
 /** This function reads the JSON of a list of known faults. It gives the list, or the faults of its form. */
-export function parseKnown(value: unknown): KnownParse {
-  const read = knownListSchema.safeParse(value);
-  if (read.success) return { ok: true, list: read.data };
-  return { ok: false, errors: formErrors(KNOWN_SCHEMA, read.error.issues) };
-}
+export const parseKnown: (value: unknown) => KnownParse = recordReader(KNOWN_SCHEMA, "list", knownListSchema);
 
 /** The schema of a reach rule. A layer is one kind, or a list of one or more kinds. */
 export const reachRuleSchema: z.ZodType<ReachRule> = z.strictObject({
@@ -94,11 +105,7 @@ export const reachRulesSchema: z.ZodType<ReachRules> = z.strictObject({
 });
 
 /** The result of the read of a list of reach rules: the list, or the faults of its form. */
-export type ReachParse = { readonly ok: true; readonly rules: ReachRules } | { readonly ok: false; readonly errors: readonly string[] };
+export type ReachParse = RecordParse<"rules", ReachRules>;
 
 /** This function reads a list of reach rules from a value of JSON. */
-export function parseReach(value: unknown): ReachParse {
-  const read = reachRulesSchema.safeParse(value);
-  if (read.success) return { ok: true, rules: read.data };
-  return { ok: false, errors: formErrors(REACH_SCHEMA, read.error.issues) };
-}
+export const parseReach: (value: unknown) => ReachParse = recordReader(REACH_SCHEMA, "rules", reachRulesSchema);

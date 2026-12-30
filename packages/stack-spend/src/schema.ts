@@ -1,4 +1,4 @@
-import { formErrors } from "@mark1russell7/system-stack/schema";
+import { recordReader, type RecordParse } from "@mark1russell7/system-stack/schema";
 import { z } from "zod";
 import { BILLINGS, LIMIT_KINDS, SPEND_SCHEMA, type SpendLayer } from "./layer.ts";
 import { USE_SOURCES, type UseRead } from "./reads.ts";
@@ -76,17 +76,13 @@ export const spendSchema: z.ZodType<SpendLayer> = z.strictObject({
 });
 
 /** The result of the read of a spend layer: the layer, or the faults of its form. */
-export type SpendParse = { readonly ok: true; readonly layer: SpendLayer } | { readonly ok: false; readonly errors: readonly string[] };
+export type SpendParse = RecordParse<"layer", SpendLayer>;
 
 /**
  * This function reads the JSON of a spend layer. It gives the layer, or the faults of its form.
  * Each fault names its place in the record, for example `services.0.part`.
  */
-export function parseSpend(value: unknown): SpendParse {
-  const read = spendSchema.safeParse(value);
-  if (read.success) return { ok: true, layer: read.data };
-  return { ok: false, errors: formErrors(SPEND_SCHEMA, read.error.issues) };
-}
+export const parseSpend: (value: unknown) => SpendParse = recordReader(SPEND_SCHEMA, "layer", spendSchema);
 
 const read = z.strictObject({
   part: id,
@@ -106,14 +102,10 @@ const READS_NAME = `${SPEND_SCHEMA} reads`;
 export const readsSchema: z.ZodType<readonly UseRead[]> = z.array(read).readonly();
 
 /** The result of the read of a list of reads: the reads, or the faults of their form. */
-export type ReadsParse = { readonly ok: true; readonly reads: readonly UseRead[] } | { readonly ok: false; readonly errors: readonly string[] };
+export type ReadsParse = RecordParse<"reads", readonly UseRead[]>;
 
 /**
  * This function reads the JSON of a list of reads of the used amounts. It gives the reads, or the faults of their form.
  * Each fault names its place in the list, for example `0.amount`.
  */
-export function parseReads(value: unknown): ReadsParse {
-  const result = readsSchema.safeParse(value);
-  if (result.success) return { ok: true, reads: result.data };
-  return { ok: false, errors: formErrors(READS_NAME, result.error.issues) };
-}
+export const parseReads: (value: unknown) => ReadsParse = recordReader(READS_NAME, "reads", readsSchema);

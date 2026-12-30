@@ -1,5 +1,5 @@
 import { stronglyConnectedComponents } from "@mark1russell7/collections/graph";
-import { partNeeds, partsById, type Part, type Stack } from "@mark1russell7/system-stack";
+import { firstRecords, partNeeds, partsById, type Part, type Stack } from "@mark1russell7/system-stack";
 import { layerResources } from "./groups.ts";
 import { resourceAddress, type Resource, type TofuLayer } from "./layer.ts";
 import { refParts, valueUses } from "./values.ts";
@@ -9,13 +9,7 @@ import { refParts, valueUses } from "./values.ts";
 
 /** This function gives the first resource of each address of a layer, in the sequence of the records. The resources of the copies come last. */
 export function firstResources(layer: TofuLayer): readonly Resource[] {
-  const seen = new Set<string>();
-  return layerResources(layer).filter((resource) => {
-    const address = resourceAddress(resource);
-    if (seen.has(address)) return false;
-    seen.add(address);
-    return true;
-  });
+  return firstRecords(layerResources(layer), resourceAddress);
 }
 
 /**

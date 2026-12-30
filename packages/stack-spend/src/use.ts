@@ -1,3 +1,4 @@
+import { definedFields } from "@mark1russell7/system-stack";
 import { app, axes, each, let_, lit, parent, ref, space, v, type Axis, type Expr, type Space } from "@mark1russell7/vex";
 import type { Billing, SpendLayer } from "./layer.ts";
 import { LEVEL_TOLERANCE, type UseGap, type UseOptions, type UseRead, type UseSource } from "./reads.ts";
@@ -127,11 +128,6 @@ export interface UseState {
   readonly gaps?: readonly UseGap[] | undefined;
 }
 
-/** This function gives a record without the fields that have no value. */
-function known<Fields extends Record<string, unknown>>(fields: Fields): Partial<Fields> {
-  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Partial<Fields>;
-}
-
 /**
  * This function gives the state of the used amount of each service of a layer, in the sequence of the services.
  * The month is the month of `today`: a read of a different month does not count.
@@ -149,7 +145,7 @@ export function useStates(layer: SpendLayer, reads: readonly UseRead[], options:
     return {
       part: service.part,
       billing: service.billing,
-      ...known({
+      ...definedFields({
         count: number(COUNT_USED),
         provider: number(PROVIDER_USED),
         used: number(USED),

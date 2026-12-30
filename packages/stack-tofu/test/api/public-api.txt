@@ -688,28 +688,16 @@ export declare function anthropicFaults(access: AnthropicAccess): AnthropicFault
 export declare function anthropicLayer(access: AnthropicAccess): AnthropicResult;
 
 ### ./schema#PlanParse
-export type PlanParse = {
-  readonly ok: true;
-  readonly plan: TofuPlan;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type PlanParse = RecordParse<"plan", TofuPlan>;
 
 ### ./schema#TofuParse
-export type TofuParse = {
-  readonly ok: true;
-  readonly layer: TofuLayer;
-} | {
-  readonly ok: false;
-  readonly errors: readonly string[];
-};
+export type TofuParse = RecordParse<"layer", TofuLayer>;
 
 ### ./schema#parsePlan
-export declare function parsePlan(input: unknown): PlanParse;
+export declare const parsePlan: (input: unknown) => PlanParse;
 
 ### ./schema#parseTofu
-export declare function parseTofu(input: unknown): TofuParse;
+export declare const parseTofu: (input: unknown) => TofuParse;
 
 ### ./schema#planSchema
 export declare const planSchema: z.ZodType<TofuPlan>;
