@@ -1,5 +1,13 @@
 # @mark1russell7/stack-tofu
 
+## 0.2.26
+
+### Patch Changes
+
+- f66a600: `parseTofu` and `parsePlan` come from `recordReader` of `@mark1russell7/system-stack/schema`. `firstResources` uses `firstRecords` of the core, and `anthropicLayer` uses `definedFields`. The results and the texts of the faults are the same.
+- Updated dependencies [f66a600]
+  - @mark1russell7/system-stack@0.1.28
+
 ## 0.2.25
 
 ### Patch Changes

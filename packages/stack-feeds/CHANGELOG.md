@@ -1,5 +1,13 @@
 # @mark1russell7/stack-feeds
 
+## 0.1.25
+
+### Patch Changes
+
+- f66a600: `parseFeeds`, `parseFeedReads` and `parseHealth` come from `recordReader` of `@mark1russell7/system-stack/schema`. `firstFeeds` uses `firstRecords` of the core. The results and the texts of the faults are the same.
+- Updated dependencies [f66a600]
+  - @mark1russell7/system-stack@0.1.28
+
 ## 0.1.24
 
 ### Patch Changes

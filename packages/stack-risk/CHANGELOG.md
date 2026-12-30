@@ -1,5 +1,13 @@
 # @mark1russell7/stack-risk
 
+## 0.2.32
+
+### Patch Changes
+
+- f66a600: `parseRisk`, `parseChancesRead` and `parseLabRead` come from `recordReader` of `@mark1russell7/system-stack/schema`. `firstGoals` uses `firstRecords` of the core. The results and the texts of the faults are the same.
+- Updated dependencies [f66a600]
+  - @mark1russell7/system-stack@0.1.28
+
 ## 0.2.31
 
 ### Patch Changes
