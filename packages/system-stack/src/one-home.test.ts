@@ -16,11 +16,16 @@ interface Shared {
 }
 
 const SHARED: readonly Shared[] = [
-  { name: "recordReader", home: "system-stack/src/schema.ts", shape: /\.safeParse(?:Async)?\(/g },
+  {
+    name: "recordReader",
+    home: "system-stack/src/schema.ts",
+    // The read of a schema whose result becomes a record with the field `ok`. A different use of `safeParse` is no copy.
+    shape: /(\w+) = (?:await )?\w+\.safeParse(?:Async)?\([^;]*?\); (?:if \(!?\1\.success\) (?:\{ )?return \{ ok: |return !?\1\.success \? \{ ok: )/g,
+  },
   {
     name: "firstRecords",
     home: "system-stack/src/records.ts",
-    // A filter with a set of the known keys, or a map that keeps the first record of a key
+    // A filter with a set of the known keys, or a map whose values are the result. A map that a caller reads by its key is a different function.
     shape: /if \((\w+)\.has\(([^;{}]+)\)\) (?:return false;|\{ return false; \}) \1\.add\(\2\); return true;|if \(!(\w+)\.has\((\w+)\)\) \{? ?\3\.set\(\4, \w+\);(?: \})+ return \[\.\.\.\3\.values\(\)\]/g,
   },
   {
@@ -62,6 +67,8 @@ describe("the shared functions of the core", () => {
 
   it.each([
     ["recordReader", "export function parseA(raw: unknown): AParse {\n  const out = aSchema.safeParse(raw);\n  if (out.success) return { ok: true, a: out.data };\n  return { ok: false, errors: formErrors(A, out.error.issues) };\n}"],
+    ["recordReader", "const got = schema.safeParse(raw);\nif (!got.success) {\n  return { ok: false, errors: [] };\n}\nreturn { ok: true, rows: got.data };"],
+    ["recordReader", "const got = schema.safeParse(raw);\nreturn got.success ? { ok: true, rows: got.data } : { ok: false, errors: textsOf(got.error) };"],
     ["firstRecords", "const had = new Set<string>();\nreturn list.items.filter((x) => {\n  if (had.has(x.key)) return false; // a second one\n  had.add(x.key);\n  return true;\n});"],
     ["firstRecords", "return rows.filter((row) => {\n  if (s.has(keyOf(row))) {\n    return false;\n  }\n  s.add(keyOf(row));\n  return true;\n});"],
     ["firstRecords", "const byName = new Map<string, Row>();\nfor (const row of rows) {\n  const at = row.name;\n  if (!byName.has(at)) byName.set(at, row);\n}\nreturn [...byName.values()];"],
@@ -75,6 +82,8 @@ describe("the shared functions of the core", () => {
     const other = [
       "// if (seen.has(id)) return false; seen.add(id); return true;",
       "/** `schema.safeParse(value)` */",
+      "const limits = limitsSchema.safeParse(input.limits);\nif (!limits.success) throw new TypeError(limits.error.message);",
+      "for (const row of rows) if (!byName.has(row.name)) byName.set(row.name, row);\nreturn byName;",
       "if (seen.has(id)) return false;\nseen.add(id);\nreturn before.has(id);",
       "Object.fromEntries(Object.entries(rows).filter(([name]) => !over.has(name)));",
       "Object.fromEntries(Object.entries(rows).filter(([, list]) => list !== undefined && list.length > 0));",
