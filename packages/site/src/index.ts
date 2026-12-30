@@ -92,11 +92,11 @@ function draw(shape: Shape): void {
   for (const node of view.nodes) {
     const label = shape === "wide" ? [labelOf(node.id).join(" ")] : labelOf(node.id);
     const middle = node.y + node.height / 2;
-    const text = svg(
-      "text",
-      { x: node.x + node.width / 2, y: middle, "text-anchor": "middle" },
-      ...label.map((line, at) => svg("tspan", { x: node.x + node.width / 2, y: middle + (at - (label.length - 1) / 2) * lineHeight, "dominant-baseline": "central" }, line)),
-    );
+    // One text for each line, with a space between two lines, so the words of the box are the words of its name (WCAG 2.5.3)
+    const text = label.flatMap((line, at) => [
+      ...(at === 0 ? [] : [" "]),
+      svg("text", { x: node.x + node.width / 2, y: middle + (at - (label.length - 1) / 2) * lineHeight, "text-anchor": "middle", "dominant-baseline": "central" }, line),
+    ]);
     const box = { x: node.x, y: node.y, width: node.width, height: node.height, rx: 6 };
     const group = svg(
       "g",
@@ -104,7 +104,7 @@ function draw(shape: Shape): void {
       svg("rect", { class: "ring", x: node.x - 3, y: node.y - 3, width: node.width + 6, height: node.height + 6, rx: 9 }),
       svg("rect", { class: "box", ...box }),
       svg("rect", { class: "hatch", ...box }),
-      text,
+      ...text,
     );
     group.addEventListener("click", () => {
       select(node.id);
