@@ -1,0 +1,56 @@
+diff --git a/.changeset/defined-fields-home.md b/.changeset/defined-fields-home.md
+new file mode 100644
+index 0000000..9d4647b
+--- /dev/null
++++ b/.changeset/defined-fields-home.md
+@@ -0,0 +1,5 @@
++---
++"@mark1russell7/cluster-design": patch
++---
++
++`readTypedPart` uses `definedFields` of `@mark1russell7/system-stack`, and its own copy is gone. The results are the same.
+diff --git a/packages/cluster-design/package.json b/packages/cluster-design/package.json
+index 2f4d00e..24523cb 100644
+--- a/packages/cluster-design/package.json
++++ b/packages/cluster-design/package.json
+@@ -57,6 +57,7 @@
+     "@mark1russell7/rigor-generators": "^0.2.0",
+     "@mark1russell7/strategy-search": "^0.1.1",
+     "@mark1russell7/strategy-space": "^0.1.1",
++    "@mark1russell7/system-stack": "^0.1.28",
+     "@mark1russell7/vex": "^0.19.1",
+     "@mark1russell7/vex-domains": "^0.19.1",
+     "zod": "^4.6.7"
+diff --git a/packages/cluster-design/src/typed-part.ts b/packages/cluster-design/src/typed-part.ts
+index 374a0ef..f42b69e 100644
+--- a/packages/cluster-design/src/typed-part.ts
++++ b/packages/cluster-design/src/typed-part.ts
+@@ -4,6 +4,7 @@
+  * person checks it. The reader gives no field that the line does not tell.
+  */
+ import { quantity, type Quantity } from "@mark1russell7/quantity";
++import { definedFields } from "@mark1russell7/system-stack";
+ import type { PartClass } from "./parts.ts";
+ 
+ /** The kinds of a typed part that are not a part class: a small board, a battery backup, network gear, a cable and `other`. */
+@@ -79,9 +80,6 @@ function countOfLine(line: string): { readonly count: number; readonly name: str
+   return { count: Math.max(1, Number(counted ?? 1)), name: name.trim() === "" ? line : name.trim(), size };
+ }
+ 
+-const drop = (values: Readonly<Record<string, TypedPartValue | undefined>>): Record<string, TypedPartValue> =>
+-  Object.fromEntries(Object.entries(values).filter((entry): entry is [string, TypedPartValue] => entry[1] !== undefined));
+-
+ /**
+  * This function reads one typed line as a part. A line with no known word gives the kind `other`.
+  *
+@@ -102,8 +100,8 @@ export function readTypedPart(text: string): TypedPart {
+     kind,
+     count,
+     name,
+-    fields: drop(fields),
+-    facts: drop(facts),
++    fields: definedFields(fields),
++    facts: definedFields(facts),
+   });
+   switch (kind) {
+     case "memory": {

@@ -17,7 +17,12 @@ interface Shared {
 
 const SHARED: readonly Shared[] = [
   { name: "recordReader", home: "system-stack/src/schema.ts", shape: /\.safeParse(?:Async)?\(/g },
-  { name: "firstRecords", home: "system-stack/src/records.ts", shape: /if \((\w+)\.has\(([^;{}]+)\)\) (?:return false;|\{ return false; \}) \1\.add\(\2\); return true;/g },
+  {
+    name: "firstRecords",
+    home: "system-stack/src/records.ts",
+    // A filter with a set of the known keys, or a map that keeps the first record of a key
+    shape: /if \((\w+)\.has\(([^;{}]+)\)\) (?:return false;|\{ return false; \}) \1\.add\(\2\); return true;|if \(!(\w+)\.has\((\w+)\)\) \{? ?\3\.set\(\4, \w+\);(?: \})+ return \[\.\.\.\3\.values\(\)\]/g,
+  },
   {
     name: "definedFields",
     home: "system-stack/src/records.ts",
@@ -52,14 +57,14 @@ describe("the shared functions of the core", () => {
   });
 
   it("are in their home", () => {
-    expect(plain(sources.get("system-stack/src/schema.ts") ?? "").match(SHARED[0]!.shape)).toHaveLength(1);
-    expect(plain(sources.get("system-stack/src/records.ts") ?? "").match(SHARED[2]!.shape)).toHaveLength(1);
+    for (const { name, home, shape } of SHARED) expect(plain(sources.get(home) ?? "").match(shape), name).toHaveLength(1);
   });
 
   it.each([
     ["recordReader", "export function parseA(raw: unknown): AParse {\n  const out = aSchema.safeParse(raw);\n  if (out.success) return { ok: true, a: out.data };\n  return { ok: false, errors: formErrors(A, out.error.issues) };\n}"],
     ["firstRecords", "const had = new Set<string>();\nreturn list.items.filter((x) => {\n  if (had.has(x.key)) return false; // a second one\n  had.add(x.key);\n  return true;\n});"],
     ["firstRecords", "return rows.filter((row) => {\n  if (s.has(keyOf(row))) {\n    return false;\n  }\n  s.add(keyOf(row));\n  return true;\n});"],
+    ["firstRecords", "const byName = new Map<string, Row>();\nfor (const row of rows) {\n  const at = row.name;\n  if (!byName.has(at)) byName.set(at, row);\n}\nreturn [...byName.values()];"],
     ["definedFields", "const tidy = (v: Values): Out => Object.fromEntries(Object.entries(v).filter((pair): pair is [string, Value] => pair[1] !== undefined));"],
     ["definedFields", "return Object.fromEntries(\n  Object.entries(all).filter(([, one]) => one !== undefined),\n) as Partial<All>;"],
   ])("are found as a copy of %s with other names", (name, source) => {
