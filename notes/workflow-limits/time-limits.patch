@@ -1,0 +1,137 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index e8e54eb..9434a04 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -251,3 +251,3 @@ jobs:
+       - run: shellcheck --version
+-      - run: docker pull "$OPENWRT_IMAGE"
++      - run: timeout 120 docker pull "$OPENWRT_IMAGE"
+         env:
+diff --git a/.github/workflows/debian-image.yml b/.github/workflows/debian-image.yml
+index 53f7db9..5e50f40 100644
+--- a/.github/workflows/debian-image.yml
++++ b/.github/workflows/debian-image.yml
+@@ -67,4 +67,4 @@ jobs:
+         run: |
+-          apt-get update
+-          apt-get install --no-install-recommends --yes ca-certificates curl gnupg dirmngr xorriso cpio gzip kmod
++          timeout 120 apt-get update
++          timeout 120 apt-get install --no-install-recommends --yes ca-certificates curl gnupg dirmngr xorriso cpio gzip kmod
+       - name: Pick the ISO and check the signature of its sums
+@@ -75,5 +75,5 @@ jobs:
+           mkdir -p out
+-          curl -fsSL -o out/SHA512SUMS "$ISO_BASE/SHA512SUMS"
+-          curl -fsSL -o out/SHA512SUMS.sign "$ISO_BASE/SHA512SUMS.sign"
+-          gpg --batch --keyserver hkps://keyring.debian.org --recv-keys "$CD_KEY"
++          curl --max-time 120 -fsSL -o out/SHA512SUMS "$ISO_BASE/SHA512SUMS"
++          curl --max-time 120 -fsSL -o out/SHA512SUMS.sign "$ISO_BASE/SHA512SUMS.sign"
++          timeout 120 gpg --batch --keyserver hkps://keyring.debian.org --recv-keys "$CD_KEY"
+           gpg --batch --status-fd 1 --verify out/SHA512SUMS.sign out/SHA512SUMS > out/verify.txt
+@@ -99,3 +99,3 @@ jobs:
+           cd out
+-          curl -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
++          curl --max-time 120 -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
+           grep "  $ISO\$" SHA512SUMS | sha512sum --check
+@@ -297,5 +297,12 @@ jobs:
+       - name: Install QEMU
++        uses: mark1russell7/template/.github/actions/apt-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++        with:
++          packages: qemu-system-x86 qemu-utils ovmf dosfstools mtools socat imagemagick
++          recommends: "false"
++          update: "true"
++          # One step used 194 s (2026-12-29). Two tries end before the time limit of the job
++          limit: "600"
++          tries: "2"
++      - name: Let the job use KVM
+         run: |
+-          sudo apt-get update
+-          sudo apt-get install --no-install-recommends --yes qemu-system-x86 qemu-utils ovmf dosfstools mtools socat imagemagick
+           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+diff --git a/.github/workflows/install-image.yml b/.github/workflows/install-image.yml
+index ebff1b9..ea835e8 100644
+--- a/.github/workflows/install-image.yml
++++ b/.github/workflows/install-image.yml
+@@ -70,10 +70,10 @@ jobs:
+         run: |
+-          apt-get update
+-          apt-get install --no-install-recommends --yes ca-certificates curl
+-          curl -fsSL -o /usr/share/keyrings/proxmox-archive-keyring.gpg "https://enterprise.proxmox.com/debian/proxmox-archive-keyring-$SUITE.gpg"
++          timeout 120 apt-get update
++          timeout 120 apt-get install --no-install-recommends --yes ca-certificates curl
++          curl --max-time 120 -fsSL -o /usr/share/keyrings/proxmox-archive-keyring.gpg "https://enterprise.proxmox.com/debian/proxmox-archive-keyring-$SUITE.gpg"
+           echo "$KEYRING_SHA256  /usr/share/keyrings/proxmox-archive-keyring.gpg" | sha256sum --check
+           echo "deb [signed-by=/usr/share/keyrings/proxmox-archive-keyring.gpg] http://download.proxmox.com/debian/pve $SUITE pve-no-subscription" > /etc/apt/sources.list.d/pve.list
+-          apt-get update
++          timeout 120 apt-get update
+           # prepare-iso writes the new ISO with xorriso.
+-          apt-get install --no-install-recommends --yes proxmox-auto-install-assistant xorriso
++          timeout 120 apt-get install --no-install-recommends --yes proxmox-auto-install-assistant xorriso
+           proxmox-auto-install-assistant --version
+@@ -85,3 +85,3 @@ jobs:
+           mkdir -p out
+-          curl -fsSL -o out/SHA256SUMS "$ISO_BASE/SHA256SUMS"
++          curl --max-time 120 -fsSL -o out/SHA256SUMS "$ISO_BASE/SHA256SUMS"
+           if [ -z "$ISO" ]; then
+@@ -101,3 +101,3 @@ jobs:
+           cd out
+-          curl -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
++          curl --max-time 240 -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
+           grep "  $ISO\$" SHA256SUMS | sha256sum --check
+@@ -163,9 +163,9 @@ jobs:
+         run: |
+-          apt-get update
+-          apt-get install --no-install-recommends --yes ca-certificates curl
+-          curl -fsSL -o /usr/share/keyrings/proxmox-archive-keyring.gpg "https://enterprise.proxmox.com/debian/proxmox-archive-keyring-$SUITE.gpg"
++          timeout 120 apt-get update
++          timeout 120 apt-get install --no-install-recommends --yes ca-certificates curl
++          curl --max-time 120 -fsSL -o /usr/share/keyrings/proxmox-archive-keyring.gpg "https://enterprise.proxmox.com/debian/proxmox-archive-keyring-$SUITE.gpg"
+           echo "$KEYRING_SHA256  /usr/share/keyrings/proxmox-archive-keyring.gpg" | sha256sum --check
+           echo "deb [signed-by=/usr/share/keyrings/proxmox-archive-keyring.gpg] http://download.proxmox.com/debian/pve $SUITE pve-no-subscription" > /etc/apt/sources.list.d/pve.list
+-          apt-get update
+-          apt-get install --no-install-recommends --yes proxmox-auto-install-assistant
++          timeout 120 apt-get update
++          timeout 120 apt-get install --no-install-recommends --yes proxmox-auto-install-assistant
+           proxmox-auto-install-assistant validate-answer out/answer.toml
+@@ -187,5 +187,12 @@ jobs:
+       - name: Install QEMU
++        uses: mark1russell7/template/.github/actions/apt-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++        with:
++          packages: qemu-system-x86 qemu-utils dosfstools mtools socat imagemagick
++          recommends: "false"
++          update: "true"
++          # One step used 194 s (2026-12-29). Two tries end before the time limit of the job
++          limit: "600"
++          tries: "2"
++      - name: Let the job use KVM
+         run: |
+-          sudo apt-get update
+-          sudo apt-get install --no-install-recommends --yes qemu-system-x86 qemu-utils dosfstools mtools socat imagemagick
+           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+diff --git a/.github/workflows/oe417-read.yml b/.github/workflows/oe417-read.yml
+index 878932d..af4dcb2 100644
+--- a/.github/workflows/oe417-read.yml
++++ b/.github/workflows/oe417-read.yml
+@@ -46,5 +46,9 @@ jobs:
+       - name: Install pdftotext
+-        run: |
+-          sudo apt-get update
+-          sudo apt-get install --no-install-recommends --yes poppler-utils
++        uses: mark1russell7/template/.github/actions/apt-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++        with:
++          packages: poppler-utils
++          recommends: "false"
++          update: "true"
++          # Three tries end before the time limit of the job
++          tries: "3"
+       - name: Read the summaries
+diff --git a/package.json b/package.json
+index 1dce3f0..19641f6 100644
+--- a/package.json
++++ b/package.json
+@@ -45,2 +45,6 @@
+         "reason": "The source has no console call: a diagnostic goes to a log record of @mark1russell7/otel-ts. A baseline of 0 holds it."
++      },
++      "network-step-limit": {
++        "baseline": 0,
++        "reason": "Each network command of a step has a time limit."
+       }

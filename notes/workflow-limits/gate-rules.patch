@@ -1,0 +1,56 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index e8e54eb..ea02a26 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -17,5 +17,6 @@ permissions:
+ 
+-# A newer push cancels the run of a pull request. Each commit of main has its own group, so its run ends with a result (main-runs-finish).
++# A newer push cancels the run of a pull request. The pushes of main share one group, so a row of merges starts at most two
++# runs, and no run that started stops (main-runs-finish). The gates of a release and a run by hand have the group of their commit.
+ concurrency:
+-  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
++  group: ci-${{ github.workflow }}-${{ (github.event_name == 'pull_request' || github.event_name == 'push' && github.workflow != 'Release') && github.ref || github.sha }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+diff --git a/.github/workflows/debian-image.yml b/.github/workflows/debian-image.yml
+index 53f7db9..3518da4 100644
+--- a/.github/workflows/debian-image.yml
++++ b/.github/workflows/debian-image.yml
+@@ -55,2 +55,3 @@ jobs:
+             packages/stack-setup/src/install.ts
++            pnpm-lock.yaml
+ 
+@@ -419,3 +420,3 @@ jobs:
+   summary:
+-    name: Debian image OK
++    name: ${{ github.event_name == 'workflow_dispatch' && inputs.boot != true && 'Debian image part' || 'Debian image OK' }}
+     if: ${{ !cancelled() }}
+diff --git a/.github/workflows/install-image.yml b/.github/workflows/install-image.yml
+index ebff1b9..497231f 100644
+--- a/.github/workflows/install-image.yml
++++ b/.github/workflows/install-image.yml
+@@ -58,2 +58,3 @@ jobs:
+             packages/stack-setup/src/install.ts
++            pnpm-lock.yaml
+ 
+@@ -241,3 +242,3 @@ jobs:
+   summary:
+-    name: Install image OK
++    name: ${{ github.event_name == 'workflow_dispatch' && inputs.boot != true && 'Install image part' || 'Install image OK' }}
+     if: ${{ !cancelled() }}
+diff --git a/.github/workflows/security.yml b/.github/workflows/security.yml
+index a4d0ded..04e6c1a 100644
+--- a/.github/workflows/security.yml
++++ b/.github/workflows/security.yml
+@@ -18,3 +18,3 @@ permissions: {}
+ concurrency:
+-  group: security-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
++  group: security-${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref || github.sha }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+diff --git a/.github/workflows/windows-machine.yml b/.github/workflows/windows-machine.yml
+index 65ae5e7..66efb92 100644
+--- a/.github/workflows/windows-machine.yml
++++ b/.github/workflows/windows-machine.yml
+@@ -46,2 +46,3 @@ jobs:
+             packages/stack-setup/src/winget.ts
++            pnpm-lock.yaml
+ 
