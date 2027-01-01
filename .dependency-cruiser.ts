@@ -1,11 +1,13 @@
 // The import boundaries of the workspace (@mark1russell7/boundaries): another package is imported only
 // through an entry of its package.json. Start the check with `pnpm check:boundaries`.
 import { boundaries, type Config } from "@mark1russell7/boundaries";
+import spaces from "./spaces.json" with { type: "json" };
 
 // The source files of the library packages: the core and each add-on.
 const library = "^packages/(system-stack|stack-[^/]+)/src/";
 
 const config: Config = boundaries(import.meta.dirname, {
+  spaces,
   // The default options keep each package of npm out of the graph. The rule of zod must see them, so this exclude
   // has no `node_modules`. The option `doNotFollow` of the defaults still stops the analysis at a package of npm.
   options: { exclude: { path: "\\.(test|spec|e2e)\\.[cm]?[jt]sx?$|\\.d\\.[cm]?ts$|/(test|tests|e2e|__tests__|fixtures)/" } },
