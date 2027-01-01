@@ -2,9 +2,7 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 index e8e54eb..ea02a26 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -15,9 +15,10 @@ on:
- permissions:
-   contents: read
+@@ -17,5 +17,6 @@ permissions:
  
 -# A newer push cancels the run of a pull request. Each commit of main has its own group, so its run ends with a result (main-runs-finish).
 +# A newer push cancels the run of a pull request. The pushes of main share one group, so a row of merges starts at most two
@@ -13,72 +11,46 @@ index e8e54eb..ea02a26 100644
 -  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
 +  group: ci-${{ github.workflow }}-${{ (github.event_name == 'pull_request' || github.event_name == 'push' && github.workflow != 'Release') && github.ref || github.sha }}
    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
- 
- defaults:
 diff --git a/.github/workflows/debian-image.yml b/.github/workflows/debian-image.yml
 index 53f7db9..3518da4 100644
 --- a/.github/workflows/debian-image.yml
 +++ b/.github/workflows/debian-image.yml
-@@ -53,6 +53,7 @@ jobs:
-             .github/workflows/debian-image.yml
-             packages/stack-setup/e2e/vm-preseed.ts
+@@ -55,2 +55,3 @@ jobs:
              packages/stack-setup/src/install.ts
 +            pnpm-lock.yaml
  
-   prepare:
-     needs: changes
-@@ -417,7 +418,7 @@ jobs:
-           if-no-files-found: ignore
- 
+@@ -419,3 +420,3 @@ jobs:
    summary:
 -    name: Debian image OK
 +    name: ${{ github.event_name == 'workflow_dispatch' && inputs.boot != true && 'Debian image part' || 'Debian image OK' }}
      if: ${{ !cancelled() }}
-     needs: [changes, prepare, answer, validate, boot]
-     runs-on: ubuntu-latest
 diff --git a/.github/workflows/install-image.yml b/.github/workflows/install-image.yml
 index ebff1b9..497231f 100644
 --- a/.github/workflows/install-image.yml
 +++ b/.github/workflows/install-image.yml
-@@ -56,6 +56,7 @@ jobs:
-             .github/workflows/install-image.yml
-             packages/stack-setup/e2e/vm-answer.ts
+@@ -58,2 +58,3 @@ jobs:
              packages/stack-setup/src/install.ts
 +            pnpm-lock.yaml
  
-   prepare:
-     needs: changes
-@@ -239,7 +240,7 @@ jobs:
-           if-no-files-found: ignore
- 
+@@ -241,3 +242,3 @@ jobs:
    summary:
 -    name: Install image OK
 +    name: ${{ github.event_name == 'workflow_dispatch' && inputs.boot != true && 'Install image part' || 'Install image OK' }}
      if: ${{ !cancelled() }}
-     needs: [changes, prepare, answer, validate, boot]
-     runs-on: ubuntu-latest
 diff --git a/.github/workflows/security.yml b/.github/workflows/security.yml
 index a4d0ded..04e6c1a 100644
 --- a/.github/workflows/security.yml
 +++ b/.github/workflows/security.yml
-@@ -16,7 +16,7 @@ on:
- permissions: {}
- 
+@@ -18,3 +18,3 @@ permissions: {}
  concurrency:
 -  group: security-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
 +  group: security-${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref || github.sha }}
    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
- 
- defaults:
 diff --git a/.github/workflows/windows-machine.yml b/.github/workflows/windows-machine.yml
 index 65ae5e7..66efb92 100644
 --- a/.github/workflows/windows-machine.yml
 +++ b/.github/workflows/windows-machine.yml
-@@ -44,6 +44,7 @@ jobs:
-             packages/stack-setup/e2e/winget-run.ts
-             packages/stack-setup/e2e/winget.e2e.ts
+@@ -46,2 +46,3 @@ jobs:
              packages/stack-setup/src/winget.ts
 +            pnpm-lock.yaml
  
-   machine:
-     needs: changes

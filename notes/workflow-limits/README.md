@@ -22,9 +22,10 @@ The command `conventions fix` wrote this patch. Without it, `pnpm check:conventi
 
 The rule `network-step-limit` finds 24 commands with no time limit in four workflow files. A server with no answer then holds the job until the time limit of the job. After the patch, the count is 0.
 
-- Three steps use the shared action `apt-install` of the template. It has a limit for each command and a count of tries. The commit is the pin of the other actions.
+- Three steps use the shared action `apt-install` of the template. It has a limit for each command and a count of tries. The commit is the pin of the other actions on 2027-01-01. If that pin moved, write the new pin into the three steps.
 - Each `curl` has `--max-time`. The limit is for one try, so `--retry` continues to work.
 - The commands in a container, and `docker pull`, start with `timeout`. They have one try.
+- The key download with `gpg` also starts with `timeout`. The rule does not read `gpg`, so the count of 24 does not contain it.
 - `package.json` gets the baseline 0. Apply it together with the workflow files.
 
 The count 24 is the baseline of the rule for this repository. Thus the rule only warns after 2027-01-18 if the patch does not land. With the patch, a new command with no limit fails the check from that day.

@@ -2,52 +2,37 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 index e8e54eb..9434a04 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -249,7 +249,7 @@ jobs:
-           cache: pnpm
-       - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+@@ -251,3 +251,3 @@ jobs:
        - run: shellcheck --version
 -      - run: docker pull "$OPENWRT_IMAGE"
 +      - run: timeout 120 docker pull "$OPENWRT_IMAGE"
          env:
-           OPENWRT_IMAGE: ${{ matrix.image }}
-       - run: pnpm --filter @mark1russell7/stack-setup run test:openwrt
 diff --git a/.github/workflows/debian-image.yml b/.github/workflows/debian-image.yml
-index 53f7db9..8a32553 100644
+index 53f7db9..5e50f40 100644
 --- a/.github/workflows/debian-image.yml
 +++ b/.github/workflows/debian-image.yml
-@@ -65,16 +65,16 @@ jobs:
-     steps:
-       - name: Install the tools
+@@ -67,4 +67,4 @@ jobs:
          run: |
 -          apt-get update
 -          apt-get install --no-install-recommends --yes ca-certificates curl gnupg dirmngr xorriso cpio gzip kmod
 +          timeout 120 apt-get update
 +          timeout 120 apt-get install --no-install-recommends --yes ca-certificates curl gnupg dirmngr xorriso cpio gzip kmod
        - name: Pick the ISO and check the signature of its sums
-         id: pick
-         env:
-           ISO: ${{ inputs.iso }}
-         run: |
+@@ -75,5 +75,5 @@ jobs:
            mkdir -p out
 -          curl -fsSL -o out/SHA512SUMS "$ISO_BASE/SHA512SUMS"
 -          curl -fsSL -o out/SHA512SUMS.sign "$ISO_BASE/SHA512SUMS.sign"
+-          gpg --batch --keyserver hkps://keyring.debian.org --recv-keys "$CD_KEY"
 +          curl --max-time 120 -fsSL -o out/SHA512SUMS "$ISO_BASE/SHA512SUMS"
 +          curl --max-time 120 -fsSL -o out/SHA512SUMS.sign "$ISO_BASE/SHA512SUMS.sign"
-           gpg --batch --keyserver hkps://keyring.debian.org --recv-keys "$CD_KEY"
++          timeout 120 gpg --batch --keyserver hkps://keyring.debian.org --recv-keys "$CD_KEY"
            gpg --batch --status-fd 1 --verify out/SHA512SUMS.sign out/SHA512SUMS > out/verify.txt
-           if ! grep -q "^\[GNUPG:\] VALIDSIG $CD_KEY " out/verify.txt; then
-@@ -97,7 +97,7 @@ jobs:
-           ISO: ${{ steps.pick.outputs.iso }}
-         run: |
+@@ -99,3 +99,3 @@ jobs:
            cd out
 -          curl -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
 +          curl --max-time 120 -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
            grep "  $ISO\$" SHA512SUMS | sha512sum --check
-       - name: Add the loader of the preseed stick
-         env:
-@@ -295,9 +295,16 @@ jobs:
-           name: test-preseed
-           path: answer
+@@ -297,5 +297,12 @@ jobs:
        - name: Install QEMU
 +        uses: mark1russell7/template/.github/actions/apt-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
 +        with:
@@ -62,15 +47,11 @@ index 53f7db9..8a32553 100644
 -          sudo apt-get update
 -          sudo apt-get install --no-install-recommends --yes qemu-system-x86 qemu-utils ovmf dosfstools mtools socat imagemagick
            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-           sudo udevadm control --reload-rules
-           sudo udevadm trigger --name-match=kvm
 diff --git a/.github/workflows/install-image.yml b/.github/workflows/install-image.yml
 index ebff1b9..ea835e8 100644
 --- a/.github/workflows/install-image.yml
 +++ b/.github/workflows/install-image.yml
-@@ -68,14 +68,14 @@ jobs:
-     steps:
-       - name: Install the tools
+@@ -70,10 +70,10 @@ jobs:
          run: |
 -          apt-get update
 -          apt-get install --no-install-recommends --yes ca-certificates curl
@@ -86,29 +67,17 @@ index ebff1b9..ea835e8 100644
 -          apt-get install --no-install-recommends --yes proxmox-auto-install-assistant xorriso
 +          timeout 120 apt-get install --no-install-recommends --yes proxmox-auto-install-assistant xorriso
            proxmox-auto-install-assistant --version
-       - name: Pick the ISO
-         id: pick
-@@ -83,7 +83,7 @@ jobs:
-           ISO: ${{ inputs.iso }}
-         run: |
+@@ -85,3 +85,3 @@ jobs:
            mkdir -p out
 -          curl -fsSL -o out/SHA256SUMS "$ISO_BASE/SHA256SUMS"
 +          curl --max-time 120 -fsSL -o out/SHA256SUMS "$ISO_BASE/SHA256SUMS"
            if [ -z "$ISO" ]; then
-             ISO=$(awk '{print $2}' out/SHA256SUMS | grep -E "^proxmox-ve_${MAJOR}\.[0-9]+-[0-9]+\.iso$" | sort -V | tail -n 1)
-           fi
-@@ -99,7 +99,7 @@ jobs:
-           ISO: ${{ steps.pick.outputs.iso }}
-         run: |
+@@ -101,3 +101,3 @@ jobs:
            cd out
 -          curl -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
 +          curl --max-time 240 -fsSL --retry 3 -o "$ISO" "$ISO_BASE/$ISO"
            grep "  $ISO\$" SHA256SUMS | sha256sum --check
-       - name: Prepare the ISO
-         env:
-@@ -161,13 +161,13 @@ jobs:
-           path: out
-       - name: Validate the answer with the tool of Proxmox
+@@ -163,9 +163,9 @@ jobs:
          run: |
 -          apt-get update
 -          apt-get install --no-install-recommends --yes ca-certificates curl
@@ -123,11 +92,7 @@ index ebff1b9..ea835e8 100644
 +          timeout 120 apt-get update
 +          timeout 120 apt-get install --no-install-recommends --yes proxmox-auto-install-assistant
            proxmox-auto-install-assistant validate-answer out/answer.toml
- 
-   boot:
-@@ -185,9 +185,16 @@ jobs:
-           name: test-answer
-           path: answer
+@@ -187,5 +187,12 @@ jobs:
        - name: Install QEMU
 +        uses: mark1russell7/template/.github/actions/apt-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
 +        with:
@@ -142,15 +107,11 @@ index ebff1b9..ea835e8 100644
 -          sudo apt-get update
 -          sudo apt-get install --no-install-recommends --yes qemu-system-x86 qemu-utils dosfstools mtools socat imagemagick
            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-           sudo udevadm control --reload-rules
-           sudo udevadm trigger --name-match=kvm
 diff --git a/.github/workflows/oe417-read.yml b/.github/workflows/oe417-read.yml
 index 878932d..af4dcb2 100644
 --- a/.github/workflows/oe417-read.yml
 +++ b/.github/workflows/oe417-read.yml
-@@ -44,9 +44,13 @@ jobs:
-           cache: pnpm
-       - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
+@@ -46,5 +46,9 @@ jobs:
        - name: Install pdftotext
 -        run: |
 -          sudo apt-get update
@@ -163,20 +124,14 @@ index 878932d..af4dcb2 100644
 +          # Three tries end before the time limit of the job
 +          tries: "3"
        - name: Read the summaries
-         env:
-           EXTRA: ${{ inputs.extra }}
 diff --git a/package.json b/package.json
 index 1dce3f0..19641f6 100644
 --- a/package.json
 +++ b/package.json
-@@ -43,6 +43,10 @@
-       "no-console": {
-         "baseline": 0,
+@@ -45,2 +45,6 @@
          "reason": "The source has no console call: a diagnostic goes to a log record of @mark1russell7/otel-ts. A baseline of 0 holds it."
 +      },
 +      "network-step-limit": {
 +        "baseline": 0,
 +        "reason": "Each network command of a step has a time limit."
        }
-     }
-   }
