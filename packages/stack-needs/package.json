@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@mark1russell7/alerts": "^0.2.7",
-    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/cue": "^10.0.0",
     "@mark1russell7/stack-endurance": "workspace:*",
     "@mark1russell7/stack-hazards": "workspace:*",
     "@types/node": "^26.6.5",
